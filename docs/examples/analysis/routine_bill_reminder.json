@@ -1,0 +1,67 @@
+{
+  "analysis_id": "c0de94f5-d420-425a-8da2-b71516b9bd85",
+  "input_type": "text",
+  "status": "completed",
+  "created_at": "2026-12-13T13:37:53.750920Z",
+  "expires_at": "2026-12-14T13:37:53.750920Z",
+  "result": {
+    "detected_language": "en",
+    "financial_intent": "payment_request",
+    "message_category": "utility_bill",
+    "claimed_organisation": null,
+    "claimed_recipient": null,
+    "payment_purpose": "Broadband bill",
+    "requested_amount": {
+      "amount": "799.00",
+      "currency": "INR"
+    },
+    "requested_amount_grounding": "grounded",
+    "amount_ambiguity": false,
+    "amounts": [
+      {
+        "amount": "799.00",
+        "currency": "INR",
+        "role": "requested",
+        "evidence_text": "bill of Rs. 799",
+        "grounding": "grounded"
+      }
+    ],
+    "deadlines": [
+      "due on 25 Dec"
+    ],
+    "urgency_indicators": [],
+    "evidence": [
+      {
+        "text": "bill of Rs. 799 is due on 25 Dec",
+        "found_in_input": true
+      }
+    ],
+    "observed_facts": [
+      "The message asks for Rs. 799 for a broadband bill, due on 25 Dec."
+    ],
+    "inferred_concerns": [],
+    "missing_information": [
+      "The message does not say who sent it or who will receive the payment."
+    ],
+    "ambiguity_indicators": [
+      "recipient_unclear",
+      "organisation_unclear"
+    ],
+    "explanation": "The message reminds you of a broadband bill of Rs. 799 due on 25 Dec and points you to your provider's official app. It does not name the sender or the payee, and this analysis cannot confirm that the message is genuine.",
+    "suggested_next_steps": [
+      "Check the amount and due date in your provider's official app or on your paper bill.",
+      "Do not share OTPs or PINs with anyone."
+    ]
+  },
+  "meta": {
+    "provider": "mock",
+    "execution_mode": "mock",
+    "model": null,
+    "prompt_version": "v1",
+    "schema_version": "1",
+    "external_ai_processing": false,
+    "persistence": "ephemeral",
+    "verification_performed": false,
+    "request_id": "c0be562b27644ceb"
+  }
+}

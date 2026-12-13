@@ -1,0 +1,56 @@
+{
+  "id": "urgent_electricity_bill_499",
+  "description": "An urgent electricity bill request for INR 499 (the product demo example).",
+  "samples": [
+    "URGENT: Your electricity bill of Rs. 499 is overdue. Pay today or your power will be disconnected."
+  ],
+  "extraction": {
+    "sufficient_input": true,
+    "detected_language": "en",
+    "financial_intent": "payment_request",
+    "message_category": "utility_bill",
+    "claimed_organisation": null,
+    "claimed_recipient_name": null,
+    "claimed_recipient_handle": null,
+    "payment_purpose": "Electricity bill",
+    "amounts": [
+      {
+        "value": "499",
+        "currency": "INR",
+        "role": "requested",
+        "evidence_text": "bill of Rs. 499"
+      }
+    ],
+    "deadlines": [
+      "Pay today"
+    ],
+    "urgency_indicators": [
+      "URGENT",
+      "Pay today",
+      "power will be disconnected"
+    ],
+    "evidence": [
+      "bill of Rs. 499 is overdue",
+      "Pay today or your power will be disconnected"
+    ],
+    "observed_facts": [
+      "The message asks for Rs. 499 for an electricity bill.",
+      "The message says the payment is overdue and must be made today."
+    ],
+    "inferred_concerns": [
+      "The message uses urgency and a threat of disconnection to push a quick payment."
+    ],
+    "missing_information": [
+      "The message does not say who sent it or who will receive the payment."
+    ],
+    "ambiguity_indicators": [
+      "recipient_unclear",
+      "organisation_unclear"
+    ],
+    "explanation": "The message asks you to pay Rs. 499 for an electricity bill today and warns that your power will be disconnected. It does not name the sender or the payee. This analysis cannot confirm that the message is genuine.",
+    "suggested_next_steps": [
+      "Check the amount and due date in your provider's official app or on your paper bill.",
+      "Do not share OTPs or PINs with anyone."
+    ]
+  }
+}

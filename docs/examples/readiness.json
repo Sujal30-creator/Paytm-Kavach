@@ -1,0 +1,20 @@
+{
+  "status": "ready",
+  "version": "0.1.0",
+  "modes": {
+    "ai_provider": "mock",
+    "ai_execution_mode": "mock",
+    "persistence": "memory"
+  },
+  "dependencies": {
+    "ai_provider": {
+      "status": "operational"
+    },
+    "database": {
+      "status": "disabled"
+    },
+    "analysis_store": {
+      "status": "operational"
+    }
+  }
+}

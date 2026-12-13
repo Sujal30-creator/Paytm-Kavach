@@ -4,10 +4,12 @@ import re
 import time
 import uuid
 
+from fastapi import HTTPException
 from starlette.datastructures import MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from app.core.error_handlers import unhandled_exception_response
+from app.core.error_handlers import error_response, unhandled_exception_response
+from app.core.errors import ERROR_SPECS
 from app.core.logging import get_logger, log_event, request_id_var, session_prefix_var
 
 REQUEST_ID_HEADER = "X-Request-ID"
@@ -91,3 +93,62 @@ class RequestContextMiddleware:
             )
             request_id_var.reset(id_token)
             session_prefix_var.reset(session_token)
+
+
+class BodyLimitMiddleware:
+    """Limit request bodies by the bytes actually received, not only by ``Content-Length``.
+
+    ``limits`` maps ``(METHOD, path)`` to a maximum body size in bytes. A declared
+    ``Content-Length`` above the limit is rejected before the body is read. For every request
+    the received bytes are counted, and a 413 is raised as soon as the limit is exceeded, which
+    stops JSON and multipart parsing early, including for chunked requests with no length.
+    """
+
+    def __init__(self, app: ASGIApp, limits: dict[tuple[str, str], int]) -> None:
+        self.app = app
+        self.limits = limits
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        limit = self.limits.get((scope["method"], scope["path"]))
+        if limit is None:
+            await self.app(scope, receive, send)
+            return
+
+        declared = _declared_length(scope)
+        if declared is not None and declared > limit:
+            spec = ERROR_SPECS["payload_too_large"]
+            request_id = scope.get("state", {}).get("request_id", "unknown")
+            response = error_response(
+                code="payload_too_large",
+                message=spec.message,
+                status=spec.status,
+                request_id=request_id,
+            )
+            await response(scope, receive, send)
+            return
+
+        received = 0
+
+        async def counting_receive() -> Message:
+            nonlocal received
+            message = await receive()
+            if message["type"] == "http.request":
+                received += len(message.get("body", b""))
+                if received > limit:
+                    raise HTTPException(status_code=413)
+            return message
+
+        await self.app(scope, counting_receive, send)
+
+
+def _declared_length(scope: Scope) -> int | None:
+    for name, value in scope.get("headers", []):
+        if name == b"content-length":
+            try:
+                return int(value)
+            except ValueError:
+                return None
+    return None

@@ -93,104 +93,104 @@ Requirement references use `REQ-nn` or `REQ-nn.m` from `requirements.md`, and `N
 
 ## Milestone 1.4: Offline text intelligence
 
-- [ ] 7. Schemas, wire models and the AI provider contract
+- [x] 7. Schemas, wire models and the AI provider contract
   - Objective: The three schema layers and the provider interface that everything else builds on.
   - Depends on: 5.
   - Files: `app/schemas/analysis.py`, `app/ai/wire.py`, `app/ai/errors.py`, `app/ai/provider.py`, `tests/unit/test_schemas.py`, `tests/ai/test_provider_contract.py`.
   - Requirements: REQ-22, REQ-18, REQ-12.3, REQ-12.4, REQ-23.1, REQ-37.3, REQ-39 (AI error mapping classes), NFR-06.
   - Verification: `uv run pytest tests/unit/test_schemas.py tests/ai/test_provider_contract.py`.
   - Done when: models match design section 5, money serialises as a 2-decimal string, and no provider-independent code imports a vendor SDK.
-  - [ ] 7.1 Implement the enumerations (design 5.1) and public and internal models: `Money`, `ExtractedAmount`, `Evidence`, `ClaimedRecipient`, `AnalysisResult` (including `requested_amount`, `requested_amount_grounding` and `amount_ambiguity`), `AnalysisMeta` (with `verification_performed` fixed to `false`), `AnalysisResponse`, `TextAnalysisRequest` (hard cap 20000 characters).
-  - [ ] 7.2 Implement the wire model `ModelExtraction` and `WireAmount` with plain types and the loose limits from design 5.2. Unknown or server-controlled fields are ignored.
-  - [ ] 7.3 Implement the typed provider errors and their HTTP mapping classes (design 7.2), the `AIProvider` protocol (`name`, `execution_mode`, `model`, `external_processing`, `analyse_text`, `analyse_image`, `aclose`), `TextInput`, and a placeholder for `ImageInput` completed in task 24.
-  - [ ] 7.4 Tests: decimal strings, no `float` accepted for money, unknown enum values rejected, extra and server-controlled wire fields ignored, introspection test that no schema field is named like risk, safe, verified (other than `verification_performed`) or confidence, UTC-aware timestamps, provider errors carry no vendor text.
+  - [x] 7.1 Implement the enumerations (design 5.1) and public and internal models: `Money`, `ExtractedAmount`, `Evidence`, `ClaimedRecipient`, `AnalysisResult` (including `requested_amount`, `requested_amount_grounding` and `amount_ambiguity`), `AnalysisMeta` (with `verification_performed` fixed to `false`), `AnalysisResponse`, `TextAnalysisRequest` (hard cap 20000 characters).
+  - [x] 7.2 Implement the wire model `ModelExtraction` and `WireAmount` with plain types and the loose limits from design 5.2. Unknown or server-controlled fields are ignored.
+  - [x] 7.3 Implement the typed provider errors and their HTTP mapping classes (design 7.2), the `AIProvider` protocol (`name`, `execution_mode`, `model`, `external_processing`, `analyse_text`, `analyse_image`, `aclose`), `TextInput`, and a placeholder for `ImageInput` completed in task 24.
+  - [x] 7.4 Tests: decimal strings, no `float` accepted for money, unknown enum values rejected, extra and server-controlled wire fields ignored, introspection test that no schema field is named like risk, safe, verified (other than `verification_performed`) or confidence, UTC-aware timestamps, provider errors carry no vendor text.
 
-- [ ] 8. Money parsing, text grounding and currency checks
+- [x] 8. Money parsing, text grounding and currency checks
   - Objective: Decimal-safe amounts that are checked against the submitted text.
   - Depends on: 7.
   - Files: `app/services/money.py`, `tests/unit/test_money.py`.
   - Requirements: REQ-23.1, REQ-23.7 to REQ-23.10, REQ-12.4, REQ-41.12.
   - Verification: `uv run pytest tests/unit/test_money.py`.
   - Done when: parsing and grounding follow design 5.4 and every case below passes.
-  - [ ] 8.1 Parse wire amount strings into `Decimal` quantised to two places, accepting `₹`, `Rs`, `INR`, Western and Indian thousands separators and Devanagari digits. Reject negative, non-finite, unparseable values, more than two decimal places, and values above `MAX_MONEY_AMOUNT`.
-  - [ ] 8.2 Implement text grounding: normalise the text (Devanagari digits, separators), extract numeric tokens as `Decimal`, and return `grounded`, `not_grounded` or `not_checkable` (the supporting snippet contains no digit, or the input is an image).
-  - [ ] 8.3 Implement the INR-marker check (`₹`, `Rs`, `INR`, `rupee`, `रुपये`, `रु`) so that currency becomes null when the text has no marker.
-  - [ ] 8.4 Tests: `₹ 1,200`, `1,00,000`, Devanagari digits, `499` equals `499.00`, an amount absent from the text, a number inside a longer token is not matched, no float in the path, and a requested amount written only in words ("Please pay five hundred rupees today.") returns `not_checkable` and keeps its unverified status.
+  - [x] 8.1 Parse wire amount strings into `Decimal` quantised to two places, accepting `₹`, `Rs`, `INR`, Western and Indian thousands separators and Devanagari digits. Reject negative, non-finite, unparseable values, more than two decimal places, and values above `MAX_MONEY_AMOUNT`.
+  - [x] 8.2 Implement text grounding: normalise the text (Devanagari digits, separators), extract numeric tokens as `Decimal`, and return `grounded`, `not_grounded` or `not_checkable` (the supporting snippet contains no digit, or the input is an image).
+  - [x] 8.3 Implement the INR-marker check (`₹`, `Rs`, `INR`, `rupee`, `रुपये`, `रु`) so that currency becomes null when the text has no marker.
+  - [x] 8.4 Tests: `₹ 1,200`, `1,00,000`, Devanagari digits, `499` equals `499.00`, an amount absent from the text, a number inside a longer token is not matched, no float in the path, and a requested amount written only in words ("Please pay five hundred rupees today.") returns `not_checkable` and keeps its unverified status.
 
-- [ ] 9. Text normalisation, redaction and the request-body limit
+- [x] 9. Text normalisation, redaction and the request-body limit
   - Objective: Safe input handling and sensitive-value minimisation shared by input, output and logs.
   - Depends on: 4, 7.
   - Files: `app/services/text_input.py`, `app/core/redaction.py`, `app/core/synthetic_handles.json`, `app/core/middleware.py` (body-limit wrapper), `app/core/logging.py` (extend filter), `tests/unit/test_text_input.py`, `tests/unit/test_redaction.py`, `tests/api/test_body_limit.py`.
   - Requirements: REQ-26.2 to REQ-26.5, REQ-26.7, REQ-37.6 to REQ-37.8, REQ-36.1, REQ-34.1, NFR-06.
   - Verification: `uv run pytest tests/unit/test_text_input.py tests/unit/test_redaction.py tests/api/test_body_limit.py`.
   - Done when: text is normalised without altering scripts or digits, redaction and handle masking behave as in design section 12, and an oversized streamed body is rejected on received bytes.
-  - [ ] 9.1 Implement `normalise_text` (NFC, control characters, line endings, whitespace, trim; no transliteration or digit conversion).
-  - [ ] 9.2 Implement redaction: digits after OTP, PIN, CVV, passcode and password cues (English and Hindi), card numbers to last four, runs of nine or more digits to last four, PAN and Aadhaar formats, and payment-handle masking to `ab***@domain` except handles listed in `core/synthetic_handles.json` (the handles used by mock fixtures). Reuse it in the log safety-net filter.
-  - [ ] 9.3 Implement the body-limit wrapper in `core/middleware.py`: reject a declared `Content-Length` above the route limit, and count bytes actually received from `receive` and raise `payload_too_large` as soon as the limit is exceeded. Use a route-limit table (text: `MAX_TEXT_CHARS * 6 + 4096` bytes; the image route is registered in task 22).
-  - [ ] 9.4 Tests: normalisation cases (Devanagari kept, digits unchanged, control characters removed), each redaction pattern and false-positive checks on amounts and dates, `rahul.sharma@okaxis` becomes `ra***@okaxis`, `kyc-update@upi` stays, and the body-limit wrapper on a small test route with both a large `Content-Length` and a chunked body without the header (413 envelope, bytes consumed bounded).
+  - [x] 9.1 Implement `normalise_text` (NFC, control characters, line endings, whitespace, trim; no transliteration or digit conversion).
+  - [x] 9.2 Implement redaction: digits after OTP, PIN, CVV, passcode and password cues (English and Hindi), card numbers to last four, runs of nine or more digits to last four, PAN and Aadhaar formats, and payment-handle masking to `ab***@domain` except handles listed in `core/synthetic_handles.json` (the handles used by mock fixtures). Reuse it in the log safety-net filter.
+  - [x] 9.3 Implement the body-limit wrapper in `core/middleware.py`: reject a declared `Content-Length` above the route limit, and count bytes actually received from `receive` and raise `payload_too_large` as soon as the limit is exceeded. Use a route-limit table (text: `MAX_TEXT_CHARS * 6 + 4096` bytes; the image route is registered in task 22).
+  - [x] 9.4 Tests: normalisation cases (Devanagari kept, digits unchanged, control characters removed), each redaction pattern and false-positive checks on amounts and dates, `rahul.sharma@okaxis` becomes `ra***@okaxis`, `kyc-update@upi` stays, and the body-limit wrapper on a small test route with both a large `Content-Length` and a chunked body without the header (413 envelope, bytes consumed bounded).
 
-- [ ] 10. Post-processing: derivation, invariants and minimisation
+- [x] 10. Post-processing: derivation, invariants and minimisation
   - Objective: Turn a validated provider output into a safe `AnalysisResult` using only deterministic rules.
   - Depends on: 8, 9.
   - Files: `app/services/extraction_postprocess.py`, `tests/unit/test_postprocess.py`.
   - Requirements: REQ-23.2 to REQ-23.6, REQ-23.9, REQ-23.11, REQ-23.12, REQ-24.1 to REQ-24.6, REQ-25.3 to REQ-25.6, REQ-22.3, REQ-22.11, REQ-30.2 (clearing rule), REQ-34.3, REQ-37.6 to REQ-37.8.
   - Verification: `uv run pytest tests/unit/test_postprocess.py`.
   - Done when: every invariant in design 5.5 holds and the amount examples produce the documented results.
-  - [ ] 10.1 Convert `ModelExtraction` to internal types (money parsing errors raise `ProviderOutputInvalid`), apply text grounding, and demote `not_grounded` amounts to `unclear`.
-  - [ ] 10.2 Derive `requested_amount`, `requested_amount_grounding`, `amount_ambiguity` and the server-only ambiguity indicators exactly as in design 5.4. Never choose by position or size.
-  - [ ] 10.3 Enforce invariants I-2 to I-10 and I-13, I-14: null and empty handling, truncation to public limits, verbatim-evidence check for text input, currency rule, insufficient-input clearing, removal of model-supplied server-only indicators, status derived from `sufficient_input`.
-  - [ ] 10.4 Apply redaction and handle masking to every model-written string after grounding and evidence checks.
-  - [ ] 10.5 Tests: "outstanding 1500, already paid 1000, pay remaining 500" gives three amounts, requested 500, ambiguity false; "either 500 or 1000" gives requested null, ambiguity true; ungrounded 5000 demoted with `requested_amount_ungrounded`; first, last and largest are never chosen (parametrised orderings); a words-only requested amount stays `requested` with `not_checkable`; no amounts gives requested null, ambiguity false and a missing-information entry; model-supplied server fields ignored; insufficient input clears payment details; non-verbatim evidence dropped; redaction runs after grounding; truncation limits.
+  - [x] 10.1 Convert `ModelExtraction` to internal types (money parsing errors raise `ProviderOutputInvalid`), apply text grounding, and demote `not_grounded` amounts to `unclear`.
+  - [x] 10.2 Derive `requested_amount`, `requested_amount_grounding`, `amount_ambiguity` and the server-only ambiguity indicators exactly as in design 5.4. Never choose by position or size. Implementation note: the "requested amount is not stated" missing-information entry is added only when the intent is `payment_request`, so non-payment messages are not given a misleading note.
+  - [x] 10.3 Enforce invariants I-2 to I-10 and I-13, I-14: null and empty handling, truncation to public limits, verbatim-evidence check for text input, currency rule, insufficient-input clearing, removal of model-supplied server-only indicators, status derived from `sufficient_input`.
+  - [x] 10.4 Apply redaction and handle masking to every model-written string after grounding and evidence checks.
+  - [x] 10.5 Tests: "outstanding 1500, already paid 1000, pay remaining 500" gives three amounts, requested 500, ambiguity false; "either 500 or 1000" gives requested null, ambiguity true; ungrounded 5000 demoted with `requested_amount_ungrounded`; first, last and largest are never chosen (parametrised orderings); a words-only requested amount stays `requested` with `not_checkable`; no amounts gives requested null, ambiguity false and a missing-information entry; model-supplied server fields ignored; insufficient input clears payment details; non-verbatim evidence dropped; redaction runs after grounding; truncation limits.
 
-- [ ] 11. Deterministic mock provider and fixture catalogue
+- [x] 11. Deterministic mock provider and fixture catalogue
   - Objective: An offline provider whose behaviour the frontend developer can predict exactly.
   - Depends on: 7, 10.
   - Files: `app/ai/mock/provider.py`, `app/ai/mock/fixtures/*.json`, `docs/mock-fixture-catalogue.md`, `tests/ai/test_mock_provider.py`.
   - Requirements: REQ-19 (1 to 5, 7 to 10), REQ-18.4, REQ-34.4, REQ-35, REQ-43.3 (start), REQ-45.4.
   - Verification: `uv run pytest tests/ai/test_mock_provider.py`.
   - Done when: each fixture is selected only by exact normalised text match, unknown text returns the unmatched result, and the catalogue lists every sample with its expected output.
-  - [ ] 11.1 Implement `MockProvider`: exact match on NFC, case-folded, whitespace-collapsed text, the fixed unmatched result (`sufficient_input=false`), metadata (`mock`, `mock`, no model, no external processing), no keyword or heuristic matching, and a test-only `fail_with` constructor argument that is not reachable from settings.
-  - [ ] 11.2 Create the text fixtures from design 7.3 (routine bill, urgent electricity bill 499, suspicious account verification, ambiguous, missing information, Hindi, Hinglish, multiple unambiguous amounts, multiple ambiguous amounts, prompt-injection sample, non-financial). Fixture amounts must appear in their sample text. Register fixture handles in `synthetic_handles.json`.
-  - [ ] 11.3 Write `docs/mock-fixture-catalogue.md`: for each fixture the exact sample message, fixture ID and expected key outputs (intent, category, requested amount and grounding, ambiguity, status, language), plus the unmatched behaviour. Image fixtures are added in task 24.
-  - [ ] 11.4 Tests: identical output for identical input, each fixture through post-processing gives the catalogue values (including both REQ-23 examples), unmatched input, no network, mock labelling, `fail_with` raises each typed error, and a test that every fixture sample appears in the catalogue file.
+  - [x] 11.1 Implement `MockProvider`: exact match on NFC, case-folded, whitespace-collapsed text, the fixed unmatched result (`sufficient_input=false`), metadata (`mock`, `mock`, no model, no external processing), no keyword or heuristic matching, and a test-only `fail_with` constructor argument that is not reachable from settings.
+  - [x] 11.2 Create the text fixtures from design 7.3 (routine bill, urgent electricity bill 499, suspicious account verification, ambiguous, missing information, Hindi, Hinglish, multiple unambiguous amounts, multiple ambiguous amounts, prompt-injection sample, non-financial). Fixture amounts must appear in their sample text. Register fixture handles in `synthetic_handles.json`.
+  - [x] 11.3 Write `docs/mock-fixture-catalogue.md`: for each fixture the exact sample message, fixture ID and expected key outputs (intent, category, requested amount and grounding, ambiguity, status, language), plus the unmatched behaviour. Image fixtures are added in task 24.
+  - [x] 11.4 Tests: identical output for identical input, each fixture through post-processing gives the catalogue values (including both REQ-23 examples), unmatched input, no network, mock labelling, `fail_with` raises each typed error, and a test that every fixture sample appears in the catalogue file.
 
-- [ ] 12. In-memory repository, session key and retention
+- [x] 12. In-memory repository, session key and retention
   - Objective: Session-scoped, expiring, bounded storage with a reusable contract test suite.
   - Depends on: 7.
   - Files: `app/repositories/base.py`, `app/repositories/memory.py`, `tests/repository_contract.py`, `tests/unit/test_memory_repository.py`.
   - Requirements: REQ-12.1 to REQ-12.7, REQ-13, REQ-16.3 to REQ-16.5, REQ-17.1 to REQ-17.3, REQ-31.5, REQ-37.1.
   - Verification: `uv run pytest tests/unit/test_memory_repository.py`.
   - Done when: the contract suite passes against the in-memory repository and is importable by the PostgreSQL tests in task 28.
-  - [ ] 12.1 Implement `AnalysisRecord`, the `AnalysisRepository` protocol (`add`, `get`, `delete_expired`, `ping`, `durability`) and the SHA-256 session-key function.
-  - [ ] 12.2 Implement `InMemoryRepository`: insertion-ordered storage, bounded removal of expired records (`CLEANUP_BATCH_SIZE`) and oldest-first eviction at `MEMORY_MAX_RECORDS` on `add`, logical expiry and session check on `get`, deep-copied reads.
-  - [ ] 12.3 Write the shared contract suite (parametrised by repository fixture) and run it for memory.
-  - [ ] 12.4 Tests: round trip, other session returns none, missing returns none, expiry boundary using an injected clock, bounded cleanup, eviction of the oldest, concurrent adds, no raw input field on the record.
+  - [x] 12.1 Implement `AnalysisRecord`, the `AnalysisRepository` protocol (`add`, `get`, `delete_expired`, `ping`, `durability`) and the SHA-256 session-key function.
+  - [x] 12.2 Implement `InMemoryRepository`: insertion-ordered storage, bounded removal of expired records (`CLEANUP_BATCH_SIZE`) and oldest-first eviction at `MEMORY_MAX_RECORDS` on `add`, logical expiry and session check on `get`, deep-copied reads.
+  - [x] 12.3 Write the shared contract suite (parametrised by repository fixture) and run it for memory.
+  - [x] 12.4 Tests: round trip, other session returns none, missing returns none, expiry boundary using an injected clock, bounded cleanup, eviction of the oldest, concurrent adds, no raw input field on the record.
 
-- [ ] 13. Text analysis service and endpoints
+- [x] 13. Text analysis service and endpoints
   - Objective: The working offline text workflow through the public API.
   - Depends on: 5, 9, 10, 11, 12.
   - Files: `app/services/analysis_service.py`, `app/api/v1/analysis.py`, `app/api/v1/router.py`, `app/api/deps.py`, `app/core/middleware.py` (register text route limit), `tests/unit/test_analysis_service.py`, `tests/api/test_analysis_text.py`, `tests/api/test_retrieval.py`.
   - Requirements: REQ-16.1 to REQ-16.7, REQ-18.3, REQ-22.2, REQ-25.1, REQ-25.2, REQ-26, REQ-27, REQ-31, REQ-33.2, REQ-34.2, REQ-35, REQ-37.1, REQ-37.3, REQ-39, NFR-05, NFR-06.
   - Verification: `uv run pytest tests/unit/test_analysis_service.py tests/api`.
   - Done when: a documented sample message returns 201 with a `Location` header, the same analysis is retrievable by its session, and everything works offline.
-  - [ ] 13.1 Implement `AnalysisService.analyse_text` following design section 8 (normalise, provider call, convert, post-process, attach server-controlled metadata, persist after validation) and `get_analysis`. Translate typed provider errors and repository errors into `AppError` codes. Nothing is persisted on failure. `insufficient_input` is a successful result.
-  - [ ] 13.2 Implement the `get_session_key` dependency (missing or invalid UUID gives `invalid_session`, SHA-256 key, short key prefix in the log context) and `get_analysis_service`.
-  - [ ] 13.3 Implement `POST /api/v1/analysis/text` (201, `Location: /api/v1/analysis/{id}`) and `GET /api/v1/analysis/{analysis_id}` (200, identical 404 for missing, expired and other-session records). Document all error responses in OpenAPI. Register the text route in the body-limit table.
-  - [ ] 13.4 Tests: every text fixture through the API, 201 and `Location`, retrieval round trip, other-session, missing and expired (injected clock) give the same 404 body, missing and malformed session header, empty, whitespace-only and over-length text, invalid JSON, oversized streamed body returns 413, unmatched input returns 201 with `insufficient_input`, prompt-injection fixture leaves metadata and status unaffected, provider test doubles (each typed error) give the mapped HTTP error with nothing stored and no `mock` label under a live-labelled double, repository failure double gives 503, the stored record contains no original text, `meta.persistence` is `ephemeral`, mock provider needs no credentials.
+  - [x] 13.1 Implement `AnalysisService.analyse_text` following design section 8 (normalise, provider call, convert, post-process, attach server-controlled metadata, persist after validation) and `get_analysis`. Translate typed provider errors and repository errors into `AppError` codes. Nothing is persisted on failure. `insufficient_input` is a successful result.
+  - [x] 13.2 Implement the `get_session_key` dependency (an `async` dependency, so the log-context value it sets is visible to the access log) (missing or invalid UUID gives `invalid_session`, SHA-256 key, short key prefix in the log context) and `get_analysis_service`.
+  - [x] 13.3 Implement `POST /api/v1/analysis/text` (201, `Location: /api/v1/analysis/{id}`) and `GET /api/v1/analysis/{analysis_id}` (200, identical 404 for missing, expired and other-session records). Document all error responses in OpenAPI. Register the text route in the body-limit table.
+  - [x] 13.4 Tests: every text fixture through the API, 201 and `Location`, retrieval round trip, other-session, missing and expired (injected clock) give the same 404 body, missing and malformed session header, empty, whitespace-only and over-length text, invalid JSON, oversized streamed body returns 413, unmatched input returns 201 with `insufficient_input`, prompt-injection fixture leaves metadata and status unaffected, provider test doubles (each typed error) give the mapped HTTP error with nothing stored and no `mock` label under a live-labelled double, repository failure double gives 503, the stored record contains no original text, `meta.persistence` is `ephemeral`, mock provider needs no credentials.
 
-- [ ] 14. Frontend handoff package
+- [x] 14. Frontend handoff package
   - Objective: Let the frontend developer integrate without Gemini credentials or a Supabase project.
   - Depends on: 11, 13.
   - Files: `docs/frontend-handoff.md`, `docs/examples/*.json`, `tests/api/test_handoff_examples.py`.
   - Requirements: REQ-45.2 to REQ-45.5, REQ-19.10, REQ-16.6, REQ-37.4, REQ-22.10, REQ-04, NFR-07.
   - Verification: `uv run pytest tests/api/test_handoff_examples.py`, plus following the document by hand against a running app.
   - Done when: a developer can follow the document, start the backend in mock mode, post a sample, and fetch the analysis.
-  - [ ] 14.1 Write `docs/frontend-handoff.md`: how to start the backend in mock mode, `CORS_ORIGINS=["http://localhost:3000"]` guidance, API base URL configuration (for example `NEXT_PUBLIC_API_BASE_URL`, default `http://localhost:8000`), required headers, session UUID generation and storage (`crypto.randomUUID()`), exact fixture inputs (link to the catalogue), `Location` handling, currency and amount representation (INR, decimal strings, never parse as `float`), null and empty-list semantics, enumerations, `requested_amount_grounding` and `amount_ambiguity` display semantics, expiry, the third-party AI notice, and the synthetic-data rule.
-  - [ ] 14.2 Document every error code with an example response, including AI and database failures as documented examples (there is no public failure simulation), and the readiness 503 exception.
-  - [ ] 14.3 Generate example success and error JSON files under `docs/examples/` from the running mock application, and add a test that validates them against the response schemas.
-  - [ ] 14.4 Follow the document end to end (start, post a catalogue sample, retrieve it) and fix any gaps.
+  - [x] 14.1 Write `docs/frontend-handoff.md`: how to start the backend in mock mode, `CORS_ORIGINS=["http://localhost:3000"]` guidance, API base URL configuration (for example `NEXT_PUBLIC_API_BASE_URL`, default `http://localhost:8000`), required headers, session UUID generation and storage (`crypto.randomUUID()`), exact fixture inputs (link to the catalogue), `Location` handling, currency and amount representation (INR, decimal strings, never parse as `float`), null and empty-list semantics, enumerations, `requested_amount_grounding` and `amount_ambiguity` display semantics, expiry, the third-party AI notice, and the synthetic-data rule.
+  - [x] 14.2 Document every error code with an example response, including AI and database failures as documented examples (there is no public failure simulation), and the readiness 503 exception.
+  - [x] 14.3 Generate example success and error JSON files under `docs/examples/` from the running mock application (`backend/scripts/generate_handoff_docs.py --base-url`; the catalogue is generated by the same script), and add a test that validates them against the response schemas.
+  - [x] 14.4 Follow the document end to end (start, post a catalogue sample, retrieve it) and fix any gaps.
 
-- [ ] 15. Checkpoint 1.4
+- [x] 15. Checkpoint 1.4
   - Completed functionality: schemas, money rules, redaction, post-processing, mock provider, in-memory repository, text analysis, retrieval, session isolation, frontend handoff.
   - Verification commands (from `backend/`): `uv sync --locked`, `uv run ruff check .`, `uv run ruff format --check .`, `uv run pytest`, `uv run uvicorn app.main:create_app --factory --reload`.
   - Expected results: all pass offline. Posting a catalogue sample with a session header returns 201 and a `Location` header, and `GET` on that location returns the same analysis. Another session gets the 404 envelope.

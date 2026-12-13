@@ -1,0 +1,8 @@
+{
+  "error": {
+    "code": "unsupported_media_type",
+    "message": "Only JPEG, PNG and WebP images are accepted.",
+    "details": null,
+    "request_id": "0123456789abcdef"
+  }
+}

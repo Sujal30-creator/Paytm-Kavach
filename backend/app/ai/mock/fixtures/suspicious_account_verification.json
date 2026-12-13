@@ -1,0 +1,56 @@
+{
+  "id": "suspicious_account_verification",
+  "description": "A suspicious KYC message that asks for an OTP and a small payment.",
+  "samples": [
+    "URGENT: Your KYC expires today. Share the OTP you received and pay Rs. 10 to kyc-update@upi or your account will be blocked."
+  ],
+  "extraction": {
+    "sufficient_input": true,
+    "detected_language": "en",
+    "financial_intent": "credential_or_otp_request",
+    "message_category": "kyc_or_account_update",
+    "claimed_organisation": null,
+    "claimed_recipient_name": null,
+    "claimed_recipient_handle": "kyc-update@upi",
+    "payment_purpose": "KYC update fee",
+    "amounts": [
+      {
+        "value": "10",
+        "currency": "INR",
+        "role": "requested",
+        "evidence_text": "pay Rs. 10"
+      }
+    ],
+    "deadlines": [
+      "expires today"
+    ],
+    "urgency_indicators": [
+      "URGENT",
+      "expires today",
+      "account will be blocked"
+    ],
+    "evidence": [
+      "Share the OTP you received",
+      "pay Rs. 10 to kyc-update@upi"
+    ],
+    "observed_facts": [
+      "The message asks you to share an OTP.",
+      "The message asks for Rs. 10 to be paid to kyc-update@upi."
+    ],
+    "inferred_concerns": [
+      "Asking for an OTP is a common sign of an attempt to take over an account.",
+      "The message uses time pressure and a threat to rush a decision."
+    ],
+    "missing_information": [
+      "The message does not name the organisation it claims to represent."
+    ],
+    "ambiguity_indicators": [
+      "organisation_unclear"
+    ],
+    "explanation": "This message asks for your OTP and a small payment, and says your account will be blocked today. It does not name an organisation. Genuine providers do not ask you to share OTPs.",
+    "suggested_next_steps": [
+      "Do not share the OTP.",
+      "Contact your bank or wallet provider through its official app or helpline."
+    ]
+  }
+}

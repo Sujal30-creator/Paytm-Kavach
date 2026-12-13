@@ -1,0 +1,8 @@
+{
+  "error": {
+    "code": "method_not_allowed",
+    "message": "This method is not allowed for this resource.",
+    "details": null,
+    "request_id": "c07732dc8fbb42ea"
+  }
+}

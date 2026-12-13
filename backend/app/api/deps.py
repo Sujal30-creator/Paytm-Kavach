@@ -1,11 +1,19 @@
 """FastAPI dependencies. Tests override these through ``app.dependency_overrides``."""
 
 from typing import Annotated
+from uuid import UUID
 
-from fastapi import Depends, Request
+from fastapi import Depends, Header, Request
 
 from app.core.config import Settings
 from app.core.container import AppContainer
+from app.core.errors import AppError
+from app.core.logging import session_prefix_var
+from app.repositories.base import session_key as hash_session_key
+from app.services.analysis_service import AnalysisService
+
+SESSION_HEADER = "X-Demo-Session-Id"
+_SESSION_PREFIX_LENGTH = 8
 
 
 def get_container(request: Request) -> AppContainer:
@@ -20,3 +28,40 @@ def get_settings(container: ContainerDep) -> Settings:
 
 
 SettingsDep = Annotated[Settings, Depends(get_settings)]
+
+
+async def get_session_key(
+    x_demo_session_id: Annotated[str | None, Header(alias=SESSION_HEADER)] = None,
+) -> str:
+    """Validate the demo-session UUID and return its SHA-256 key.
+
+    The original identifier is never stored or logged. Only a short prefix of the hash is
+    added to the log context.
+    """
+    value = (x_demo_session_id or "").strip()
+    try:
+        parsed = UUID(value)
+        if len(value) != 36 or str(parsed) != value.lower():
+            raise ValueError
+    except ValueError:
+        raise AppError("invalid_session") from None
+    key = hash_session_key(parsed)
+    session_prefix_var.set(key[:_SESSION_PREFIX_LENGTH])
+    return key
+
+
+SessionKeyDep = Annotated[str, Depends(get_session_key)]
+
+
+def get_analysis_service(container: ContainerDep) -> AnalysisService:
+    if container.provider is None or container.repository is None:
+        raise AppError("internal_error")
+    return AnalysisService(
+        provider=container.provider,  # type: ignore[arg-type]
+        repository=container.repository,  # type: ignore[arg-type]
+        settings=container.settings,
+        clock=container.clock,
+    )
+
+
+AnalysisServiceDep = Annotated[AnalysisService, Depends(get_analysis_service)]

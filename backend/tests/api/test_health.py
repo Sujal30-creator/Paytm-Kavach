@@ -57,7 +57,7 @@ async def test_liveness_needs_no_session_header_and_makes_no_external_calls(make
     assert response.status_code == 200
 
 
-async def test_readiness_reports_only_capabilities_that_exist_in_this_build(client):
+async def test_readiness_reports_mock_provider_and_memory_store_operational(client):
     response = await client.get("/api/v1/health/ready")
     assert response.status_code == 200
     assert response.json() == {
@@ -65,11 +65,21 @@ async def test_readiness_reports_only_capabilities_that_exist_in_this_build(clie
         "version": APP_VERSION,
         "modes": {"ai_provider": "mock", "ai_execution_mode": "mock", "persistence": "memory"},
         "dependencies": {
-            "ai_provider": {"status": "disabled"},
+            "ai_provider": {"status": "operational"},
             "database": {"status": "disabled"},
-            "analysis_store": {"status": "disabled"},
+            "analysis_store": {"status": "operational"},
         },
     }
+
+
+async def test_readiness_reports_a_missing_capability_as_disabled_not_operational(make_settings):
+    app = create_app(make_settings())
+    app.state.container.provider = None
+    app.state.container.repository = None
+    async with make_client(app) as c:
+        body = (await c.get("/api/v1/health/ready")).json()
+    assert body["dependencies"]["ai_provider"] == {"status": "disabled"}
+    assert body["dependencies"]["analysis_store"] == {"status": "disabled"}
 
 
 async def test_readiness_with_mock_provider_and_memory_store(make_settings):

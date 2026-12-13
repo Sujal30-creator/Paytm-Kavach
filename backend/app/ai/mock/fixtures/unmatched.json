@@ -1,0 +1,29 @@
+{
+  "id": "unmatched",
+  "description": "Returned for any input that is not a registered sample.",
+  "samples": [],
+  "extraction": {
+    "sufficient_input": false,
+    "detected_language": "unknown",
+    "financial_intent": "cannot_determine",
+    "message_category": "cannot_determine",
+    "claimed_organisation": null,
+    "claimed_recipient_name": null,
+    "claimed_recipient_handle": null,
+    "payment_purpose": null,
+    "amounts": [],
+    "deadlines": [],
+    "urgency_indicators": [],
+    "evidence": [],
+    "observed_facts": [],
+    "inferred_concerns": [],
+    "missing_information": [
+      "Mock mode only recognises the documented sample messages."
+    ],
+    "ambiguity_indicators": [],
+    "explanation": "This is mock mode. It only recognises the documented sample messages, and this input is not one of them, so nothing was extracted.",
+    "suggested_next_steps": [
+      "Use one of the sample messages from the fixture catalogue."
+    ]
+  }
+}

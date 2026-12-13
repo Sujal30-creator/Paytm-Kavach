@@ -1,0 +1,8 @@
+{
+  "error": {
+    "code": "not_found",
+    "message": "The requested resource was not found.",
+    "details": null,
+    "request_id": "d4e85009a1884c6e"
+  }
+}

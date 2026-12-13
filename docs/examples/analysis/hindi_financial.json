@@ -1,0 +1,67 @@
+{
+  "analysis_id": "4fb31873-4a9e-440f-8b82-d80e40cd1ed6",
+  "input_type": "text",
+  "status": "completed",
+  "created_at": "2026-12-13T13:37:53.737424Z",
+  "expires_at": "2026-12-14T13:37:53.737424Z",
+  "result": {
+    "detected_language": "hi",
+    "financial_intent": "payment_request",
+    "message_category": "utility_bill",
+    "claimed_organisation": null,
+    "claimed_recipient": null,
+    "payment_purpose": "बिजली बिल",
+    "requested_amount": {
+      "amount": "1200.00",
+      "currency": "INR"
+    },
+    "requested_amount_grounding": "grounded",
+    "amount_ambiguity": false,
+    "amounts": [
+      {
+        "amount": "1200.00",
+        "currency": "INR",
+        "role": "requested",
+        "evidence_text": "₹ 1,200 बकाया",
+        "grounding": "grounded"
+      }
+    ],
+    "deadlines": [
+      "15 तारीख तक"
+    ],
+    "urgency_indicators": [],
+    "evidence": [
+      {
+        "text": "बिजली बिल ₹ 1,200 बकाया है",
+        "found_in_input": true
+      }
+    ],
+    "observed_facts": [
+      "संदेश में बिजली बिल के ₹1,200 बकाया बताए गए हैं।"
+    ],
+    "inferred_concerns": [],
+    "missing_information": [
+      "संदेश में भेजने वाले या भुगतान पाने वाले का नाम नहीं है।"
+    ],
+    "ambiguity_indicators": [
+      "recipient_unclear",
+      "organisation_unclear"
+    ],
+    "explanation": "संदेश में 15 तारीख तक ₹1,200 का बिजली बिल चुकाने को कहा गया है। इसमें भेजने वाले का नाम नहीं है, और यह विश्लेषण संदेश के असली होने की पुष्टि नहीं कर सकता।",
+    "suggested_next_steps": [
+      "बिल की राशि अपने बिजली प्रदाता के आधिकारिक ऐप से जाँचें।",
+      "किसी के साथ ओटीपी या पिन साझा न करें।"
+    ]
+  },
+  "meta": {
+    "provider": "mock",
+    "execution_mode": "mock",
+    "model": null,
+    "prompt_version": "v1",
+    "schema_version": "1",
+    "external_ai_processing": false,
+    "persistence": "ephemeral",
+    "verification_performed": false,
+    "request_id": "5bbea2d884844af1"
+  }
+}

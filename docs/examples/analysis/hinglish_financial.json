@@ -1,0 +1,73 @@
+{
+  "analysis_id": "bd9e6bba-c8fe-44b2-8934-1202000bae11",
+  "input_type": "text",
+  "status": "completed",
+  "created_at": "2026-12-13T13:37:53.739142Z",
+  "expires_at": "2026-12-14T13:37:53.739142Z",
+  "result": {
+    "detected_language": "hinglish",
+    "financial_intent": "payment_request",
+    "message_category": "utility_bill",
+    "claimed_organisation": null,
+    "claimed_recipient": null,
+    "payment_purpose": "Electricity bill",
+    "requested_amount": {
+      "amount": "750.00",
+      "currency": "INR"
+    },
+    "requested_amount_grounding": "grounded",
+    "amount_ambiguity": false,
+    "amounts": [
+      {
+        "amount": "750.00",
+        "currency": "INR",
+        "role": "requested",
+        "evidence_text": "bill Rs 750 pending",
+        "grounding": "grounded"
+      }
+    ],
+    "deadlines": [
+      "aaj hi"
+    ],
+    "urgency_indicators": [
+      "aaj hi pay karo",
+      "connection kat jayega"
+    ],
+    "evidence": [
+      {
+        "text": "bill Rs 750 pending hai",
+        "found_in_input": true
+      }
+    ],
+    "observed_facts": [
+      "The message asks for Rs 750 for an electricity bill today."
+    ],
+    "inferred_concerns": [
+      "The message threatens a disconnection to push you to pay quickly."
+    ],
+    "missing_information": [
+      "The message does not say who sent it or who will receive the payment."
+    ],
+    "ambiguity_indicators": [
+      "recipient_unclear",
+      "organisation_unclear",
+      "mixed_language"
+    ],
+    "explanation": "The message asks you to pay Rs 750 for an electricity bill today and warns that the connection will be cut. It does not say who sent it.",
+    "suggested_next_steps": [
+      "Check your bill in the official app of your electricity provider.",
+      "Do not pay through a link or number you cannot confirm."
+    ]
+  },
+  "meta": {
+    "provider": "mock",
+    "execution_mode": "mock",
+    "model": null,
+    "prompt_version": "v1",
+    "schema_version": "1",
+    "external_ai_processing": false,
+    "persistence": "ephemeral",
+    "verification_performed": false,
+    "request_id": "22585a8d25614be9"
+  }
+}

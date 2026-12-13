@@ -1,0 +1,60 @@
+{
+  "id": "multiple_amounts_unambiguous",
+  "description": "Several amounts, but only one is requested (the others are context).",
+  "samples": [
+    "Your outstanding bill is INR 1500. You have already paid INR 1000. Please pay the remaining INR 500."
+  ],
+  "extraction": {
+    "sufficient_input": true,
+    "detected_language": "en",
+    "financial_intent": "payment_request",
+    "message_category": "utility_bill",
+    "claimed_organisation": null,
+    "claimed_recipient_name": null,
+    "claimed_recipient_handle": null,
+    "payment_purpose": "Remaining bill balance",
+    "amounts": [
+      {
+        "value": "1500",
+        "currency": "INR",
+        "role": "total_due",
+        "evidence_text": "outstanding bill is INR 1500"
+      },
+      {
+        "value": "1000",
+        "currency": "INR",
+        "role": "already_paid",
+        "evidence_text": "already paid INR 1000"
+      },
+      {
+        "value": "500",
+        "currency": "INR",
+        "role": "requested",
+        "evidence_text": "pay the remaining INR 500"
+      }
+    ],
+    "deadlines": [],
+    "urgency_indicators": [],
+    "evidence": [
+      "outstanding bill is INR 1500",
+      "already paid INR 1000",
+      "pay the remaining INR 500"
+    ],
+    "observed_facts": [
+      "The bill is INR 1500, INR 1000 has been paid, and INR 500 is asked for."
+    ],
+    "inferred_concerns": [],
+    "missing_information": [
+      "The message does not say who sent it or who will receive the payment."
+    ],
+    "ambiguity_indicators": [
+      "recipient_unclear",
+      "organisation_unclear"
+    ],
+    "explanation": "The message lists a bill of INR 1500, says INR 1000 is already paid, and asks you to pay the remaining INR 500. It does not name the sender or the payee.",
+    "suggested_next_steps": [
+      "Check the amount and due date in your provider's official app or on your paper bill.",
+      "Do not share OTPs or PINs with anyone."
+    ]
+  }
+}

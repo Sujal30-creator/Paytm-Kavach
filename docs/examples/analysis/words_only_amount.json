@@ -1,0 +1,68 @@
+{
+  "analysis_id": "7d02b69c-5850-4295-8e87-8e2cc068691c",
+  "input_type": "text",
+  "status": "completed",
+  "created_at": "2026-12-13T13:37:53.757563Z",
+  "expires_at": "2026-12-14T13:37:53.757563Z",
+  "result": {
+    "detected_language": "en",
+    "financial_intent": "payment_request",
+    "message_category": "merchant_or_service_charge",
+    "claimed_organisation": null,
+    "claimed_recipient": null,
+    "payment_purpose": null,
+    "requested_amount": {
+      "amount": "500.00",
+      "currency": "INR"
+    },
+    "requested_amount_grounding": "not_checkable",
+    "amount_ambiguity": false,
+    "amounts": [
+      {
+        "amount": "500.00",
+        "currency": "INR",
+        "role": "requested",
+        "evidence_text": "five hundred rupees",
+        "grounding": "not_checkable"
+      }
+    ],
+    "deadlines": [
+      "today"
+    ],
+    "urgency_indicators": [],
+    "evidence": [
+      {
+        "text": "Please pay five hundred rupees today",
+        "found_in_input": true
+      }
+    ],
+    "observed_facts": [
+      "The message asks for five hundred rupees today."
+    ],
+    "inferred_concerns": [],
+    "missing_information": [
+      "The message does not say who sent it or who will receive the payment."
+    ],
+    "ambiguity_indicators": [
+      "recipient_unclear",
+      "organisation_unclear",
+      "purpose_unclear"
+    ],
+    "explanation": "The message asks for five hundred rupees today. The amount is written in words, so it could not be checked against a number in the text and stays unverified.",
+    "suggested_next_steps": [
+      "Confirm the amount with the sender through an official channel.",
+      "Do not share OTPs or PINs with anyone."
+    ]
+  },
+  "meta": {
+    "provider": "mock",
+    "execution_mode": "mock",
+    "model": null,
+    "prompt_version": "v1",
+    "schema_version": "1",
+    "external_ai_processing": false,
+    "persistence": "ephemeral",
+    "verification_performed": false,
+    "request_id": "aa89541d7c824f0d"
+  }
+}

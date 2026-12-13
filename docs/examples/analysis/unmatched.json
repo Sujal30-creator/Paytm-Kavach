@@ -1,0 +1,43 @@
+{
+  "analysis_id": "7587d46f-b07c-4879-8726-244e7aa7f926",
+  "input_type": "text",
+  "status": "insufficient_input",
+  "created_at": "2026-12-13T13:37:53.754608Z",
+  "expires_at": "2026-12-14T13:37:53.754608Z",
+  "result": {
+    "detected_language": "unknown",
+    "financial_intent": "cannot_determine",
+    "message_category": "cannot_determine",
+    "claimed_organisation": null,
+    "claimed_recipient": null,
+    "payment_purpose": null,
+    "requested_amount": null,
+    "requested_amount_grounding": null,
+    "amount_ambiguity": false,
+    "amounts": [],
+    "deadlines": [],
+    "urgency_indicators": [],
+    "evidence": [],
+    "observed_facts": [],
+    "inferred_concerns": [],
+    "missing_information": [
+      "Mock mode only recognises the documented sample messages."
+    ],
+    "ambiguity_indicators": [],
+    "explanation": "This is mock mode. It only recognises the documented sample messages, and this input is not one of them, so nothing was extracted.",
+    "suggested_next_steps": [
+      "Use one of the sample messages from the fixture catalogue."
+    ]
+  },
+  "meta": {
+    "provider": "mock",
+    "execution_mode": "mock",
+    "model": null,
+    "prompt_version": "v1",
+    "schema_version": "1",
+    "external_ai_processing": false,
+    "persistence": "ephemeral",
+    "verification_performed": false,
+    "request_id": "0d9991c92e5b4a2e"
+  }
+}

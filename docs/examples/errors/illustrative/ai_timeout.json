@@ -1,0 +1,8 @@
+{
+  "error": {
+    "code": "ai_timeout",
+    "message": "The AI service did not answer in time. Please try again.",
+    "details": null,
+    "request_id": "0123456789abcdef"
+  }
+}

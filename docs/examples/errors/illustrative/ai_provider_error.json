@@ -1,0 +1,8 @@
+{
+  "error": {
+    "code": "ai_provider_error",
+    "message": "The AI service failed. Please try again.",
+    "details": null,
+    "request_id": "0123456789abcdef"
+  }
+}

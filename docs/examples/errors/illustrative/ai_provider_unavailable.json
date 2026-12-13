@@ -1,0 +1,8 @@
+{
+  "error": {
+    "code": "ai_provider_unavailable",
+    "message": "The AI service is temporarily unavailable. Please try again.",
+    "details": null,
+    "request_id": "0123456789abcdef"
+  }
+}

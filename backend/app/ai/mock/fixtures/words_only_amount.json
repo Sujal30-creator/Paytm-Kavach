@@ -1,0 +1,49 @@
+{
+  "id": "words_only_amount",
+  "description": "A requested amount written only in words: it cannot be checked against the text.",
+  "samples": [
+    "Please pay five hundred rupees today."
+  ],
+  "extraction": {
+    "sufficient_input": true,
+    "detected_language": "en",
+    "financial_intent": "payment_request",
+    "message_category": "merchant_or_service_charge",
+    "claimed_organisation": null,
+    "claimed_recipient_name": null,
+    "claimed_recipient_handle": null,
+    "payment_purpose": null,
+    "amounts": [
+      {
+        "value": "500",
+        "currency": "INR",
+        "role": "requested",
+        "evidence_text": "five hundred rupees"
+      }
+    ],
+    "deadlines": [
+      "today"
+    ],
+    "urgency_indicators": [],
+    "evidence": [
+      "Please pay five hundred rupees today"
+    ],
+    "observed_facts": [
+      "The message asks for five hundred rupees today."
+    ],
+    "inferred_concerns": [],
+    "missing_information": [
+      "The message does not say who sent it or who will receive the payment."
+    ],
+    "ambiguity_indicators": [
+      "recipient_unclear",
+      "organisation_unclear",
+      "purpose_unclear"
+    ],
+    "explanation": "The message asks for five hundred rupees today. The amount is written in words, so it could not be checked against a number in the text and stays unverified.",
+    "suggested_next_steps": [
+      "Confirm the amount with the sender through an official channel.",
+      "Do not share OTPs or PINs with anyone."
+    ]
+  }
+}

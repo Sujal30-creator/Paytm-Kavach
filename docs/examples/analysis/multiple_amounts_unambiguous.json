@@ -1,0 +1,87 @@
+{
+  "analysis_id": "d44379f9-ca1c-4c75-9ae2-0e24762e93ee",
+  "input_type": "text",
+  "status": "completed",
+  "created_at": "2026-12-13T13:37:53.745795Z",
+  "expires_at": "2026-12-14T13:37:53.745795Z",
+  "result": {
+    "detected_language": "en",
+    "financial_intent": "payment_request",
+    "message_category": "utility_bill",
+    "claimed_organisation": null,
+    "claimed_recipient": null,
+    "payment_purpose": "Remaining bill balance",
+    "requested_amount": {
+      "amount": "500.00",
+      "currency": "INR"
+    },
+    "requested_amount_grounding": "grounded",
+    "amount_ambiguity": false,
+    "amounts": [
+      {
+        "amount": "1500.00",
+        "currency": "INR",
+        "role": "total_due",
+        "evidence_text": "outstanding bill is INR 1500",
+        "grounding": "grounded"
+      },
+      {
+        "amount": "1000.00",
+        "currency": "INR",
+        "role": "already_paid",
+        "evidence_text": "already paid INR 1000",
+        "grounding": "grounded"
+      },
+      {
+        "amount": "500.00",
+        "currency": "INR",
+        "role": "requested",
+        "evidence_text": "pay the remaining INR 500",
+        "grounding": "grounded"
+      }
+    ],
+    "deadlines": [],
+    "urgency_indicators": [],
+    "evidence": [
+      {
+        "text": "outstanding bill is INR 1500",
+        "found_in_input": true
+      },
+      {
+        "text": "already paid INR 1000",
+        "found_in_input": true
+      },
+      {
+        "text": "pay the remaining INR 500",
+        "found_in_input": true
+      }
+    ],
+    "observed_facts": [
+      "The bill is INR 1500, INR 1000 has been paid, and INR 500 is asked for."
+    ],
+    "inferred_concerns": [],
+    "missing_information": [
+      "The message does not say who sent it or who will receive the payment."
+    ],
+    "ambiguity_indicators": [
+      "recipient_unclear",
+      "organisation_unclear"
+    ],
+    "explanation": "The message lists a bill of INR 1500, says INR 1000 is already paid, and asks you to pay the remaining INR 500. It does not name the sender or the payee.",
+    "suggested_next_steps": [
+      "Check the amount and due date in your provider's official app or on your paper bill.",
+      "Do not share OTPs or PINs with anyone."
+    ]
+  },
+  "meta": {
+    "provider": "mock",
+    "execution_mode": "mock",
+    "model": null,
+    "prompt_version": "v1",
+    "schema_version": "1",
+    "external_ai_processing": false,
+    "persistence": "ephemeral",
+    "verification_performed": false,
+    "request_id": "2a92fe94a059463b"
+  }
+}

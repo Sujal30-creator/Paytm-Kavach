@@ -1,0 +1,48 @@
+{
+  "id": "routine_bill_reminder",
+  "description": "A routine bill reminder with one clear amount.",
+  "samples": [
+    "Reminder: your broadband bill of Rs. 799 is due on 25 Dec. You can pay in your provider's official app."
+  ],
+  "extraction": {
+    "sufficient_input": true,
+    "detected_language": "en",
+    "financial_intent": "payment_request",
+    "message_category": "utility_bill",
+    "claimed_organisation": null,
+    "claimed_recipient_name": null,
+    "claimed_recipient_handle": null,
+    "payment_purpose": "Broadband bill",
+    "amounts": [
+      {
+        "value": "799",
+        "currency": "INR",
+        "role": "requested",
+        "evidence_text": "bill of Rs. 799"
+      }
+    ],
+    "deadlines": [
+      "due on 25 Dec"
+    ],
+    "urgency_indicators": [],
+    "evidence": [
+      "bill of Rs. 799 is due on 25 Dec"
+    ],
+    "observed_facts": [
+      "The message asks for Rs. 799 for a broadband bill, due on 25 Dec."
+    ],
+    "inferred_concerns": [],
+    "missing_information": [
+      "The message does not say who sent it or who will receive the payment."
+    ],
+    "ambiguity_indicators": [
+      "recipient_unclear",
+      "organisation_unclear"
+    ],
+    "explanation": "The message reminds you of a broadband bill of Rs. 799 due on 25 Dec and points you to your provider's official app. It does not name the sender or the payee, and this analysis cannot confirm that the message is genuine.",
+    "suggested_next_steps": [
+      "Check the amount and due date in your provider's official app or on your paper bill.",
+      "Do not share OTPs or PINs with anyone."
+    ]
+  }
+}

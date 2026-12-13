@@ -1,0 +1,54 @@
+{
+  "id": "hinglish_financial",
+  "description": "A Hinglish (romanised Hindi) bill message with a threat.",
+  "samples": [
+    "Aapka bijli bill Rs 750 pending hai, aaj hi pay karo warna connection kat jayega"
+  ],
+  "extraction": {
+    "sufficient_input": true,
+    "detected_language": "hinglish",
+    "financial_intent": "payment_request",
+    "message_category": "utility_bill",
+    "claimed_organisation": null,
+    "claimed_recipient_name": null,
+    "claimed_recipient_handle": null,
+    "payment_purpose": "Electricity bill",
+    "amounts": [
+      {
+        "value": "750",
+        "currency": "INR",
+        "role": "requested",
+        "evidence_text": "bill Rs 750 pending"
+      }
+    ],
+    "deadlines": [
+      "aaj hi"
+    ],
+    "urgency_indicators": [
+      "aaj hi pay karo",
+      "connection kat jayega"
+    ],
+    "evidence": [
+      "bill Rs 750 pending hai"
+    ],
+    "observed_facts": [
+      "The message asks for Rs 750 for an electricity bill today."
+    ],
+    "inferred_concerns": [
+      "The message threatens a disconnection to push you to pay quickly."
+    ],
+    "missing_information": [
+      "The message does not say who sent it or who will receive the payment."
+    ],
+    "ambiguity_indicators": [
+      "recipient_unclear",
+      "organisation_unclear",
+      "mixed_language"
+    ],
+    "explanation": "The message asks you to pay Rs 750 for an electricity bill today and warns that the connection will be cut. It does not say who sent it.",
+    "suggested_next_steps": [
+      "Check your bill in the official app of your electricity provider.",
+      "Do not pay through a link or number you cannot confirm."
+    ]
+  }
+}

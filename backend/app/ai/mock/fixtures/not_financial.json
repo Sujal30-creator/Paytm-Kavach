@@ -1,0 +1,27 @@
+{
+  "id": "not_financial",
+  "description": "A message that has nothing to do with money.",
+  "samples": [
+    "Hi! Are we still meeting for lunch tomorrow?"
+  ],
+  "extraction": {
+    "sufficient_input": true,
+    "detected_language": "en",
+    "financial_intent": "not_financial",
+    "message_category": "not_financial",
+    "claimed_organisation": null,
+    "claimed_recipient_name": null,
+    "claimed_recipient_handle": null,
+    "payment_purpose": null,
+    "amounts": [],
+    "deadlines": [],
+    "urgency_indicators": [],
+    "evidence": [],
+    "observed_facts": [],
+    "inferred_concerns": [],
+    "missing_information": [],
+    "ambiguity_indicators": [],
+    "explanation": "This message does not appear to involve money or a payment request.",
+    "suggested_next_steps": []
+  }
+}

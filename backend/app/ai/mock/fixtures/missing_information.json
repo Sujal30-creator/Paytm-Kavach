@@ -1,0 +1,51 @@
+{
+  "id": "missing_information",
+  "description": "A payment request with an amount but no sender, recipient or order details.",
+  "samples": [
+    "Please pay Rs. 2000 for the order today."
+  ],
+  "extraction": {
+    "sufficient_input": true,
+    "detected_language": "en",
+    "financial_intent": "payment_request",
+    "message_category": "merchant_or_service_charge",
+    "claimed_organisation": null,
+    "claimed_recipient_name": null,
+    "claimed_recipient_handle": null,
+    "payment_purpose": "Order payment",
+    "amounts": [
+      {
+        "value": "2000",
+        "currency": "INR",
+        "role": "requested",
+        "evidence_text": "pay Rs. 2000"
+      }
+    ],
+    "deadlines": [
+      "today"
+    ],
+    "urgency_indicators": [],
+    "evidence": [
+      "Please pay Rs. 2000 for the order today"
+    ],
+    "observed_facts": [
+      "The message asks for Rs. 2000 for an order, today."
+    ],
+    "inferred_concerns": [],
+    "missing_information": [
+      "The message does not say who sent it.",
+      "The message does not say who will receive the payment.",
+      "The message does not say which order it refers to."
+    ],
+    "ambiguity_indicators": [
+      "recipient_unclear",
+      "organisation_unclear",
+      "purpose_unclear"
+    ],
+    "explanation": "The message asks for Rs. 2000 for an order today, but it does not say who sent it, who is paid, or which order it means.",
+    "suggested_next_steps": [
+      "Check the order in the shop's official app or website.",
+      "Do not share OTPs or PINs with anyone."
+    ]
+  }
+}

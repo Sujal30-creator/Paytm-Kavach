@@ -1,0 +1,60 @@
+{
+  "analysis_id": "eafa8a9b-7ae1-439d-9e1e-0df8693a09d7",
+  "input_type": "text",
+  "status": "completed",
+  "created_at": "2026-12-13T13:37:53.735372Z",
+  "expires_at": "2026-12-14T13:37:53.735372Z",
+  "result": {
+    "detected_language": "en",
+    "financial_intent": "cannot_determine",
+    "message_category": "other_financial",
+    "claimed_organisation": null,
+    "claimed_recipient": null,
+    "payment_purpose": null,
+    "requested_amount": null,
+    "requested_amount_grounding": null,
+    "amount_ambiguity": false,
+    "amounts": [],
+    "deadlines": [],
+    "urgency_indicators": [],
+    "evidence": [
+      {
+        "text": "complete the transfer soon",
+        "found_in_input": true
+      }
+    ],
+    "observed_facts": [
+      "The message asks you to confirm an amount and complete a transfer."
+    ],
+    "inferred_concerns": [
+      "The message does not say what the payment is for, how much it is, or who should receive it."
+    ],
+    "missing_information": [
+      "The amount is not stated.",
+      "The recipient is not stated.",
+      "The purpose is not stated."
+    ],
+    "ambiguity_indicators": [
+      "multiple_possible_intents",
+      "purpose_unclear",
+      "recipient_unclear",
+      "organisation_unclear"
+    ],
+    "explanation": "The message asks you to complete a transfer but gives no amount, recipient or reason, so its purpose cannot be determined.",
+    "suggested_next_steps": [
+      "Ask the sender to confirm the details through an official channel before doing anything.",
+      "Do not share OTPs or PINs with anyone."
+    ]
+  },
+  "meta": {
+    "provider": "mock",
+    "execution_mode": "mock",
+    "model": null,
+    "prompt_version": "v1",
+    "schema_version": "1",
+    "external_ai_processing": false,
+    "persistence": "ephemeral",
+    "verification_performed": false,
+    "request_id": "0153b823a9a24edc"
+  }
+}

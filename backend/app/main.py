@@ -4,21 +4,24 @@ Run locally with:  uv run uvicorn app.main:create_app --factory --reload
 """
 
 import sys
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
+from datetime import datetime
 from typing import IO
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app import APP_VERSION
+from app.ai.mock.provider import MockProvider
 from app.api import health as liveness_api
 from app.api.v1.router import router as v1_router
 from app.core.config import ConfigurationError, Settings, load_settings
-from app.core.container import ProviderLike, RepositoryLike, build_container
+from app.core.container import ProviderLike, RepositoryLike, build_container, utc_now
 from app.core.error_handlers import register_exception_handlers
 from app.core.logging import configure_logging, get_logger, log_event
-from app.core.middleware import RequestContextMiddleware
+from app.core.middleware import BodyLimitMiddleware, RequestContextMiddleware
+from app.repositories.memory import InMemoryRepository
 
 API_DESCRIPTION = """\
 Paytm Kavach backend: extracts structured financial information from messages and screenshots.
@@ -43,6 +46,7 @@ def create_app(
     provider: ProviderLike | None = None,
     repository: RepositoryLike | None = None,
     log_stream: IO[str] | None = None,
+    clock: Callable[[], datetime] = utc_now,
 ) -> FastAPI:
     """Create the application.
 
@@ -54,7 +58,14 @@ def create_app(
     try:
         if settings is None:
             settings = load_settings()
-        container = build_container(settings, provider=provider, repository=repository)
+        if provider is None and settings.ai_provider == "mock":
+            provider = MockProvider()
+        if repository is None and settings.persistence_mode == "memory":
+            repository = InMemoryRepository(
+                max_records=settings.memory_max_records,
+                cleanup_batch_size=settings.cleanup_batch_size,
+            )
+        container = build_container(settings, provider=provider, repository=repository, clock=clock)
     except ConfigurationError as exc:
         if not from_environment:
             raise
@@ -95,7 +106,13 @@ def create_app(
     app.include_router(liveness_api.router)
     app.include_router(v1_router, prefix=settings.api_v1_prefix)
 
-    # Last added is outermost: CORS wraps request context.
+    # Last added is outermost: CORS wraps request context, which wraps the body limit.
+    app.add_middleware(
+        BodyLimitMiddleware,
+        limits={
+            ("POST", f"{settings.api_v1_prefix}/analysis/text"): settings.max_text_chars * 6 + 4096
+        },
+    )
     app.add_middleware(RequestContextMiddleware)
     app.add_middleware(
         CORSMiddleware,

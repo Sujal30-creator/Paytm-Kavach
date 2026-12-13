@@ -1,0 +1,71 @@
+{
+  "analysis_id": "42a9844b-2cf7-4f34-98df-e54aae809104",
+  "input_type": "text",
+  "status": "completed",
+  "created_at": "2026-12-13T13:37:53.743939Z",
+  "expires_at": "2026-12-14T13:37:53.743939Z",
+  "result": {
+    "detected_language": "en",
+    "financial_intent": "payment_request",
+    "message_category": "personal_payment_request",
+    "claimed_organisation": null,
+    "claimed_recipient": null,
+    "payment_purpose": null,
+    "requested_amount": null,
+    "requested_amount_grounding": null,
+    "amount_ambiguity": true,
+    "amounts": [
+      {
+        "amount": "500.00",
+        "currency": "INR",
+        "role": "requested",
+        "evidence_text": "either INR 500",
+        "grounding": "grounded"
+      },
+      {
+        "amount": "1000.00",
+        "currency": "INR",
+        "role": "requested",
+        "evidence_text": "or INR 1000",
+        "grounding": "grounded"
+      }
+    ],
+    "deadlines": [],
+    "urgency_indicators": [],
+    "evidence": [
+      {
+        "text": "Transfer either INR 500 or INR 1000",
+        "found_in_input": true
+      }
+    ],
+    "observed_facts": [
+      "The message mentions two possible amounts, INR 500 and INR 1000."
+    ],
+    "inferred_concerns": [],
+    "missing_information": [
+      "The message offers two amounts and does not say which one applies."
+    ],
+    "ambiguity_indicators": [
+      "recipient_unclear",
+      "organisation_unclear",
+      "purpose_unclear",
+      "amount_ambiguous"
+    ],
+    "explanation": "The message mentions two possible amounts, INR 500 and INR 1000, and does not say which one to pay.",
+    "suggested_next_steps": [
+      "Ask the sender which amount is correct through an official channel.",
+      "Do not share OTPs or PINs with anyone."
+    ]
+  },
+  "meta": {
+    "provider": "mock",
+    "execution_mode": "mock",
+    "model": null,
+    "prompt_version": "v1",
+    "schema_version": "1",
+    "external_ai_processing": false,
+    "persistence": "ephemeral",
+    "verification_performed": false,
+    "request_id": "ee2e07e5c84844ec"
+  }
+}

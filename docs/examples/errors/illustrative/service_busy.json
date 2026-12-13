@@ -1,0 +1,8 @@
+{
+  "error": {
+    "code": "service_busy",
+    "message": "The service is busy. Please try again shortly.",
+    "details": null,
+    "request_id": "0123456789abcdef"
+  }
+}

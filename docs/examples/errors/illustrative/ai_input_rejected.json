@@ -1,0 +1,8 @@
+{
+  "error": {
+    "code": "ai_input_rejected",
+    "message": "The AI service could not process this input.",
+    "details": null,
+    "request_id": "0123456789abcdef"
+  }
+}

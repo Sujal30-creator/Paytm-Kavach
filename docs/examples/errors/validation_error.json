@@ -1,0 +1,15 @@
+{
+  "error": {
+    "code": "validation_error",
+    "message": "The request is not valid.",
+    "details": {
+      "fields": [
+        {
+          "location": "body.text",
+          "reason": "Text must not be empty."
+        }
+      ]
+    },
+    "request_id": "70b8d27d8d184b02"
+  }
+}

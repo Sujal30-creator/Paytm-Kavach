@@ -1,0 +1,45 @@
+{
+  "id": "ambiguous_message",
+  "description": "A vague message with no amount, recipient or purpose.",
+  "samples": [
+    "Kindly confirm the pending amount and complete the transfer soon."
+  ],
+  "extraction": {
+    "sufficient_input": true,
+    "detected_language": "en",
+    "financial_intent": "cannot_determine",
+    "message_category": "other_financial",
+    "claimed_organisation": null,
+    "claimed_recipient_name": null,
+    "claimed_recipient_handle": null,
+    "payment_purpose": null,
+    "amounts": [],
+    "deadlines": [],
+    "urgency_indicators": [],
+    "evidence": [
+      "complete the transfer soon"
+    ],
+    "observed_facts": [
+      "The message asks you to confirm an amount and complete a transfer."
+    ],
+    "inferred_concerns": [
+      "The message does not say what the payment is for, how much it is, or who should receive it."
+    ],
+    "missing_information": [
+      "The amount is not stated.",
+      "The recipient is not stated.",
+      "The purpose is not stated."
+    ],
+    "ambiguity_indicators": [
+      "multiple_possible_intents",
+      "purpose_unclear",
+      "recipient_unclear",
+      "organisation_unclear"
+    ],
+    "explanation": "The message asks you to complete a transfer but gives no amount, recipient or reason, so its purpose cannot be determined.",
+    "suggested_next_steps": [
+      "Ask the sender to confirm the details through an official channel before doing anything.",
+      "Do not share OTPs or PINs with anyone."
+    ]
+  }
+}

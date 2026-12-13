@@ -12,6 +12,8 @@ from contextvars import ContextVar
 from datetime import UTC, datetime
 from typing import IO, Any
 
+from app.core.redaction import redact_text
+
 LOGGER_NAME = "app"
 
 ALLOWED_FIELDS = frozenset(
@@ -77,7 +79,7 @@ class JsonFormatter(logging.Formatter):
             "timestamp": datetime.fromtimestamp(record.created, UTC).isoformat(),
             "level": record.levelname,
             "logger": record.name,
-            "event": scrub_secrets(record.getMessage())[:200],
+            "event": scrub_secrets(redact_text(record.getMessage()))[:200],
         }
         request_id = request_id_var.get()
         if request_id:

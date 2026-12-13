@@ -1,0 +1,53 @@
+{
+  "id": "multiple_amounts_ambiguous",
+  "description": "Two competing amounts: no single requested amount can be chosen.",
+  "samples": [
+    "Transfer either INR 500 or INR 1000."
+  ],
+  "extraction": {
+    "sufficient_input": true,
+    "detected_language": "en",
+    "financial_intent": "payment_request",
+    "message_category": "personal_payment_request",
+    "claimed_organisation": null,
+    "claimed_recipient_name": null,
+    "claimed_recipient_handle": null,
+    "payment_purpose": null,
+    "amounts": [
+      {
+        "value": "500",
+        "currency": "INR",
+        "role": "requested",
+        "evidence_text": "either INR 500"
+      },
+      {
+        "value": "1000",
+        "currency": "INR",
+        "role": "requested",
+        "evidence_text": "or INR 1000"
+      }
+    ],
+    "deadlines": [],
+    "urgency_indicators": [],
+    "evidence": [
+      "Transfer either INR 500 or INR 1000"
+    ],
+    "observed_facts": [
+      "The message mentions two possible amounts, INR 500 and INR 1000."
+    ],
+    "inferred_concerns": [],
+    "missing_information": [
+      "The message offers two amounts and does not say which one applies."
+    ],
+    "ambiguity_indicators": [
+      "recipient_unclear",
+      "organisation_unclear",
+      "purpose_unclear"
+    ],
+    "explanation": "The message mentions two possible amounts, INR 500 and INR 1000, and does not say which one to pay.",
+    "suggested_next_steps": [
+      "Ask the sender which amount is correct through an official channel.",
+      "Do not share OTPs or PINs with anyone."
+    ]
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "error": {
+    "code": "ai_provider_misconfigured",
+    "message": "The AI service is unavailable because of a server configuration problem. Please contact the operator.",
+    "details": null,
+    "request_id": "0123456789abcdef"
+  }
+}

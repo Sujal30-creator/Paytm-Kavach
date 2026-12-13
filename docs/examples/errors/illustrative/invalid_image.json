@@ -1,0 +1,8 @@
+{
+  "error": {
+    "code": "invalid_image",
+    "message": "The image could not be read or exceeds the allowed limits.",
+    "details": null,
+    "request_id": "0123456789abcdef"
+  }
+}

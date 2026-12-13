@@ -1,0 +1,8 @@
+{
+  "error": {
+    "code": "ai_output_invalid",
+    "message": "The AI service returned an unusable result. Please try again.",
+    "details": null,
+    "request_id": "0123456789abcdef"
+  }
+}

@@ -103,3 +103,11 @@ async def client(make_settings: Callable[..., Settings]) -> AsyncIterator[httpx.
     app = create_app(make_settings())
     async with make_client(app) as c:
         yield c
+
+
+SESSION_A = "3f2b6c1e-8f1a-4d0e-9a52-6a0c0d6f2b11"
+SESSION_B = "9c1d2e3f-0a1b-4c2d-8e3f-4a5b6c7d8e9f"
+
+
+def session_headers(session_id: str = SESSION_A) -> dict[str, str]:
+    return {"X-Demo-Session-Id": session_id}

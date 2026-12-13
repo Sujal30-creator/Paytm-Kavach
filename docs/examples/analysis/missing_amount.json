@@ -1,0 +1,59 @@
+{
+  "analysis_id": "d7ccc16a-d67d-4861-aaf5-605ea4982572",
+  "input_type": "text",
+  "status": "completed",
+  "created_at": "2026-12-13T13:37:53.740713Z",
+  "expires_at": "2026-12-14T13:37:53.740713Z",
+  "result": {
+    "detected_language": "en",
+    "financial_intent": "payment_request",
+    "message_category": "merchant_or_service_charge",
+    "claimed_organisation": null,
+    "claimed_recipient": null,
+    "payment_purpose": null,
+    "requested_amount": null,
+    "requested_amount_grounding": null,
+    "amount_ambiguity": false,
+    "amounts": [],
+    "deadlines": [
+      "today"
+    ],
+    "urgency_indicators": [],
+    "evidence": [
+      {
+        "text": "Please pay for the order today",
+        "found_in_input": true
+      }
+    ],
+    "observed_facts": [
+      "The message asks you to pay for an order today."
+    ],
+    "inferred_concerns": [],
+    "missing_information": [
+      "The message does not say who sent it.",
+      "The message does not say who will receive the payment.",
+      "The requested amount is not stated."
+    ],
+    "ambiguity_indicators": [
+      "recipient_unclear",
+      "organisation_unclear",
+      "purpose_unclear"
+    ],
+    "explanation": "The message asks you to pay for an order today but does not say how much, who sent it, or who is paid.",
+    "suggested_next_steps": [
+      "Check the order and the amount in the shop's official app or website.",
+      "Do not share OTPs or PINs with anyone."
+    ]
+  },
+  "meta": {
+    "provider": "mock",
+    "execution_mode": "mock",
+    "model": null,
+    "prompt_version": "v1",
+    "schema_version": "1",
+    "external_ai_processing": false,
+    "persistence": "ephemeral",
+    "verification_performed": false,
+    "request_id": "3de8ecdba9f44180"
+  }
+}

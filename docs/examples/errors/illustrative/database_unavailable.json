@@ -1,0 +1,8 @@
+{
+  "error": {
+    "code": "database_unavailable",
+    "message": "The storage service is temporarily unavailable. Please try again.",
+    "details": null,
+    "request_id": "0123456789abcdef"
+  }
+}

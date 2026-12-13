@@ -7,7 +7,7 @@ inclusion: always
 ## Stack
 Backend: Python 3.11, FastAPI, Uvicorn, Pydantic, Pydantic Settings, SQLAlchemy 2.x (async), Alembic, asyncpg, PostgreSQL on Supabase, HTTPX, Pytest, Ruff.
 
-AI: Google Gemini (initial provider), OpenAI (optional alternative), a provider-independent interface, Pydantic-validated structured outputs, multimodal text and screenshot input, version-controlled prompts, and a mock provider for offline work and tests.
+AI: Google Gemini through `google-genai` (initial provider), Pillow for image validation, OpenAI (optional alternative), a provider-independent interface, Pydantic-validated structured outputs, multimodal text and screenshot input, version-controlled prompts, and a mock provider for offline work and tests.
 
 ML: scikit-learn, pandas, NumPy. Isolation Forest is reserved for a later anomaly detection feature (Phase 4).
 
@@ -18,15 +18,15 @@ Deployment: Render (backend), Vercel (frontend), Supabase (database).
 Not allowed at this stage: LangChain, LangGraph, Redis, Celery, vector databases, microservices. Adding any of them needs an explicit decision recorded in a spec.
 
 ## Dependency management
-- Dependencies are declared in `backend/pyproject.toml`. Use a single tool consistently (decide in the Phase 1 spec, `uv` or `pip` with a lock/constraints file) and commit the lock file.
+- `uv` is the package and environment manager. Dependencies are declared only in `backend/pyproject.toml`, and `backend/uv.lock` is committed. Do not maintain `requirements.txt` as a separate source of versions. If a platform needs one, generate it from the lock file and label it generated.
 - Separate runtime dependencies from dev dependencies (pytest, ruff).
-- Provider SDKs (Gemini, OpenAI) and ML libraries (scikit-learn, pandas, NumPy) are added only when the feature that needs them is implemented. Prefer HTTPX or the official SDK, one per provider, not both.
+- Provider SDKs and ML libraries (scikit-learn, pandas, NumPy) are added only when the feature that needs them is implemented. The Gemini provider uses the official `google-genai` SDK (async interface). Do not use the deprecated `google-generativeai` package. HTTPX is a development dependency for tests unless runtime code needs it directly.
 - Pin versions with compatible ranges. Do not add a dependency for something the standard library or an existing dependency does.
 - The virtual environment lives at `backend/.venv` and is git-ignored.
 
 ## Development environment
 - Python 3.11. Work from `backend/`.
-- The app must start locally with no AI credentials and no database. `/api/v1/health` and mock-mode AI must work in that state.
+- The app must start locally with no AI credentials and no database. `GET /health`, `GET /api/v1/health/ready` and mock-mode AI must work in that state.
 - Database-dependent features need `DATABASE_URL`. Tests that touch the database must be marked and skippable.
 - Commit `.env.example` only. Real `.env` files are git-ignored and never created by agents with real credentials.
 

@@ -17,27 +17,23 @@ Paytm-Kavach/
 └── README.md
 ```
 
-Planned backend layout (create only when a spec calls for it):
+Planned backend layout (create files only when a spec milestone needs them; the authoritative layout is in `.kiro/specs/backend-ai-foundation/design.md`):
 ```
 backend/
-├── pyproject.toml
+├── pyproject.toml          # uv project definition (single source of dependencies)
+├── uv.lock                 # committed lock file
 ├── alembic.ini
 ├── alembic/
 ├── .env.example
 ├── app/
-│   ├── main.py             # App factory, router registration
-│   ├── core/               # Settings, logging, exceptions, error handlers
-│   ├── api/v1/             # Route modules and router aggregation
-│   ├── schemas/            # Pydantic request/response models
-│   ├── services/           # Business logic
-│   ├── db/                 # Engine, session, base
-│   │   ├── models/         # SQLAlchemy models
-│   │   └── repositories/   # Data access
-│   ├── ai/
-│   │   ├── providers/      # base interface, mock, gemini, openai
-│   │   ├── prompts/        # Versioned prompt files, e.g. v1/
-│   │   ├── pipelines/      # Multi-step AI workflows
-│   │   └── schemas/        # Structured AI output models
+│   ├── main.py             # create_app() application factory
+│   ├── core/               # Settings, logging, errors, middleware, limits, redaction
+│   ├── api/                # deps.py, /health, v1/ routers
+│   ├── schemas/            # Public Pydantic request/response models
+│   ├── services/           # Business logic, deterministic checks, orchestration
+│   ├── repositories/       # Repository interface, in-memory and PostgreSQL implementations
+│   ├── db/                 # Async engine and SQLAlchemy models
+│   ├── ai/                 # Provider interface, mock, Gemini, wire schema, prompts, retry
 │   └── ml/                 # Later: anomaly detection
 └── tests/
     ├── unit/
@@ -53,29 +49,27 @@ Modular monolith. A request flows: route, service, (repository | AI pipeline), r
 - `api`: HTTP only. Parse and validate requests, call a service, return a response schema. No business logic or database queries.
 - `services`: Business rules, orchestration, deterministic checks (amount comparison, risk aggregation).
 - `schemas`: Pydantic models for API contracts.
-- `db/models`: SQLAlchemy table definitions.
-- `db/repositories`: Queries and persistence. The only layer that touches the session.
-- `ai/providers`: Vendor-specific calls behind one interface.
-- `ai/prompts`: Prompt text, versioned.
-- `ai/pipelines`: Compose prompts, providers and validation into a task such as message analysis.
-- `ai/schemas`: Models that AI output must conform to.
+- `repositories`: Repository interface plus in-memory and PostgreSQL implementations. The only layer that touches a database session.
+- `db`: Async engine/session factory and SQLAlchemy table definitions.
+- `ai`: Provider interface and typed errors, mock and Gemini providers (vendor SDK code only inside the provider), the provider-facing wire schema, versioned prompts, and the retry helper.
 - `core`: Settings, logging, custom exceptions, error handlers.
 
 ## Dependency direction
-`api` -> `services` -> `repositories` and `ai/pipelines` -> `ai/providers`.
+`api` -> `services` -> `repositories` and `ai` (provider interface).
 - Lower layers never import from higher layers.
 - `services` do not import FastAPI.
-- `ai/providers` do not import services, repositories or API code.
+- `ai` does not import services, repositories or API code.
 - Providers are injected (FastAPI dependencies), not imported by name inside services.
 - Avoid circular imports. Shared types go in `schemas` or `core`.
 
 ## API naming conventions
-- Base path `/api/v1`.
-- Plural, lowercase, kebab-case nouns: `/api/v1/message-analyses`, `/api/v1/payments`, `/api/v1/grievances`.
+- Business API base path `/api/v1`. `GET /health` (liveness) is the one intentional unversioned exception, so platform health checks stay stable across API versions.
+- Readiness: `GET /api/v1/health/ready`.
+- Resource paths are lowercase, kebab-case. For this API the analysis resource is intentionally named `analysis` (not pluralised): `POST /api/v1/analysis/text`, `POST /api/v1/analysis/image`, `GET /api/v1/analysis/{analysis_id}`. Other resources in later phases use plural nouns, for example `/api/v1/payments`, `/api/v1/grievances`.
 - Actions that are not CRUD use a sub-resource verb sparingly: `/api/v1/payments/{id}/review`.
 - JSON fields use `snake_case`. Money is a decimal string with an explicit `currency`.
-- Standard error body: `{ "error": { "code": "...", "message": "...", "details": null } }`.
-- Health: `GET /api/v1/health`.
+- Standard error body, used for every error response:
+  `{ "error": { "code": "stable_machine_readable_code", "message": "Human-readable message", "details": null, "request_id": "request-identifier" } }`
 
 ## File naming conventions
 - Python: `snake_case.py`, singular module names for a concept (`payment.py`), classes in `PascalCase`.

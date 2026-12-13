@@ -75,6 +75,7 @@ The LLM must never authorise payments, modify balances, or execute transactions.
 ## Privacy considerations
 - Do not log message bodies, images, OTPs, PINs, credentials, account numbers or other personal financial details. Log IDs, task names, prompt version, latency, and error codes.
 - Use synthetic data in fixtures, docs, and demos.
+- Evidence snippets and generated explanations can contain sensitive values even when raw input is not stored. Limit their length and redact OTPs, PINs, CVVs, card and account numbers and similar identifiers before persistence.
 - Send the provider the minimum data needed. Consider masking identifiers before sending.
 - API keys come from environment variables and are never echoed in errors.
 - Be aware that live providers process submitted content externally. Document this in user-facing notices.
@@ -84,4 +85,5 @@ The LLM must never authorise payments, modify balances, or execute transactions.
 - Mock mode is explicit (`AI_PROVIDER=mock`) and responses should be identifiable as mock (e.g. a `provider` field in metadata).
 - Missing credentials in live mode fail at startup or at first use with a clear configuration error.
 - Timeouts and bounded retries only for transient errors. No unbounded loops.
-- If AI analysis is unavailable, deterministic checks (amount mismatch against user-entered claims) can still run and be reported as such, with a clear note that AI analysis was not performed.
+- If AI analysis is unavailable, return a typed error. Phase 1 does not return partial results. A later phase may report deterministic checks on their own, only if explicitly labelled as not including AI analysis.
+- A successful analysis of input that is unreadable or insufficient is not a provider failure. Report it as insufficient input, with no invented details.

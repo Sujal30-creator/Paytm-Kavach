@@ -23,4 +23,4 @@ Paytm Kavach is an AI-powered financial trust assistant (hackathon prototype, sy
 - Do not commit, push, merge, or switch branches unless asked.
 
 ## Checks
-From `backend/`: run `ruff check .` and `pytest` before reporting work as complete.
+From `backend/`: run `uv run ruff check .`, `uv run ruff format --check .` and `uv run pytest` before reporting work as complete. Dependencies are managed with `uv` (`backend/pyproject.toml` and `backend/uv.lock`).

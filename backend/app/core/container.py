@@ -1,0 +1,66 @@
+"""Application container and capability checks for the current build."""
+
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from typing import Any, Protocol
+
+from app.core.config import ConfigurationError, Settings
+
+
+class ProviderLike(Protocol):
+    """The part of an AI provider that the foundation needs (the full contract comes later)."""
+
+    execution_mode: str
+
+
+class RepositoryLike(Protocol):
+    """The part of a repository that readiness needs (the full contract comes later)."""
+
+    async def ping(self) -> bool: ...
+
+
+def utc_now() -> datetime:
+    return datetime.now(UTC)
+
+
+@dataclass
+class AppContainer:
+    settings: Settings
+    clock: Callable[[], datetime] = utc_now
+    provider: ProviderLike | None = None
+    repository: RepositoryLike | None = None
+
+    async def aclose(self) -> None:
+        for resource in (self.provider, self.repository):
+            closer: Any = getattr(resource, "aclose", None)
+            if callable(closer):
+                await closer()
+
+
+def build_container(
+    settings: Settings,
+    *,
+    provider: ProviderLike | None = None,
+    repository: RepositoryLike | None = None,
+    clock: Callable[[], datetime] = utc_now,
+) -> AppContainer:
+    """Build the container, refusing capabilities that do not exist in this build.
+
+    A valid Gemini or PostgreSQL configuration passes settings validation, but startup
+    reports that the capability is unavailable. There is never a silent substitute.
+    """
+    problems: list[str] = []
+    if settings.ai_provider == "gemini" and provider is None:
+        problems.append(
+            "AI_PROVIDER=gemini is configured, but the Gemini provider is not available in "
+            "this build."
+        )
+    if settings.persistence_mode == "postgres" and repository is None:
+        problems.append(
+            "PERSISTENCE_MODE=postgres is configured, but PostgreSQL persistence is not "
+            "available in this build."
+        )
+    if problems:
+        raise ConfigurationError(problems)
+    return AppContainer(settings=settings, clock=clock, provider=provider, repository=repository)

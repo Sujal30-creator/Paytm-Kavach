@@ -20,68 +20,68 @@ Requirement references use `REQ-nn` or `REQ-nn.m` from `requirements.md`, and `N
 
 ## Milestone 1.3: FastAPI foundation
 
-- [ ] 1. Project initialisation and tooling
+- [x] 1. Project initialisation and tooling
   - Objective: A uv project that reuses `backend/.venv`, with lint, test and lock configuration.
   - Depends on: none.
   - Files: `backend/pyproject.toml`, `backend/uv.lock`, `backend/.python-version`, `backend/app/__init__.py`, `backend/tests/conftest.py`.
   - Requirements: REQ-44, REQ-46, REQ-40.1, REQ-40.3, NFR-10.
   - Verification: `uv sync --locked`, `uv run ruff check .`, `uv run pytest`.
   - Done when: the lock file exists, `uv run python --version` reports 3.11, no second virtual environment exists, and the socket-guard test passes.
-  - [ ] 1.1 Create `pyproject.toml`: project metadata, `requires-python = ">=3.11"`, `[tool.uv] package = false`, runtime dependencies `fastapi`, `uvicorn`, `pydantic`, `pydantic-settings`, dev group `pytest`, `pytest-asyncio`, `httpx`, `ruff`. Re-check each package on PyPI first and use the design 3.2 bounds. Add Ruff settings (line length 100, `py311`) and pytest settings (`asyncio_mode = "auto"`, `testpaths`, `pythonpath`, markers `db` and `live_ai`, `addopts = "-m 'not db and not live_ai'"`). Add `.python-version` with `3.11`.
-  - [ ] 1.2 Run `uv sync` and confirm it reuses `backend/.venv` and creates no nested environment. If uv would recreate the environment, stop and ask. Generate `uv.lock` and confirm `uv sync --locked` succeeds. Confirm `.gitignore` does not ignore `uv.lock`.
-  - [ ] 1.3 Create `app/__init__.py` with `APP_VERSION = "0.1.0"`.
-  - [ ] 1.4 Create `tests/conftest.py` with an autouse socket guard that fails any outbound connection (skipped for `db` and `live_ai` markers) and a test proving the guard works. Settings and app fixtures are added in tasks 2 and 5.
+  - [x] 1.1 Create `pyproject.toml`: project metadata, `requires-python = ">=3.11"`, `[tool.uv] package = false`, runtime dependencies `fastapi`, `uvicorn`, `pydantic`, `pydantic-settings`, dev group `pytest`, `pytest-asyncio`, `httpx`, `ruff`. Re-check each package on PyPI first and use the design 3.2 bounds. Add Ruff settings (line length 100, `py311`) and pytest settings (`asyncio_mode = "auto"`, `testpaths`, `pythonpath`, markers `db` and `live_ai`, `addopts = "-m 'not db and not live_ai'"`). Add `.python-version` with `3.11`.
+  - [x] 1.2 Run `uv sync` and confirm it reuses `backend/.venv` and creates no nested environment. If uv would recreate the environment, stop and ask. Generate `uv.lock` and confirm `uv sync --locked` succeeds. Confirm `.gitignore` does not ignore `uv.lock`.
+  - [x] 1.3 Create `app/__init__.py` with `APP_VERSION = "0.1.0"`.
+  - [x] 1.4 Create `tests/conftest.py` with an autouse socket guard that fails any outbound connection (skipped for `db` and `live_ai` markers) and a test proving the guard works. Settings and app fixtures are added in tasks 2 and 5.
 
-- [ ] 2. Settings, secret protection and `.env.example`
+- [x] 2. Settings, secret protection and `.env.example`
   - Objective: One validated, environment-driven configuration with no secrets exposed.
   - Depends on: 1.
   - Files: `app/core/config.py`, `backend/.env.example`, `tests/unit/test_config.py`.
   - Requirements: REQ-05, REQ-06, REQ-07, REQ-08, REQ-04.3, NFR-10.
   - Verification: `uv run pytest tests/unit/test_config.py`.
   - Done when: the app can load defaults with no environment, every invalid combination fails with a message that names the setting and never shows a secret, and `.env.example` loads in mock mode.
-  - [ ] 2.1 Implement `Settings` with every variable in design 4.1 (types, defaults, ranges). Treat empty values as unset. Use secret types for `GEMINI_API_KEY` and `DATABASE_URL`. Parse `CORS_ORIGINS` as a JSON array and show the expected format on parse failure. Add `get_settings()`.
-  - [ ] 2.2 Implement cross-field validation from design 4.2, collecting all problems: Gemini needs key and model, postgres needs a `postgresql+asyncpg` URL, `openai` and unknown providers rejected with the supported list, `*` origin only when `APP_ENV=local`, attempt timeout not above total timeout, `DB_SSL_MODE=disable` only for `local` or `test`, Gemini with `staging` or `production` needs `AI_RATE_LIMIT_PER_MINUTE > 0`. The `PROMPT_VERSION` directory check is added with the prompt registry in task 16.
-  - [ ] 2.3 Implement the startup configuration error: a `ConfigurationError` listing each setting and rule, never a secret value, with the entry point printing it and exiting non-zero.
-  - [ ] 2.4 Create `backend/.env.example` with every setting, placeholders only, one comment per setting, `CORS_ORIGINS=["http://localhost:3000"]`, a commented Session Pooler `DATABASE_URL` shape, and blank `GEMINI_API_KEY` and `GEMINI_MODEL`.
-  - [ ] 2.5 Tests: the four mode combinations (valid and missing-variable cases), blank and empty values, `openai`, malformed and comma-separated `CORS_ORIGINS`, wildcard origin, range errors, defaults match design 4.1 (45 s, 25 s, 1 retry, 4 concurrent, 20 per minute, 4000 characters, 5 MiB, 24 hours), secrets absent from `repr`, `str` and error text, and `.env.example` loading successfully in mock mode. Add a settings fixture that ignores any local `.env` file to `tests/conftest.py`.
+  - [x] 2.1 Implement `Settings` with every variable in design 4.1 (types, defaults, ranges). Treat empty values as unset. Use secret types for `GEMINI_API_KEY` and `DATABASE_URL`. Parse `CORS_ORIGINS` as a JSON array and show the expected format on parse failure. Add `get_settings()`.
+  - [x] 2.2 Implement cross-field validation from design 4.2, collecting all problems: Gemini needs key and model, postgres needs a `postgresql+asyncpg` URL, `openai` and unknown providers rejected with the supported list, `*` origin only when `APP_ENV=local`, attempt timeout not above total timeout, `DB_SSL_MODE=disable` only for `local` or `test`, Gemini with `staging` or `production` needs `AI_RATE_LIMIT_PER_MINUTE > 0`. The `PROMPT_VERSION` directory check is added with the prompt registry in task 16.
+  - [x] 2.3 Implement the startup configuration error: a `ConfigurationError` listing each setting and rule, never a secret value, with the entry point printing it and exiting non-zero.
+  - [x] 2.4 Create `backend/.env.example` with every setting, placeholders only, one comment per setting, `CORS_ORIGINS=["http://localhost:3000"]`, a commented Session Pooler `DATABASE_URL` shape, and blank `GEMINI_API_KEY` and `GEMINI_MODEL`.
+  - [x] 2.5 Tests: the four mode combinations (valid and missing-variable cases), blank and empty values, `openai`, malformed and comma-separated `CORS_ORIGINS`, wildcard origin, range errors, defaults match design 4.1 (45 s, 25 s, 1 retry, 4 concurrent, 20 per minute, 4000 characters, 5 MiB, 24 hours), secrets absent from `repr`, `str` and error text, and `.env.example` loading successfully in mock mode. Add a settings fixture that ignores any local `.env` file to `tests/conftest.py`.
 
-- [ ] 3. Typed errors and the standard error envelope
+- [x] 3. Typed errors and the standard error envelope
   - Objective: One error model and one response shape for every failure.
   - Depends on: 1.
   - Files: `app/core/errors.py`, `app/core/error_handlers.py`, `app/schemas/errors.py`, `tests/unit/test_errors.py`.
   - Requirements: REQ-38, REQ-39 (code, status and message registry), REQ-33.4.
   - Verification: `uv run pytest tests/unit/test_errors.py`.
   - Done when: every code in the design 11.1 table maps to its status, a fixed safe message and an optional `Retry-After`, and every handler returns `{error: {code, message, details, request_id}}`.
-  - [ ] 3.1 Implement `AppError(code, status, message, details, headers)` and the registry of all 19 codes with fixed messages (the AI provider classes that raise them arrive in tasks 7 and 18).
-  - [ ] 3.2 Implement the `ErrorResponse` schema for OpenAPI.
-  - [ ] 3.3 Implement handlers for `AppError`, `RequestValidationError` (field locations and reasons only, no echoed input), HTTP 404 and 405, and unhandled exceptions (generic message, no traceback even when `DEBUG=true`).
-  - [ ] 3.4 Tests: every code and status, `Retry-After` header support, validation errors never echo a sentinel input value, 404 and 405 envelopes, 500 body is generic.
+  - [x] 3.1 Implement `AppError(code, status, message, details, headers)` and the registry of all 19 codes with fixed messages (the AI provider classes that raise them arrive in tasks 7 and 18).
+  - [x] 3.2 Implement the `ErrorResponse` schema for OpenAPI.
+  - [x] 3.3 Implement handlers for `AppError`, `RequestValidationError` (field locations and reasons only, no echoed input), HTTP 404 and 405, and unhandled exceptions (generic message, no traceback even when `DEBUG=true`).
+  - [x] 3.4 Tests: every code and status, `Retry-After` header support, validation errors never echo a sentinel input value, 404 and 405 envelopes, 500 body is generic.
 
-- [ ] 4. Request context, structured logging and CORS
+- [x] 4. Request context, structured logging and CORS
   - Objective: Traceable requests, logs that cannot leak content, and browser access from the configured origins.
   - Depends on: 2, 3.
   - Files: `app/core/logging.py`, `app/core/middleware.py`, `tests/unit/test_logging.py`, `tests/api/test_request_context.py`, `tests/api/test_cors.py`.
   - Requirements: REQ-03, REQ-04, REQ-36.1 to REQ-36.4, REQ-38.2, NFR-09.
   - Verification: `uv run pytest tests/unit/test_logging.py tests/api/test_request_context.py tests/api/test_cors.py`.
   - Done when: every response carries `X-Request-ID`, logs are one JSON object per line with allow-listed fields only, and CORS behaves as in design 6.1.
-  - [ ] 4.1 Implement JSON logging with a `log_event` helper that accepts only allow-listed keys, request-scoped context variables, a safety-net filter for obvious secret patterns (extended in task 9), and disabling of Uvicorn's own access log.
-  - [ ] 4.2 Implement the request-context ASGI middleware: validate or generate the request ID (`[A-Za-z0-9._-]{8,64}`), set `X-Request-ID`, write one access log entry (method, route template, status, duration), and convert unhandled exceptions into the 500 envelope logging the exception type only.
-  - [ ] 4.3 Configure CORS: allowed origins from settings (none when empty), methods `GET`, `POST`, `OPTIONS`, headers `Content-Type`, `X-Demo-Session-Id`, `X-Request-ID`, `Accept`, exposed headers `X-Request-ID`, `Location`, `Retry-After`, no credentials, preflight cache 600 s.
-  - [ ] 4.4 Tests: incoming request ID echoed, invalid one replaced, header on every response including errors, log lines parse as JSON with allowed keys only, sentinel API key, message text and fake session UUID absent from logs at DEBUG level, exception logging records the type only, preflight for allowed and disallowed origins, exposed headers present, no credentials header.
+  - [x] 4.1 Implement JSON logging with a `log_event` helper that accepts only allow-listed keys, request-scoped context variables, a safety-net filter for obvious secret patterns (extended in task 9), and disabling of Uvicorn's own access log.
+  - [x] 4.2 Implement the request-context ASGI middleware: validate or generate the request ID (`[A-Za-z0-9._-]{8,64}`), set `X-Request-ID`, write one access log entry (method, route template, status, duration), and convert unhandled exceptions into the 500 envelope logging the exception type only.
+  - [x] 4.3 Configure CORS: allowed origins from settings (none when empty), methods `GET`, `POST`, `OPTIONS`, headers `Content-Type`, `X-Demo-Session-Id`, `X-Request-ID`, `Accept`, exposed headers `X-Request-ID`, `Location`, `Retry-After`, no credentials, preflight cache 600 s.
+  - [x] 4.4 Tests: incoming request ID echoed, invalid one replaced, header on every response including errors, log lines parse as JSON with allowed keys only, sentinel API key, message text and fake session UUID absent from logs at DEBUG level, exception logging records the type only, preflight for allowed and disallowed origins, exposed headers present, no credentials header.
 
-- [ ] 5. Application factory, health and readiness endpoints
+- [x] 5. Application factory, health and readiness endpoints
   - Objective: A runnable application with truthful health reporting for what exists at this milestone.
   - Depends on: 2, 3, 4.
   - Files: `app/main.py`, `app/api/deps.py`, `app/api/health.py`, `app/api/v1/router.py`, `app/api/v1/health.py`, `app/schemas/health.py`, `app/services/readiness.py`, `tests/api/test_app.py`, `tests/api/test_health.py`.
   - Requirements: REQ-01, REQ-02, REQ-09, REQ-10 (mock and memory), REQ-07.1, REQ-07.5, REQ-38.7, NFR-03, NFR-06, NFR-07.
   - Verification: `uv run pytest tests/api`, then start the app and open `/docs`.
   - Done when: the app starts with no environment and no credentials, `/docs`, `/redoc` and `/openapi.json` respond, and both health endpoints return the documented bodies.
-  - [ ] 5.1 Implement `create_app(settings=None, *, provider=None, repository=None)`: settings, logging, middleware, handlers, routers, documentation routes, and an OpenAPI description that includes the third-party AI processing notice (REQ-37.4).
-  - [ ] 5.2 Implement the lifespan and a minimal `AppContainer` (settings, clock, provider slot, repository slot) with shutdown hooks. Only `mock` AI and `memory` persistence exist at this stage. Selecting `gemini` or `postgres` fails startup with a clear "not available in this build" configuration error, never a silent substitute.
-  - [ ] 5.3 Implement `api/deps.py` (`get_settings`, `get_container`), `GET /health` (`{status, version}`, no I/O) and `GET /api/v1/health/ready` using `ReadinessResponse`: AI `operational` (mock), database `disabled`, analysis store `operational`. A report with an `unavailable` dependency returns 503 with the report body. The OpenAPI description states that this 503 is an intentional exception to the error envelope.
-  - [ ] 5.4 Tests: starts with defaults, `/health` body, liveness with a container whose dependencies raise on use (proves no external calls), readiness body for mock and memory, 503 report body via a stub, `/docs`, `/redoc` and `/openapi.json` include both routes, unknown route returns the 404 envelope, `gemini` and `postgres` selections fail with the explicit message, shutdown hooks run.
+  - [x] 5.1 Implement `create_app(settings=None, *, provider=None, repository=None)`: settings, logging, middleware, handlers, routers, documentation routes, and an OpenAPI description that includes the third-party AI processing notice (REQ-37.4).
+  - [x] 5.2 Implement the lifespan and a minimal `AppContainer` (settings, clock, provider slot, repository slot) with shutdown hooks. Only `mock` AI and `memory` persistence exist at this stage. Selecting `gemini` or `postgres` fails startup with a clear "not available in this build" configuration error, never a silent substitute.
+  - [x] 5.3 Implement `api/deps.py` (`get_settings`, `get_container`), `GET /health` (`{status, version}`, no I/O) and `GET /api/v1/health/ready` using `ReadinessResponse`: AI `operational` (mock), database `disabled`, analysis store `operational`. A report with an `unavailable` dependency returns 503 with the report body. Implementation note: readiness reports what exists in the running build, so until the mock provider and in-memory repository exist (task 11 and task 12) `ai_provider` and `analysis_store` are `disabled`, not `operational`. They become `operational` automatically once those objects are wired into the container. The OpenAPI description states that this 503 is an intentional exception to the error envelope.
+  - [x] 5.4 Tests: starts with defaults, `/health` body, liveness with a container whose dependencies raise on use (proves no external calls), readiness body for mock and memory, 503 report body via a stub, `/docs`, `/redoc` and `/openapi.json` include both routes, unknown route returns the 404 envelope, `gemini` and `postgres` selections fail with the explicit message, shutdown hooks run.
 
-- [ ] 6. Checkpoint 1.3
+- [x] 6. Checkpoint 1.3
   - Completed functionality: uv project, configuration, errors, logging, CORS, application factory, health and readiness.
   - Verification commands (from `backend/`): `uv sync --locked`, `uv run ruff check .`, `uv run ruff format --check .`, `uv run pytest`, `uv run uvicorn app.main:create_app --factory --reload`.
   - Expected results: all commands succeed with no credentials and no network. `http://localhost:8000/docs` opens. `GET /health` returns `{"status":"ok",...}`. `GET /api/v1/health/ready` reports mock and memory.

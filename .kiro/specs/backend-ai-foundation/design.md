@@ -996,7 +996,7 @@ Response (Gemini and PostgreSQL, database down), HTTP 503:
 }
 ```
 
-The Gemini provider reports `configured` only. Readiness never calls the model. The 503 body is the readiness report. It is deliberately not the standard error envelope (an intentional exception, REQ-38.7), so clients and platform probes can read per-dependency status.
+Readiness reports what exists in the running build. Until the mock provider and in-memory repository are wired in (milestone 1.4), `ai_provider` and `analysis_store` are `disabled`; `modes` still shows the configured modes. The Gemini provider reports `configured` only. Readiness never calls the model. The 503 body is the readiness report. It is deliberately not the standard error envelope (an intentional exception, REQ-38.7), so clients and platform probes can read per-dependency status.
 
 ### 6.4 `POST /api/v1/analysis/text`
 

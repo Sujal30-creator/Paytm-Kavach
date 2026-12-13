@@ -1,0 +1,109 @@
+"""Application factory.
+
+Run locally with:  uv run uvicorn app.main:create_app --factory --reload
+"""
+
+import sys
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from typing import IO
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from app import APP_VERSION
+from app.api import health as liveness_api
+from app.api.v1.router import router as v1_router
+from app.core.config import ConfigurationError, Settings, load_settings
+from app.core.container import ProviderLike, RepositoryLike, build_container
+from app.core.error_handlers import register_exception_handlers
+from app.core.logging import configure_logging, get_logger, log_event
+from app.core.middleware import RequestContextMiddleware
+
+API_DESCRIPTION = """\
+Paytm Kavach backend: extracts structured financial information from messages and screenshots.
+
+**Synthetic data only.** In live mode (`AI_PROVIDER=gemini`) submitted text and screenshots are
+sent to Google's Gemini service for processing. Do not submit real personal or financial data.
+In mock mode nothing leaves this server.
+
+The readiness endpoint `GET /api/v1/health/ready` returns its readiness report as the body of a
+503 response. This is an intentional exception to the standard error envelope.
+"""
+
+ALLOWED_METHODS = ["GET", "POST", "OPTIONS"]
+ALLOWED_HEADERS = ["Content-Type", "X-Demo-Session-Id", "X-Request-ID", "Accept"]
+EXPOSED_HEADERS = ["X-Request-ID", "Location", "Retry-After"]
+CORS_MAX_AGE_SECONDS = 600
+
+
+def create_app(
+    settings: Settings | None = None,
+    *,
+    provider: ProviderLike | None = None,
+    repository: RepositoryLike | None = None,
+    log_stream: IO[str] | None = None,
+) -> FastAPI:
+    """Create the application.
+
+    With no ``settings`` the environment is used, and a configuration problem prints an
+    actionable message (no secret values) and exits with status 1. With explicit settings a
+    ``ConfigurationError`` is raised so callers and tests can inspect it.
+    """
+    from_environment = settings is None
+    try:
+        if settings is None:
+            settings = load_settings()
+        container = build_container(settings, provider=provider, repository=repository)
+    except ConfigurationError as exc:
+        if not from_environment:
+            raise
+        print(str(exc), file=sys.stderr)
+        raise SystemExit(1) from None
+
+    configure_logging(settings.log_level, stream=log_stream)
+    logger = get_logger("app")
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        log_event(
+            logger,
+            "app.startup",
+            version=APP_VERSION,
+            app_env=settings.app_env,
+            ai_provider=settings.ai_provider,
+            persistence_mode=settings.persistence_mode,
+        )
+        try:
+            yield
+        finally:
+            await container.aclose()
+            log_event(logger, "app.shutdown")
+
+    app = FastAPI(
+        title=settings.app_name,
+        version=APP_VERSION,
+        description=API_DESCRIPTION,
+        lifespan=lifespan,
+        docs_url="/docs",
+        redoc_url="/redoc",
+        openapi_url="/openapi.json",
+    )
+    app.state.container = container
+
+    register_exception_handlers(app)
+    app.include_router(liveness_api.router)
+    app.include_router(v1_router, prefix=settings.api_v1_prefix)
+
+    # Last added is outermost: CORS wraps request context.
+    app.add_middleware(RequestContextMiddleware)
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origins,
+        allow_methods=ALLOWED_METHODS,
+        allow_headers=ALLOWED_HEADERS,
+        expose_headers=EXPOSED_HEADERS,
+        allow_credentials=False,
+        max_age=CORS_MAX_AGE_SECONDS,
+    )
+    return app

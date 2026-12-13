@@ -1,0 +1,105 @@
+"""Shared test fixtures.
+
+The default suite is offline: an autouse guard fails any attempt to open a network connection.
+"""
+
+import io
+import json
+import logging
+import socket
+from collections.abc import AsyncIterator, Callable, Iterator
+from typing import Any
+
+import httpx
+import pytest
+from fastapi import FastAPI
+
+from app.core.config import Settings
+from app.core.logging import build_handler
+from app.main import create_app
+
+SETTING_ENV_NAMES = [name.upper() for name in Settings.model_fields]
+_INTERNET_FAMILIES = (socket.AF_INET, socket.AF_INET6)
+
+
+class NetworkBlockedError(RuntimeError):
+    pass
+
+
+@pytest.fixture(autouse=True)
+def block_network(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Fail any internet socket connection unless the test is an opt-in integration test."""
+    if request.node.get_closest_marker("db") or request.node.get_closest_marker("live_ai"):
+        return
+    real_connect = socket.socket.connect
+    real_connect_ex = socket.socket.connect_ex
+
+    def guarded_connect(self: socket.socket, address: Any) -> Any:
+        if self.family in _INTERNET_FAMILIES:
+            raise NetworkBlockedError("network access is blocked in the default test suite")
+        return real_connect(self, address)
+
+    def guarded_connect_ex(self: socket.socket, address: Any) -> Any:
+        if self.family in _INTERNET_FAMILIES:
+            raise NetworkBlockedError("network access is blocked in the default test suite")
+        return real_connect_ex(self, address)
+
+    monkeypatch.setattr(socket.socket, "connect", guarded_connect)
+    monkeypatch.setattr(socket.socket, "connect_ex", guarded_connect_ex)
+
+
+@pytest.fixture(autouse=True)
+def clean_environment(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Remove every setting from the process environment so tests start from defaults."""
+    for name in SETTING_ENV_NAMES:
+        monkeypatch.delenv(name, raising=False)
+
+
+@pytest.fixture
+def make_settings() -> Callable[..., Settings]:
+    """Build Settings from keyword overrides only (no .env file, no environment)."""
+
+    def factory(**overrides: Any) -> Settings:
+        return Settings(_env_file=None, **overrides)
+
+    return factory
+
+
+@pytest.fixture
+def log_lines() -> Iterator[Callable[[], list[dict[str, Any]]]]:
+    """Capture application logs with the production handler and formatter."""
+    stream = io.StringIO()
+    handler = build_handler(stream)
+    # Mark differently so configure_logging inside create_app does not remove it.
+    handler._kavach_handler = False  # type: ignore[attr-defined]
+    logger = logging.getLogger("app")
+    previous_level = logger.level
+    logger.setLevel(logging.DEBUG)
+    logger.addHandler(handler)
+
+    def read() -> list[dict[str, Any]]:
+        return [json.loads(line) for line in stream.getvalue().splitlines() if line.strip()]
+
+    try:
+        yield read
+    finally:
+        logger.removeHandler(handler)
+        logger.setLevel(previous_level)
+
+
+@pytest.fixture
+def raw_log_text(log_lines: Callable[[], list[dict[str, Any]]]) -> Callable[[], str]:
+    """All captured log output as one string (for sentinel searches)."""
+    return lambda: json.dumps(log_lines(), ensure_ascii=False)
+
+
+def make_client(app: FastAPI) -> httpx.AsyncClient:
+    transport = httpx.ASGITransport(app=app)
+    return httpx.AsyncClient(transport=transport, base_url="http://testserver")
+
+
+@pytest.fixture
+async def client(make_settings: Callable[..., Settings]) -> AsyncIterator[httpx.AsyncClient]:
+    app = create_app(make_settings())
+    async with make_client(app) as c:
+        yield c

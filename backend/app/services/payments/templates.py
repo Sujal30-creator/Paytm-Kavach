@@ -19,6 +19,7 @@ from app.schemas.payment import (
     RelatedAmountReason,
     Signal,
     SignalCode,
+    SignalSeverity,
     WarningMessage,
 )
 from app.services.payments.context import PaymentContext
@@ -46,6 +47,8 @@ HEADLINES = {
     SignalCode.SIGNIFICANT_UNDERPAYMENT: "The amount is different from the one in your {source}",
     SignalCode.AMOUNT_MISMATCH: "The amount is different from the one in your {source}",
     SignalCode.RECIPIENT_MISMATCH: "The recipient is different from the one in your {source}",
+    SignalCode.RECIPIENT_UNKNOWN: "The recipient could not be fully compared",
+    SignalCode.RECIPIENT_NOT_COMPARABLE: "The recipient could not be fully compared",
     SignalCode.AMOUNT_CONFIRMATION_REQUIRED: "Please confirm the amount first",
     SignalCode.AMBIGUOUS_REQUESTED_AMOUNT: "Please confirm the amount first",
     SignalCode.COMPLETED_PAYMENT_CONTEXT: "This {source} says a payment was already received",
@@ -156,6 +159,41 @@ def _related_sentence(related: RelatedAmount, context: PaymentContext, amounts: 
     return f"The amount you entered matches the {label} listed in the {source}. {asks}"
 
 
+RECIPIENT_REASON_SENTENCES = {
+    "expected_missing": (
+        "The {source} does not name a recipient, so the payee you chose could not be compared."
+    ),
+    "expected_masked": (
+        "The recipient in the {source} is only partly visible, so it could not be compared "
+        "with the payee you chose."
+    ),
+    "expected_ambiguous": (
+        "The recipient details in the {source} are unclear, so the payee you chose could not "
+        "be compared."
+    ),
+    "expected_unlisted": (
+        "The recipient named in the {source} is not in the synthetic demo directory, so it "
+        "could not be compared."
+    ),
+    "proposed_missing": "No payee was entered, so the recipient could not be compared.",
+    "proposed_masked": "The payee you entered is only partly shown, so it could not be compared.",
+    "proposed_ambiguous": "The payee you entered is unclear, so it could not be compared.",
+    "proposed_unlisted": (
+        "The payee you chose is not in the synthetic demo directory, so it could not be "
+        "compared with the {source}."
+    ),
+    "unlisted_identifier_match": (
+        "The payee identifier matches the one in the {source}, but it is not in the synthetic "
+        "demo directory, so it could not be checked further."
+    ),
+    "name_only_match": (
+        "The recipient name matches, but a name alone cannot show who will receive the payment."
+    ),
+    "not_evaluated": "The recipient could not be confirmed from the {source}.",
+}
+REVIEW_RECIPIENT = " Review who you are paying."
+
+
 def _recipient_sentence(signal: Signal, context: PaymentContext, view: RecipientView) -> str:
     source = source_word(context)
     if signal.code is SignalCode.RECIPIENT_MISMATCH:
@@ -165,13 +203,28 @@ def _recipient_sentence(signal: Signal, context: PaymentContext, view: Recipient
             f"The {source} points to {expected}, but the payee you chose is {proposed}. "
             "Check who you are paying."
         )
-    if view.status is RecipientStatus.NAME_ONLY_MATCH:
-        return (
-            "The recipient name matches, but a name alone cannot show who will receive the payment."
-        )
-    if view.reason == "proposed_missing":
-        return "No payee was entered, so the recipient could not be compared."
-    return f"The recipient could not be confirmed from the {source}."
+    text = RECIPIENT_REASON_SENTENCES.get(signal.reason)
+    if text is None:
+        text = RECIPIENT_REASON_SENTENCES["not_evaluated"]
+    text = text.format(source=source)
+    return text + REVIEW_RECIPIENT if signal.severity is SignalSeverity.REVIEW else text
+
+
+def _correction_sentence(amounts: AmountsView, context: PaymentContext) -> str | None:
+    """Keeps a customer correction visible so it cannot conceal the original reading."""
+    expected = amounts.expected
+    if (
+        expected is None
+        or expected.source is not AmountSource.CUSTOMER_CORRECTED
+        or expected.original_extracted_amount is None
+        or expected.original_extracted_amount == expected.amount
+    ):
+        return None
+    original = format_inr(expected.original_extracted_amount)
+    return (
+        f"You corrected the amount from {original} (as read from the {source_word(context)}) "
+        f"to {format_inr(expected.amount)}."
+    )
 
 
 def render_warning(
@@ -193,9 +246,23 @@ def render_warning(
     sentences: list[str] = []
     significant = codes & {SignalCode.SIGNIFICANT_OVERPAYMENT, SignalCode.SIGNIFICANT_UNDERPAYMENT}
     related = comparison.related_amount if comparison is not None else None
+    correction = _correction_sentence(amounts, context)
+    if correction:
+        sentences.append(correction)
     if comparison is not None and comparison.exact_match:
         proposed = format_inr(amounts.proposed.amount)
-        sentences.append(f"The amount you entered ({proposed}) matches the amount mentioned.")
+        confirmed = amounts.expected is not None and amounts.expected.source in (
+            AmountSource.CUSTOMER_CONFIRMED,
+            AmountSource.CUSTOMER_CORRECTED,
+        )
+        reference = "the amount you confirmed" if confirmed else "the amount mentioned"
+        incomplete = any(
+            s.code in (SignalCode.RECIPIENT_UNKNOWN, SignalCode.RECIPIENT_NOT_COMPARABLE)
+            and s.severity is SignalSeverity.REVIEW
+            for s in signals
+        )
+        tail = ", but the recipient check is incomplete" if incomplete else ""
+        sentences.append(f"The amount you entered ({proposed}) matches {reference}{tail}.")
     for signal in signals:
         code = signal.code
         is_amount_sentence = code in significant or (

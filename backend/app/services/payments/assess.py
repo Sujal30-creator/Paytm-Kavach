@@ -57,6 +57,7 @@ LIMITATION_ORDER = (
 )
 # not_comparable reasons that give the customer something to do about the payee
 _RECIPIENT_ACTION_REASONS = frozenset({"proposed_missing", "name_only_match"})
+_RECIPIENT_INFO = frozenset({SignalCode.RECIPIENT_UNKNOWN, SignalCode.RECIPIENT_NOT_COMPARABLE})
 
 
 @dataclass(frozen=True)
@@ -76,8 +77,16 @@ class AssessConfig:
         )
 
 
-def recipient_signal(view: RecipientView) -> Signal | None:
-    """The signal a recipient comparison raises. A name-only or missing result is never a match."""
+def recipient_signal(view: RecipientView, *, comparison_expected: bool = False) -> Signal | None:
+    """The signal a recipient comparison raises. Name-only or missing data is never a match.
+
+    ``comparison_expected`` is true when the context is an eligible payment with a resolved
+    expected amount and the customer actually proposed a payee. Then an unknown or not-comparable
+    recipient is a review-level signal (the check is incomplete), not just information. Otherwise
+    it stays informational, so an unrelated, insufficient or still-unconfirmed analysis never gets
+    a blanket
+    recipient review.
+    """
     status = view.status
     if status is RecipientStatus.IDENTIFIER_MATCH:
         return None
@@ -96,19 +105,17 @@ def recipient_signal(view: RecipientView) -> Signal | None:
             reason=view.reason,
             details=details,
         )
-    if status is RecipientStatus.UNKNOWN:
-        return Signal(
-            code=SignalCode.RECIPIENT_UNKNOWN,
-            severity=SignalSeverity.INFO,
-            reason=view.reason,
-            details=details,
-        )
-    return Signal(
-        code=SignalCode.RECIPIENT_NOT_COMPARABLE,
-        severity=SignalSeverity.INFO,
-        reason=view.reason,
-        details=details,
+    incomplete = (
+        SignalSeverity.REVIEW
+        if comparison_expected and view.proposed is not None
+        else SignalSeverity.INFO
     )
+    code = (
+        SignalCode.RECIPIENT_UNKNOWN
+        if status is RecipientStatus.UNKNOWN
+        else SignalCode.RECIPIENT_NOT_COMPARABLE
+    )
+    return Signal(code=code, severity=incomplete, reason=view.reason, details=details)
 
 
 def _merge(signals: dict[SignalCode, Signal], new: Signal) -> None:
@@ -152,9 +159,14 @@ def actions_for(outcome: AssessmentOutcome, signals: list[Signal]) -> list[Recom
     }:
         wanted.add(RecommendedAction.REVIEW_AMOUNT)
     for signal in signals:
-        if signal.code in (SignalCode.RECIPIENT_MISMATCH, SignalCode.RECIPIENT_UNKNOWN) or (
-            signal.code is SignalCode.RECIPIENT_NOT_COMPARABLE
-            and signal.reason in _RECIPIENT_ACTION_REASONS
+        if (
+            signal.code is SignalCode.RECIPIENT_MISMATCH
+            or (signal.code in _RECIPIENT_INFO and signal.severity is SignalSeverity.REVIEW)
+            or signal.code is SignalCode.RECIPIENT_UNKNOWN
+            or (
+                signal.code is SignalCode.RECIPIENT_NOT_COMPARABLE
+                and signal.reason in _RECIPIENT_ACTION_REASONS
+            )
         ):
             wanted.add(RecommendedAction.REVIEW_RECIPIENT)
     if codes & {SignalCode.AMOUNT_CONFIRMATION_REQUIRED, SignalCode.AMBIGUOUS_REQUESTED_AMOUNT}:
@@ -313,7 +325,10 @@ def assess_payment(
     recipient_view = recipient or RecipientView(
         status=RecipientStatus.NOT_COMPARABLE, reason="not_evaluated"
     )
-    recipient_raised = recipient_signal(recipient_view)
+    recipient_raised = recipient_signal(
+        recipient_view,
+        comparison_expected=context.kind is ContextKind.PAYABLE and context.expected is not None,
+    )
     if recipient_raised is not None:
         _merge(signals, recipient_raised)
     if context.urgency_present:

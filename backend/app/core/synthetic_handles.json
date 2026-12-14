@@ -1,4 +1,7 @@
 {
-  "description": "Documented synthetic payment handles used by the mock fixtures. Only these may be kept as written. Every other payment handle is masked before storage and return.",
-  "handles": ["kyc-update@upi", "demo.shop@upi"]
+  "description": "Documented synthetic payment handles used by the mock fixtures. Only these, and the handles of the synthetic merchant directory (synthetic_merchants.json), may be kept as written. Every other payment handle is masked before storage and return.",
+  "handles": [
+    "kyc-update@upi",
+    "demo.shop@upi"
+  ]
 }

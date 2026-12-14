@@ -6,7 +6,8 @@ Significance (demonstration heuristic, not a validated fraud threshold)::
                     and  abs_diff * 100 >= percent * expected      # no division, no rounding
                     and  abs_diff >= min_amount
 
-Only the displayed ``relative_percent`` is rounded (one decimal, half up). Decisions never use it.
+Only the displayed ``relative_percent`` is rounded (two decimals, half up). It is for display and
+never decides anything: a value that displays as 10.00 may still be below the threshold.
 """
 
 from collections.abc import Sequence
@@ -22,7 +23,7 @@ from app.schemas.analysis import (
 )
 from app.schemas.payment import Direction, RelatedAmount, RelatedAmountReason
 
-ONE_PLACE = Decimal("0.1")
+PERCENT_PLACES = Decimal("0.01")
 _CONTEXT = Context(prec=34)  # fixed, so results never depend on a global decimal context
 
 # Roles that may explain a mismatch. `unclear` and `other` are never used as established facts.
@@ -52,7 +53,7 @@ class AmountComparison:
     difference: Decimal  # absolute and exact
     direction: Direction
     exact_match: bool
-    relative_percent: Decimal  # relative to the expected amount, one decimal, half up (display)
+    relative_percent: Decimal  # relative to the expected amount, two decimals, half up (display)
     significant: bool
 
 
@@ -102,7 +103,9 @@ def compare_amounts(
         else:
             direction = Direction.EQUAL
         exact_match = direction is Direction.EQUAL
-        relative_percent = (difference * 100 / expected).quantize(ONE_PLACE, rounding=ROUND_HALF_UP)
+        relative_percent = (difference * 100 / expected).quantize(
+            PERCENT_PLACES, rounding=ROUND_HALF_UP
+        )
         significant = (
             not exact_match and difference * 100 >= percent * expected and difference >= min_amount
         )

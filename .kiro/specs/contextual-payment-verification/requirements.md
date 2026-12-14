@@ -105,7 +105,7 @@ Tasks: 7, 9, 10, 11, 12.
 **PV-04 Deterministic amount comparison** (P0)
 1. Comparison SHALL use `Decimal` only. No `float` SHALL touch a financial value.
 2. THE system SHALL return expected, proposed, exact absolute difference, direction (`over`, `under`,
-   `equal`) and, where the expected amount is greater than zero, the relative difference as a percent.
+   `equal`) and, where the expected amount is greater than zero, the relative difference as a percent (display only, two decimals, half up, never used for a decision).
 3. Difference and equality SHALL be exact to the paisa. No tolerance SHALL be applied to equality.
 4. A proposed amount that is zero, negative, non-finite, has more than two decimals or exceeds
    `MAX_MONEY_AMOUNT` SHALL be rejected with `422 validation_error`.
@@ -138,14 +138,15 @@ Tasks: 2, 4.
 Tasks: 1, 2.
 
 **PV-06 Synthetic merchant directory** (P0)
-1. THE repository SHALL contain a version-controlled directory of 8 to 10 fictional merchants covering
-   electricity, broadband, gas, water, education and local retail, with `merchant_id`, `display_name`,
+1. THE repository SHALL contain a version-controlled directory of eight fictional merchants (two
+   electricity, two broadband, one each of gas, water, education and local retail), with `merchant_id`, `display_name`,
    `category`, `synthetic_payment_handle`, `aliases` and a document-level `directory_version`.
 2. The directory and every response using it SHALL be labelled synthetic. The system SHALL NOT claim it
    represents Paytm or any real merchant verification.
-3. Handles SHALL use the reserved synthetic domain `@kavachdemo` and SHALL be added to the Phase 1
-   synthetic-handle allow-list, so they are stored as written. A test SHALL enforce that every
-   directory handle is on the allow-list. No other handle SHALL be unmasked.
+3. Handles SHALL use the reserved synthetic domain `@kavachdemo`. The directory file SHALL be the single
+   source of its own handles for the Phase 1 synthetic-handle allow-list (the allow-list is the union of
+   its Phase 1 list and the directory), so they are stored as written and no two lists can contradict each
+   other. No other handle SHALL be unmasked.
 4. `GET /api/v1/demo/merchants` SHALL list the directory (no session header required).
 5. Matching SHALL be exact on handle (case-insensitive) or exact on display name or alias after the
    existing `match_key` normalisation. There SHALL be no fuzzy, phonetic or embedding matching and no
@@ -159,16 +160,24 @@ Tasks: 5, 11.
 2. The comparison status SHALL be one of `identifier_match`, `name_only_match`, `mismatch`, `unknown`,
    `not_comparable`, each with a reason code (decision table in `design.md` section 9).
 3. A display name alone SHALL never establish an identity match stronger than `name_only_match`.
-4. A masked stored handle SHALL never be unmasked, and SHALL be `not_comparable`. A missing or
+4. A masked stored handle SHALL never be unmasked or reconstructed, and SHALL be `not_comparable`. A missing or
    ambiguous recipient SHALL never be reported as matching.
-5. A conflict between comparable, explicit synthetic identifiers MAY be a strong `recipient_mismatch`. A
+5. A conflict between two explicit identifiers that both resolve in the synthetic directory SHALL be a
+   strong `recipient_mismatch`. A
    conflict found only through display names SHALL be a review-level `recipient_mismatch`. An exact
    display-name match alone SHALL never establish recipient identity.
 6. The proposed recipient SHALL be sent as `merchant_id` (from the directory), or a typed `handle`, or a
    `display_name`. Typed handles SHALL NOT be stored. Only the resolved `merchant_id` or the fact that
    the recipient was unlisted SHALL be persisted.
-7. Even `identifier_match` SHALL be worded "Matches a synthetic demo directory entry." and SHALL NOT be
+7. For an eligible payment with a resolved expected amount and a proposed payee, an unknown or
+   not-comparable recipient (missing, masked, ambiguous or unlisted identifier, or a name-only match)
+   SHALL be a review-level signal, so an amount match is never presented as a complete check. It SHALL stay
+   informational when the analysis is insufficient or unrelated, the amount still needs confirmation, the
+   context is a completed payment, or no payee was proposed. A strong conflict is always shown.
+8. Even `identifier_match` SHALL be worded "Matches a synthetic demo directory entry." and SHALL NOT be
    described as verified, authenticated, genuine or safe (steering amended accordingly).
+9. Matching SHALL be exact (design section 8). An alias that could match two merchants SHALL make the
+   directory invalid at load time. A request SHALL NOT combine a merchant id with other recipient fields.
 Tasks: 5, 6.
 
 **PV-08 Signals, outcomes and precedence** (P0)

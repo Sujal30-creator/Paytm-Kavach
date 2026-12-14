@@ -1,0 +1,49 @@
+{
+  "id": "pay_electricity_499_pending",
+  "description": "Demonstration fixture (not evaluation evidence): electricity bill of INR 499 with an explicit synthetic payee, for the payment verification demo.",
+  "samples": [
+    "Your electricity bill of INR 499 is pending. Please complete payment to sunrise.power@kavachdemo before 20 December."
+  ],
+  "extraction": {
+    "sufficient_input": true,
+    "detected_language": "en",
+    "financial_intent": "payment_request",
+    "message_category": "utility_bill",
+    "claimed_organisation": null,
+    "claimed_recipient_name": null,
+    "claimed_recipient_handle": "sunrise.power@kavachdemo",
+    "payment_purpose": "Electricity bill",
+    "amounts": [
+      {
+        "value": "499",
+        "currency": "INR",
+        "role": "requested",
+        "evidence_text": "bill of INR 499"
+      }
+    ],
+    "deadlines": [
+      "before 20 December"
+    ],
+    "urgency_indicators": [],
+    "evidence": [
+      "bill of INR 499 is pending",
+      "complete payment to sunrise.power@kavachdemo"
+    ],
+    "observed_facts": [
+      "The message asks for INR 499 for an electricity bill and names sunrise.power@kavachdemo as the payee.",
+      "It gives 20 December as the deadline."
+    ],
+    "inferred_concerns": [],
+    "missing_information": [
+      "The message does not say who sent it."
+    ],
+    "ambiguity_indicators": [
+      "organisation_unclear"
+    ],
+    "explanation": "The message asks you to pay INR 499 for an electricity bill before 20 December and names a payee. This analysis cannot confirm that the message is genuine.",
+    "suggested_next_steps": [
+      "Check the amount and the payee in your provider's official app or on your paper bill.",
+      "Do not share OTPs or PINs with anyone."
+    ]
+  }
+}

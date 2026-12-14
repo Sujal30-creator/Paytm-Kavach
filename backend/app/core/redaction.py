@@ -24,12 +24,18 @@ _HANDLE = re.compile(
     r"(?<![\w.\-])([A-Za-z0-9][A-Za-z0-9._\-]*)@([A-Za-z][A-Za-z0-9\-]*(?:\.[A-Za-z0-9\-]+)*)"
 )
 _HANDLES_FILE = Path(__file__).with_name("synthetic_handles.json")
+_MERCHANTS_FILE = Path(__file__).with_name("synthetic_merchants.json")
 
 
 @lru_cache
 def synthetic_handles() -> frozenset[str]:
-    data = json.loads(_HANDLES_FILE.read_text(encoding="utf-8"))
-    return frozenset(handle.lower() for handle in data["handles"])
+    """Documented synthetic handles that are kept as written: the Phase 1 fixture handles and the
+    handles of the synthetic merchant directory. The directory file is the only source for its own
+    handles, so the two lists cannot contradict each other."""
+    handles = set(json.loads(_HANDLES_FILE.read_text(encoding="utf-8"))["handles"])
+    directory = json.loads(_MERCHANTS_FILE.read_text(encoding="utf-8"))
+    handles.update(m["synthetic_payment_handle"] for m in directory["merchants"])
+    return frozenset(handle.lower() for handle in handles)
 
 
 def _mask_tail(digits: str) -> str:

@@ -1,0 +1,49 @@
+{
+  "id": "pay_gas_799_to_handle",
+  "description": "Demonstration fixture (not evaluation evidence): gas bill of INR 799 with an explicit synthetic payee, for the recipient mismatch demo.",
+  "samples": [
+    "Your gas bill of INR 799 is due. Please pay nilgiri.gas@kavachdemo before 20 December."
+  ],
+  "extraction": {
+    "sufficient_input": true,
+    "detected_language": "en",
+    "financial_intent": "payment_request",
+    "message_category": "utility_bill",
+    "claimed_organisation": null,
+    "claimed_recipient_name": null,
+    "claimed_recipient_handle": "nilgiri.gas@kavachdemo",
+    "payment_purpose": "Gas bill",
+    "amounts": [
+      {
+        "value": "799",
+        "currency": "INR",
+        "role": "requested",
+        "evidence_text": "bill of INR 799"
+      }
+    ],
+    "deadlines": [
+      "before 20 December"
+    ],
+    "urgency_indicators": [],
+    "evidence": [
+      "bill of INR 799 is due",
+      "pay nilgiri.gas@kavachdemo"
+    ],
+    "observed_facts": [
+      "The message asks for INR 799 for a gas bill and names nilgiri.gas@kavachdemo as the payee.",
+      "It gives 20 December as the deadline."
+    ],
+    "inferred_concerns": [],
+    "missing_information": [
+      "The message does not say who sent it."
+    ],
+    "ambiguity_indicators": [
+      "organisation_unclear"
+    ],
+    "explanation": "The message asks you to pay INR 799 for a gas bill before 20 December and names a payee. This analysis cannot confirm that the message is genuine.",
+    "suggested_next_steps": [
+      "Check the amount and the payee in your provider's official app or on your paper bill.",
+      "Do not share OTPs or PINs with anyone."
+    ]
+  }
+}

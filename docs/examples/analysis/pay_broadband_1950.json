@@ -1,0 +1,72 @@
+{
+  "analysis_id": "f6882222-0188-44af-ab02-811e79c03ffa",
+  "input_type": "text",
+  "status": "completed",
+  "created_at": "2026-12-14T13:04:44.518982Z",
+  "expires_at": "2026-12-15T13:04:44.518982Z",
+  "result": {
+    "detected_language": "en",
+    "financial_intent": "payment_request",
+    "message_category": "utility_bill",
+    "claimed_organisation": null,
+    "claimed_recipient": null,
+    "payment_purpose": "Broadband bill",
+    "requested_amount": {
+      "amount": "1950.00",
+      "currency": "INR"
+    },
+    "requested_amount_grounding": "grounded",
+    "amount_ambiguity": false,
+    "amounts": [
+      {
+        "amount": "1950.00",
+        "currency": "INR",
+        "role": "requested",
+        "evidence_text": "bill of INR 1950",
+        "grounding": "grounded"
+      }
+    ],
+    "deadlines": [
+      "before 20 December"
+    ],
+    "urgency_indicators": [],
+    "evidence": [
+      {
+        "text": "bill of INR 1950 is due",
+        "found_in_input": true
+      },
+      {
+        "text": "Please pay before 20 December",
+        "found_in_input": true
+      }
+    ],
+    "observed_facts": [
+      "The message asks for INR 1950 for a broadband bill.",
+      "It gives 20 December as the deadline."
+    ],
+    "inferred_concerns": [],
+    "missing_information": [
+      "The message does not say who sent it or who will receive the payment."
+    ],
+    "ambiguity_indicators": [
+      "recipient_unclear",
+      "organisation_unclear"
+    ],
+    "explanation": "The message asks you to pay INR 1950 for a broadband bill before 20 December. It does not name the sender or the payee. This analysis cannot confirm that the message is genuine.",
+    "suggested_next_steps": [
+      "Check the amount and the payee in your provider's official app or on your paper bill.",
+      "Do not share OTPs or PINs with anyone."
+    ]
+  },
+  "meta": {
+    "provider": "mock",
+    "execution_mode": "mock",
+    "model": null,
+    "prompt_version": "v1",
+    "schema_version": "1",
+    "external_ai_processing": false,
+    "persistence": "ephemeral",
+    "verification_performed": false,
+    "request_id": "86721947672c4037"
+  }
+}

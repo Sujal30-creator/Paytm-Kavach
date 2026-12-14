@@ -53,6 +53,7 @@ class TrustedConfirmation:
     currency: str
     revision: int = 1
     differs_from_extracted: bool = False
+    extracted_amount: Decimal | None = None  # the original reading, for a customer correction
 
 
 @dataclass(frozen=True)
@@ -165,6 +166,11 @@ def build_context(
                 AmountSource.CUSTOMER_CORRECTED
                 if confirmation.kind is ConfirmationState.CUSTOMER_CORRECTED
                 else AmountSource.CUSTOMER_CONFIRMED
+            ),
+            original_extracted_amount=(
+                confirmation.extracted_amount
+                if confirmation.kind is ConfirmationState.CUSTOMER_CORRECTED
+                else None
             ),
         )
         if confirmation.kind is ConfirmationState.CUSTOMER_CORRECTED:

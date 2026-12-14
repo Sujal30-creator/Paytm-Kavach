@@ -256,6 +256,9 @@ class ExpectedAmountView(BaseModel):
     amount: Decimal
     currency: str | None = None
     source: AmountSource
+    # For a customer correction: the value that was read from the message, kept so the correction
+    # never hides the original. ``None`` when nothing single was extracted.
+    original_extracted_amount: Decimal | None = None
 
 
 class ProposedAmountView(BaseModel):
@@ -277,7 +280,7 @@ class RelatedAmount(BaseModel):
 class ComparisonView(BaseModel):
     difference: Decimal  # absolute, exact
     direction: Direction
-    relative_percent: Decimal | None = None  # shown rounded to one decimal, half up
+    relative_percent: Decimal | None = None  # display only: two decimals, half up. Never decides.
     exact_match: bool
     significant: bool
     related_amount: RelatedAmount | None = None

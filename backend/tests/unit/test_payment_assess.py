@@ -106,7 +106,7 @@ def test_scenario_499_versus_4999_gives_the_demonstration_result():
     detail = run(text_context("499.00"), "4999.00")
     comparison = detail.amounts.comparison
     assert (str(comparison.difference), comparison.direction.value) == ("4500.00", "over")
-    assert str(comparison.relative_percent) == "901.8" and comparison.significant
+    assert str(comparison.relative_percent) == "901.80" and comparison.significant
     assert detail.amounts.expected.source is AmountSource.GROUNDED_TEXT
     assert "Review the amount before continuing" in detail.warning.body
     assert "You may be paying ₹4,500 extra" in detail.warning.body
@@ -376,7 +376,7 @@ def test_an_unstated_expected_currency_is_compared_with_a_limitation():
                 RecipientStatus.NAME_ONLY_MATCH, "name_only_match", expected="a", proposed="a"
             ),
             "recipient_not_comparable",
-            INFO,
+            REVIEW,
         ),
         (
             recipient(RecipientStatus.NOT_COMPARABLE, "expected_masked"),
@@ -389,6 +389,74 @@ def test_recipient_results_map_to_signals(view, code, severity):
     detail = run(text_context("499.00"), "499.00", recipient=view)
     signal = next(s for s in detail.signals if s.code.value == code)
     assert signal.severity is severity and detail.recipient == view
+
+
+INCOMPLETE_VIEWS = [
+    recipient(RecipientStatus.NOT_COMPARABLE, "expected_missing", proposed="mch_a"),
+    RecipientView(
+        status=RecipientStatus.NOT_COMPARABLE,
+        reason="expected_masked",
+        expected=RecipientSummary(kind="masked"),
+        proposed=RecipientSummary(kind="merchant", merchant_id="mch_a", display_name="A"),
+    ),
+    recipient(RecipientStatus.NOT_COMPARABLE, "expected_ambiguous", proposed="mch_a"),
+    RecipientView(
+        status=RecipientStatus.UNKNOWN,
+        reason="proposed_unlisted",
+        proposed=RecipientSummary(kind="unlisted"),
+    ),
+    recipient(
+        RecipientStatus.NAME_ONLY_MATCH, "name_only_match", expected="mch_a", proposed="mch_a"
+    ),
+]
+
+
+@pytest.mark.parametrize("view", INCOMPLETE_VIEWS, ids=lambda v: v.reason)
+def test_an_incomplete_recipient_comparison_needs_review_for_an_eligible_payment(view):
+    detail = run(text_context("499.00"), "499.00", recipient=view)  # the amount matches
+    assert detail.outcome is O.REVIEW_REQUIRED
+    signal = next(s for s in detail.signals if s.code.value.startswith("recipient_"))
+    assert signal.severity is REVIEW and signal.reason == view.reason
+    assert RecommendedAction.REVIEW_RECIPIENT in detail.recommended_actions
+    body = detail.warning.body
+    assert "matches the amount mentioned, but the recipient check is incomplete" in body
+    assert "Review who you are paying" in body  # an amount match is not a recipient match
+    assert "recipient_mismatch" not in codes(detail)  # missing data is never a confirmed conflict
+
+
+def test_no_recipient_review_is_raised_when_no_payee_was_proposed():
+    view = recipient(RecipientStatus.NOT_COMPARABLE, "proposed_missing", expected="mch_a")
+    view = view.model_copy(update={"proposed": None})
+    detail = run(text_context("499.00"), "499.00", recipient=view)
+    assert detail.outcome is O.NO_DETECTED_MISMATCH
+
+
+@pytest.mark.parametrize(
+    ("analysis", "outcome"),
+    [
+        (mock_image("hi_electricity_1200"), O.CONFIRMATION_REQUIRED),  # amount needs confirmation
+        (mock_text("multiple_amounts_ambiguous"), O.CONFIRMATION_REQUIRED),
+        (mock_text("not_financial"), O.INSUFFICIENT_INFORMATION),  # unrelated message
+        (mock_image("unreadable_obscured"), O.INSUFFICIENT_INFORMATION),
+        (
+            mock_image("payment_confirmation"),
+            O.REVIEW_REQUIRED,
+        ),  # completed, review for its own reason
+    ],
+)
+def test_there_is_no_blanket_recipient_review_without_an_eligible_comparison(analysis, outcome):
+    view = INCOMPLETE_VIEWS[0]
+    detail = run(context_for(analysis), "500.00", recipient=view)
+    assert detail.outcome is outcome
+    signal = next(s for s in detail.signals if s.code.value.startswith("recipient_"))
+    assert signal.severity is INFO
+
+
+def test_a_strong_conflict_stays_visible_alongside_an_incomplete_amount():
+    view = recipient(RecipientStatus.MISMATCH, "identifier_conflict", expected="a", proposed="b")
+    detail = run(context_for(mock_image("hi_electricity_1200")), "500.00", recipient=view)
+    assert detail.outcome is O.STRONG_WARNING
+    assert {"recipient_mismatch", "amount_confirmation_required"} <= set(codes(detail))
 
 
 def test_an_identifier_match_raises_no_signal_and_is_never_called_verified():

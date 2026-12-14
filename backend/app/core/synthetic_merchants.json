@@ -1,0 +1,63 @@
+{
+  "directory_version": "1",
+  "synthetic": true,
+  "notice": "Fictional merchants for the Paytm Kavach demonstration. This is not Paytm data and not merchant verification. All payment handles end in @kavachdemo and exist nowhere.",
+  "merchants": [
+    {
+      "merchant_id": "mch_sunrise_power",
+      "display_name": "Sunrise Power Ltd",
+      "category": "electricity",
+      "synthetic_payment_handle": "sunrise.power@kavachdemo",
+      "aliases": ["Sunrise Power"]
+    },
+    {
+      "merchant_id": "mch_ujala_vidyut",
+      "display_name": "उजाला विद्युत निगम",
+      "category": "electricity",
+      "synthetic_payment_handle": "ujala.vidyut@kavachdemo",
+      "aliases": ["Ujala Vidyut Nigam"]
+    },
+    {
+      "merchant_id": "mch_skyline_broadband",
+      "display_name": "Skyline Broadband",
+      "category": "broadband",
+      "synthetic_payment_handle": "skyline.broadband@kavachdemo",
+      "aliases": ["Skyline Net"]
+    },
+    {
+      "merchant_id": "mch_harbour_mobile",
+      "display_name": "Harbour Mobile",
+      "category": "broadband",
+      "synthetic_payment_handle": "harbour.mobile@kavachdemo",
+      "aliases": ["Harbour"]
+    },
+    {
+      "merchant_id": "mch_nilgiri_gas",
+      "display_name": "Nilgiri Gas Services",
+      "category": "gas",
+      "synthetic_payment_handle": "nilgiri.gas@kavachdemo",
+      "aliases": ["Nilgiri Gas"]
+    },
+    {
+      "merchant_id": "mch_greenfield_water",
+      "display_name": "Greenfield Water Board",
+      "category": "water",
+      "synthetic_payment_handle": "greenfield.water@kavachdemo",
+      "aliases": ["Greenfield Water"]
+    },
+    {
+      "merchant_id": "mch_lakeview_academy",
+      "display_name": "Lakeview Academy",
+      "category": "education",
+      "synthetic_payment_handle": "lakeview.academy@kavachdemo",
+      "aliases": ["Lakeview School"]
+    },
+    {
+      "merchant_id": "mch_corner_kirana",
+      "display_name": "Corner Kirana Store",
+      "category": "local_retail",
+      "synthetic_payment_handle": "corner.kirana@kavachdemo",
+      "aliases": ["Corner Kirana"]
+    }
+  ]
+}

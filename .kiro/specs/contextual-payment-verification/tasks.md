@@ -92,56 +92,62 @@ Deliverables: the directory, the recipient decision table, confirmation rules, a
 Acceptance: scenarios C (confirmation part), E, F, I produce the expected results in unit tests. Verify:
 `uv run pytest tests/unit tests/ai`. Complexity: M.
 
-- [ ] 5. Synthetic merchant directory
+- [x] 5. Synthetic merchant directory
   - Objective: A small labelled fictional directory.
   - Depends on: 1.
-  - Files: `app/services/payments/merchants.json`, `app/services/payments/merchants.py`, `app/core/synthetic_handles.json`, `tests/unit/test_merchants.py`.
+  - Files: `app/core/synthetic_merchants.json`, `app/services/payments/merchants.py`, `app/core/redaction.py`, `app/core/synthetic_handles.json` (description only), `tests/unit/test_merchants.py`.
   - Requirements: PV-06, PV-07.6.
   - Verification: `uv run pytest tests/unit/test_merchants.py tests/unit/test_redaction.py tests/ai/test_mock_provider.py`.
   - Done when: eight merchants load and validate, every handle is on the Phase 1 allow-list, and lookups are exact only.
-  - [ ] 5.1 Create `merchants.json` with the eight merchants of design section 8, `synthetic: true`, `directory_version: "1"` and the notice text.
-  - [ ] 5.2 Implement the loader with import-time validation (6 to 10 merchants, unique ids, handles and normalised aliases, `@kavachdemo` suffix) and lookups by id, handle (lower-cased) and `match_key` name or alias.
-  - [ ] 5.3 Add the eight handles to `core/synthetic_handles.json`. Test that the directory and the allow-list agree and that other handles are still masked.
-  - [ ] 5.4 Tests: schema, uniqueness, exact alias match, near-miss names do not match (no fuzzy), Hindi display name matches, the synthetic label is present.
+  - [x] 5.1 Create `merchants.json` with the eight merchants of design section 8, `synthetic: true`, `directory_version: "1"` and the notice text.
+  - [x] 5.2 Implement the loader with import-time validation (6 to 10 merchants, unique ids, handles and normalised aliases, `@kavachdemo` suffix) and lookups by id, handle (lower-cased) and `match_key` name or alias.
+  - [x] 5.3 Make `core/redaction.synthetic_handles()` the union of the Phase 1 list and the directory handles (the directory file is the single source of its handles). Test that the lists do not overlap and that other handles are still masked.
+  - [x] 5.4 Tests: schema, uniqueness, exact alias match, near-miss names do not match (no fuzzy), Hindi display name matches, the synthetic label is present.
 
-- [ ] 6. Recipient classification and comparison
+- [x] 6. Recipient classification and comparison
   - Objective: Honest recipient results, never "verified".
   - Depends on: 5.
   - Files: `app/services/payments/recipient.py`, `tests/unit/test_payment_recipient.py`.
   - Requirements: PV-07.
   - Verification: `uv run pytest tests/unit/test_payment_recipient.py`.
   - Done when: every row of the design section 9 table has a test and masked or missing recipients are never matched.
-  - [ ] 6.1 Implement `classify_expected(analysis_result)` and `classify_proposed(recipient_input)` and `compare_recipients(expected, proposed)` returning status, reason, summaries and the signal to raise.
-  - [ ] 6.2 Resolve the proposed recipient and discard a typed handle after resolution. Reject more than one of `merchant_id`, `handle`, `display_name`.
-  - [ ] 6.3 Tests: the full table, masked handle (`su***@kavachdemo`) is `not_comparable`, ambiguity from `recipient_unclear`, a name-only match is never `identifier_match`, unlisted handle equal to the message handle stays `unknown`, scenario F strong and name-based conflict review.
+  - [x] 6.1 Implement `classify_expected(analysis_result)` and `classify_proposed(recipient_input)` and `compare_recipients(expected, proposed)` returning status, reason, summaries and the signal to raise.
+  - [x] 6.2 Resolve the proposed recipient and discard a typed handle after resolution. Reject more than one of `merchant_id`, `handle`, `display_name`.
+  - [x] 6.3 Tests: the full table, masked handle (`su***@kavachdemo`) is `not_comparable`, ambiguity from `recipient_unclear`, a name-only match is never `identifier_match`, unlisted handle equal to the message handle stays `unknown`, scenario F strong and name-based conflict review.
 
-- [ ] 7. Customer confirmation rules
+- [x] 7. Customer confirmation rules
   - Objective: Server-side, auditable confirmation.
   - Depends on: 3.
   - Files: `app/services/payments/confirmation.py`, `tests/unit/test_payment_confirmation.py`.
   - Requirements: PV-03.
   - Verification: `uv run pytest tests/unit/test_payment_confirmation.py`.
   - Done when: each row of the design section 6 table passes against an in-memory store.
-  - [ ] 7.1 Implement `apply_confirmation(context, request, current)` returning a new or unchanged `ConfirmationRecord` (kind, candidate id, amount, currency, `differs_from_extracted`, revision) or a typed error.
-  - [ ] 7.2 Idempotence and revision: identical repeat keeps id and revision, a changed value gets a new id and `revision + 1`.
-  - [ ] 7.3 Tests: confirm, correct, repeat, replace, unknown candidate, wrong currency, non-payable analysis, correction limits, competing amounts never auto-selected, a "confirmed" boolean is rejected by the schema, stale pin detection helper.
+  - [x] 7.1 Implement `apply_confirmation(context, request, current)` returning a new or unchanged `ConfirmationRecord` (kind, candidate id, amount, currency, `differs_from_extracted`, revision) or a typed error.
+  - [x] 7.2 Idempotence and revision: identical repeat keeps id and revision, a changed value gets a new id and `revision + 1`.
+  - [x] 7.3 Tests: confirm, correct, repeat, replace, unknown candidate, wrong currency, non-payable analysis, correction limits, competing amounts never auto-selected, a "confirmed" boolean is rejected by the schema, stale pin detection helper.
 
-- [ ] 8. Demo fixtures and dataset cases
+- [x] 8. Demo fixtures and dataset cases
   - Objective: Mock-mode inputs for scenarios A, B, F, G.
   - Depends on: 5.
-  - Files: `app/ai/mock/fixtures/pay_electricity_499_pending.json`, `pay_broadband_1950.json`, `pay_electricity_799_to_handle.json`, `pay_confirmation_water.json`, `tests/ai/eval/cases.jsonl`, `tests/ai/eval/README.md`, `tests/ai/test_eval_dataset.py`, `docs/mock-fixture-catalogue.md`, `docs/examples/analysis/*.json`.
+  - Files: `app/ai/mock/fixtures/pay_electricity_499_pending.json`, `pay_broadband_1950.json`, `pay_gas_799_to_handle.json`, `pay_confirmation_water.json`, `tests/ai/eval/cases.jsonl`, `tests/ai/eval/README.md`, `tests/ai/test_eval_dataset.py`, `docs/mock-fixture-catalogue.md`, `docs/examples/analysis/*.json`.
   - Requirements: PV-16.1, PV-17.2.
   - Verification: `uv run pytest tests/ai tests/api/test_handoff_examples.py`.
   - Done when: the four fixtures validate, each has one dataset case, and the catalogue and captured examples are regenerated.
-  - [ ] 8.1 Write the four fixtures from design section 20. Fixture F sets `claimed_recipient_handle` to a directory handle. Fixture G uses roles `already_paid` and intent `informational`.
-  - [ ] 8.2 Add four dataset cases and amend `test_eval_dataset.py` and `tests/ai/eval/README.md` (41 cases, bound 45, design section 19, item 4). Label their prompt overlap truthfully.
-  - [ ] 8.3 Regenerate the catalogue and the example JSON with `scripts/generate_handoff_docs.py` against a running mock server (design section 19, item 5).
+  - [x] 8.1 Write the four fixtures from design section 20. Fixtures A and F (`pay_gas_799_to_handle`) set `claimed_recipient_handle` to a directory handle. Fixture G uses roles `already_paid` and intent `informational`.
+  - [x] 8.2 Add four dataset cases and amend `test_eval_dataset.py` and `tests/ai/eval/README.md` (41 cases, bound 45, design section 19, item 4). Label their prompt overlap truthfully.
+  - [x] 8.3 Regenerate the catalogue and the example JSON with `scripts/generate_handoff_docs.py` against a running mock server (design section 19, item 5).
 
-- Checkpoint 2.3
+- [x] Checkpoint 2.3
   - Completed: directory, recipient comparison, confirmation rules, demo fixtures.
   - Verification: `uv sync --locked`, `uv run ruff check .`, `uv run ruff format --check .`, `uv run pytest`.
   - Expected: all pass. Scenarios C (confirmation), E, F, I verified in unit tests.
   - Proceed when: recipient table and confirmation behaviour are approved.
+
+> Milestone 2.3 completed with two approved refinements to Milestone 2.2 (incomplete recipient comparison
+> is review level for an eligible payment with a proposed payee, and the displayed percent has two
+> decimals). Deviations: the directory data file is `app/core/synthetic_merchants.json`; fixture F is
+> `pay_gas_799_to_handle`; fixture A includes a synthetic payee; confirmation rules take `now`, the
+> analysis expiry and an id factory. See design section 26.
 
 ---
 ## Milestone 2.4: API endpoints, repository integration and persistence

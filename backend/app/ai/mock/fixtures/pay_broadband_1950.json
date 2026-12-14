@@ -1,0 +1,50 @@
+{
+  "id": "pay_broadband_1950",
+  "description": "Demonstration fixture (not evaluation evidence): broadband bill of INR 1950 with no recipient, for the payment verification demo.",
+  "samples": [
+    "Your broadband bill of INR 1950 is due. Please pay before 20 December."
+  ],
+  "extraction": {
+    "sufficient_input": true,
+    "detected_language": "en",
+    "financial_intent": "payment_request",
+    "message_category": "utility_bill",
+    "claimed_organisation": null,
+    "claimed_recipient_name": null,
+    "claimed_recipient_handle": null,
+    "payment_purpose": "Broadband bill",
+    "amounts": [
+      {
+        "value": "1950",
+        "currency": "INR",
+        "role": "requested",
+        "evidence_text": "bill of INR 1950"
+      }
+    ],
+    "deadlines": [
+      "before 20 December"
+    ],
+    "urgency_indicators": [],
+    "evidence": [
+      "bill of INR 1950 is due",
+      "Please pay before 20 December"
+    ],
+    "observed_facts": [
+      "The message asks for INR 1950 for a broadband bill.",
+      "It gives 20 December as the deadline."
+    ],
+    "inferred_concerns": [],
+    "missing_information": [
+      "The message does not say who sent it or who will receive the payment."
+    ],
+    "ambiguity_indicators": [
+      "recipient_unclear",
+      "organisation_unclear"
+    ],
+    "explanation": "The message asks you to pay INR 1950 for a broadband bill before 20 December. It does not name the sender or the payee. This analysis cannot confirm that the message is genuine.",
+    "suggested_next_steps": [
+      "Check the amount and the payee in your provider's official app or on your paper bill.",
+      "Do not share OTPs or PINs with anyone."
+    ]
+  }
+}

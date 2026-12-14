@@ -30,20 +30,20 @@ def compare(expected, proposed, **kw):
 @pytest.mark.parametrize(
     ("expected", "proposed", "difference", "direction", "significant", "percent"),
     [
-        ("499.00", "499.00", "0.00", "equal", False, "0.0"),  # 1 exact match
-        ("499.00", "4999.00", "4500.00", "over", True, "901.8"),  # 2
-        ("499.00", "500.00", "1.00", "over", False, "0.2"),  # 3 ordinary overpayment
-        ("1200.00", "900.00", "300.00", "under", True, "25.0"),  # 4
-        ("100.00", "110.00", "10.00", "over", True, "10.0"),  # 5 exactly on both thresholds
-        ("100.00", "109.99", "9.99", "over", False, "10.0"),  # 6 shows 10.0, decided on exact 9.99
-        ("50.00", "56.00", "6.00", "over", False, "12.0"),  # 7 percent met, minimum not
-        ("5000.00", "5400.00", "400.00", "over", False, "8.0"),  # 8 minimum met, percent not
-        ("0.01", "0.01", "0.00", "equal", False, "0.0"),  # 11 very small
-        ("0.01", "0.02", "0.01", "over", False, "100.0"),  # 11 very small, large percent
-        ("1000.00", "1000.01", "0.01", "over", False, "0.0"),  # 12 one paisa
-        ("1000.01", "1000.00", "0.01", "under", False, "0.0"),  # 12 one paisa under
-        ("99999998.00", "99999999.99", "1.99", "over", False, "0.0"),  # 13 near the maximum
-        ("50000000.00", "99999999.99", "49999999.99", "over", True, "100.0"),  # 13
+        ("499.00", "499.00", "0.00", "equal", False, "0.00"),  # 1 exact match
+        ("499.00", "4999.00", "4500.00", "over", True, "901.80"),  # 2
+        ("499.00", "500.00", "1.00", "over", False, "0.20"),  # 3 ordinary overpayment
+        ("1200.00", "900.00", "300.00", "under", True, "25.00"),  # 4
+        ("100.00", "110.00", "10.00", "over", True, "10.00"),  # 5 exactly on both thresholds
+        ("100.00", "109.99", "9.99", "over", False, "9.99"),  # 6 just below, shown as 9.99
+        ("50.00", "56.00", "6.00", "over", False, "12.00"),  # 7 percent met, minimum not
+        ("5000.00", "5400.00", "400.00", "over", False, "8.00"),  # 8 minimum met, percent not
+        ("0.01", "0.01", "0.00", "equal", False, "0.00"),  # 11 very small
+        ("0.01", "0.02", "0.01", "over", False, "100.00"),  # 11 very small, large percent
+        ("1000.00", "1000.01", "0.01", "over", False, "0.00"),  # 12 one paisa
+        ("1000.01", "1000.00", "0.01", "under", False, "0.00"),  # 12 one paisa under
+        ("99999998.00", "99999999.99", "1.99", "over", False, "0.00"),  # 13 near the maximum
+        ("50000000.00", "99999999.99", "49999999.99", "over", True, "100.00"),  # 13
     ],
 )
 def test_comparison_table(expected, proposed, difference, direction, significant, percent):
@@ -56,8 +56,11 @@ def test_comparison_table(expected, proposed, difference, direction, significant
 
 
 def test_significance_uses_exact_values_not_the_rounded_percentage():
-    below = compare("1000.00", "1099.99")  # 9.999 percent displays as 10.0
-    assert str(below.relative_percent) == "10.0" and below.significant is False
+    below = compare("1000.00", "1099.99")  # 9.999 percent still displays as 10.00
+    assert str(below.relative_percent) == "10.00" and below.significant is False
+    assert (
+        str(compare("100.00", "109.99").relative_percent) == "9.99"
+    )  # two decimals avoid the trap
     assert compare("1000.00", "1100.00").significant is True
 
 

@@ -36,7 +36,7 @@ app/
     compare.py                  pure Decimal comparison and significance
     context.py                  analysis -> PaymentContext (candidates, expected amount, state)
     recipient.py                recipient classification and comparison (uses merchants)
-    merchants.py + merchants.json   synthetic directory loader and lookups
+    merchants.py                synthetic directory loader and lookups (data: app/core/synthetic_merchants.json)
     assess.py                   signals, precedence, outcome
     templates.py                English (and later Hindi) warning templates
     confirmation.py             confirm and correct rules, idempotency
@@ -148,13 +148,16 @@ diff_signed = proposed - expected                    # exact: two-place inputs
 abs_diff    = abs(diff_signed)
 direction   = over | under | equal
 exact_match = (diff_signed == 0)
-relative_percent = (abs_diff * 100 / expected).quantize(0.1, ROUND_HALF_UP)   # expected > 0 always
+relative_percent = (abs_diff * 100 / expected).quantize(0.01, ROUND_HALF_UP)  # display only, expected > 0
 significant = (abs_diff * 100 >= percent_threshold * expected) and (abs_diff >= min_amount)
 ```
 - Decimal context: default precision (28) is sufficient for amounts below 10^8 with two decimals.
 - Zero division is impossible: an expected amount of zero is rejected before comparison
   (`invalid_expected_amount`), and a proposed amount of zero is rejected by validation.
-- Rounding: only the displayed `relative_percent` is rounded (one decimal, half up). Differences and the
+- Rounding: only the displayed `relative_percent` is rounded (two decimals, half up, refined after the
+  Milestone 2.2 review so that 9.99 is not shown as 10.0). It never decides anything, and no sentence cites
+  it, so a value that still displays as 10.00 while the exact value is just below 10 cannot be read as the
+  reason for the outcome (exactly 10.00 percent versus 9.999 percent can only differ in a hidden digit). Differences and the
   significance test use unrounded values.
 - Relative difference is relative to the **expected** amount.
 - Thresholds (settings): `PAYMENT_SIGNIFICANT_PERCENT=10`, `PAYMENT_SIGNIFICANT_MIN_AMOUNT=10.00`.
@@ -183,16 +186,16 @@ resolved expected amount and the proposed amount with its currency. The raw mess
 Boundary table (expected 1000.00):
 | Proposed | Diff | Percent | Min 10 | Result |
 |---|---|---|---|---|
-| 1000.00 | 0.00 | 0.0 | | equal, no mismatch |
-| 1000.01 | 0.01 | 0.0 | no | `amount_mismatch` only |
-| 1099.99 | 99.99 | shown 10.0 (exact 9.999) | yes | not significant: the test uses the exact value, only the displayed percent is rounded |
-| 1100.00 | 100.00 | 10.0 | yes | significant over |
-| 900.00 | 100.00 | 10.0 | yes | significant under |
+| 1000.00 | 0.00 | 0.00 | | equal, no mismatch |
+| 1000.01 | 0.01 | 0.00 | no | `amount_mismatch` only |
+| 1099.99 | 99.99 | shown 10.00 (exact 9.999) | yes | not significant: the test uses the exact value, only the displayed percent is rounded |
+| 1100.00 | 100.00 | 10.00 | yes | significant over |
+| 900.00 | 100.00 | 10.00 | yes | significant under |
 | 1005.00 | 5.00 | 0.5 | no | `amount_mismatch` only |
 
 (Expected 50.00, proposed 55.00 is 10 percent but INR 5, so not significant.)
 
-## 8. Synthetic merchant directory (`merchants.json`)
+## 8. Synthetic merchant directory (`app/core/synthetic_merchants.json`)
 ```json
 { "directory_version": "1", "synthetic": true,
   "notice": "Fictional merchants for the Kavach demo. Not Paytm data. Not merchant verification.",
@@ -209,52 +212,74 @@ Boundary table (expected 1000.00):
 | mch_greenfield_water | Greenfield Water Board | water | greenfield.water@kavachdemo | Greenfield Water |
 | mch_lakeview_academy | Lakeview Academy | education | lakeview.academy@kavachdemo | Lakeview School |
 | mch_corner_kirana | Corner Kirana Store | local_retail | corner.kirana@kavachdemo | Corner Kirana |
-| mch_harbour_mobile | Harbour Mobile | telecom | harbour.mobile@kavachdemo | Harbour |
+| mch_harbour_mobile | Harbour Mobile | broadband | harbour.mobile@kavachdemo | Harbour |
 
-Rules: loaded once and validated at import (unique ids, handles and normalised aliases, handle ends with
-`@kavachdemo`, 6 to 10 merchants). `directory_version` is a single document field returned in every
-response and in `GET /demo/merchants`. Lookups: by id; by handle (lower-cased); by name or alias with
-`match_key` equality. No fuzzy matching. The display names deliberately match the fictional
-organisations in the Phase 1 screenshot fixtures so the demo recognises them.
+Rules: loaded once and validated at import by `build_directory` (supported `directory_version` only,
+`synthetic: true`, 6 to 10 merchants, unique ids, handles and normalised names, handles lowercase and ending
+in `@kavachdemo`, known categories, no empty names, no unexpected fields, no alias repeated or shared
+between merchants, so an ambiguous alias is rejected at load time instead of resolved by picking the
+first). The result is an immutable in-memory structure. `directory_version` is a single document field
+returned in every response and in `GET /demo/merchants`.
 
-Privacy link: directory handles are added to `core/synthetic_handles.json`. Phase 1 then keeps them as
-written when a message contains one. A consistency test makes the two lists agree. This does not
-unmask any real or non-synthetic handle.
+Normalisation, exactly: a **handle** is compared after `strip().lower()`. A **name** or alias is compared
+after `match_key` (Unicode NFC, case-folded, whitespace collapsed, trimmed). Punctuation is kept, so
+"Sunrise Power Ltd." does not match "Sunrise Power Ltd". There is no substring, prefix, phonetic or fuzzy
+matching. The display names deliberately match the fictional organisations in the Phase 1 screenshot
+fixtures (Metro Fitness Club is the only one left out) so the demo recognises them.
+
+One source of synthetic handles: the directory file is the single source for its own handles. Phase 1
+`core/redaction.synthetic_handles()` now returns the union of the Phase 1 fixture list
+(`synthetic_handles.json`, unchanged) and the directory handles read from `synthetic_merchants.json`. The
+data file lives in `core/` (not `services/payments/`) so that `core` never imports `services`. Tests assert
+that the two sources do not overlap and that real-looking handles are still masked.
 
 ## 9. Recipient comparison (`recipient.py`)
-Expected recipient comes only from the stored analysis. Classification:
-1. `claimed_recipient.handle` present: contains `*` (Phase 1 mask) -> `masked`; lower-cased equals a
-   directory handle -> `merchant_by_handle(M)`; otherwise `unlisted_handle`.
-2. Else a name from `claimed_recipient.name`, then `claimed_organisation`: alias or display-name match ->
-   `merchant_by_name(M)`; no match -> `unlisted_name`. If both fields match different merchants ->
-   `ambiguous`.
-3. If `recipient_unclear` is in `ambiguity_indicators` **and** a handle or name exists -> `ambiguous`.
-4. Else `missing`.
+Expected recipient comes only from the stored analysis. Classification, first match wins:
+1. `claimed_recipient.handle` present: contains `*` (Phase 1 mask) -> `masked`. Else
+   `recipient_unclear` in `ambiguity_indicators` -> `ambiguous`. Else a directory handle ->
+   `merchant_by_handle(M)` (but `ambiguous` if a stored name resolves to a different merchant), otherwise
+   `unlisted_handle`.
+2. Else names from `claimed_recipient.name`, then `claimed_organisation`: a recipient name with
+   `recipient_unclear`, or an organisation-only name with `organisation_unclear`, -> `ambiguous`. Names that
+   resolve to two different merchants -> `ambiguous` (never the first). One merchant -> `merchant_by_name(M)`.
+   A name that matches nothing -> `unlisted_name`.
+3. Else `missing`.
+(`recipient_unclear` on a screenshot that only names an organisation does not make the organisation
+ambiguous: it says the payee is unclear, and an organisation name alone is already name-only.)
 
-Proposed recipient (request): `merchant_id` -> `merchant(N)`; `handle` -> `merchant(N)` if in the
-directory else `unlisted_handle`; `display_name` -> `merchant_by_name(N)` or `unlisted_name`; none ->
-`missing`. More than one of the three fields is a 422.
+Proposed recipient (request): `merchant_id` -> `merchant(N)` (an unknown id is a 422 `validation_error`);
+`handle` -> `merchant(N)` if in the directory, `masked` if it contains `*`, else `unlisted_handle`;
+`display_name` -> `merchant_by_name(N)` or `unlisted_name`; none -> `missing`. At most one of the three
+fields is accepted, so a request cannot carry a merchant id and a contradicting name or handle (422). The
+server always shows directory names and ids. A client-typed name or handle is used to resolve and is never
+echoed, stored or treated as verification.
 
 Decision table (first match wins):
 | Expected | Proposed | Status | Reason | Signal and severity |
 |---|---|---|---|---|
-| missing | any | `not_comparable` | `expected_missing` | `recipient_not_comparable` info |
-| masked | any | `not_comparable` | `expected_masked` | `recipient_not_comparable` info |
-| ambiguous | any | `not_comparable` | `expected_ambiguous` | `recipient_not_comparable` info |
-| any resolved | missing | `not_comparable` | `proposed_missing` | `recipient_not_comparable` info |
-| by_handle(M) | merchant(M) | `identifier_match` | `directory_identifier_match` | none |
-| by_handle(M) | merchant(N), N != M | `mismatch` | `identifier_conflict` | `recipient_mismatch` **strong** |
-| by_handle(M) | unlisted_handle | `mismatch` | `identifier_conflict` | `recipient_mismatch` **strong** |
-| by_handle(M) | by_name(M) | `name_only_match` | `name_only_match` | `recipient_not_comparable` info |
+| missing | any | `not_comparable` | `expected_missing` | `recipient_not_comparable` |
+| masked | any | `not_comparable` | `expected_masked` | `recipient_not_comparable` |
+| ambiguous | any | `not_comparable` | `expected_ambiguous` | `recipient_not_comparable` |
+| any resolved | missing | `not_comparable` | `proposed_missing` | `recipient_not_comparable` |
+| any resolved | masked | `not_comparable` | `proposed_masked` | `recipient_not_comparable` |
+| by_handle(M) | merchant by id or handle (M) | `identifier_match` | `directory_identifier_match` | none |
+| by_handle(M) | merchant by id or handle (N), N != M | `mismatch` | `identifier_conflict` | `recipient_mismatch` **strong** |
+| by_handle(M) | by_name(M) | `name_only_match` | `name_only_match` | `recipient_not_comparable` |
 | by_handle(M) | by_name(N), N != M | `mismatch` | `name_conflict` | `recipient_mismatch` review |
-| by_handle(M) | unlisted_name | `unknown` | `proposed_unlisted` | `recipient_unknown` info |
-| by_name(M) | merchant(M) or by_name(M) | `name_only_match` | `name_only_match` | `recipient_not_comparable` info |
-| by_name(M) | merchant(N) or by_name(N), N != M | `mismatch` | `name_conflict` | `recipient_mismatch` review |
-| by_name(M) | unlisted (handle or name) | `unknown` | `proposed_unlisted` | `recipient_unknown` info |
-| unlisted_handle(h) | same handle | `unknown` | `unlisted_identifier_match` | `recipient_unknown` info |
-| unlisted_handle(h) | different handle or merchant | `mismatch` | `identifier_conflict` | `recipient_mismatch` **strong** |
-| unlisted_handle(h) | by_name or unlisted_name | `unknown` | `proposed_unlisted` | `recipient_unknown` info |
-| unlisted_name | any | `unknown` | `expected_unlisted` | `recipient_unknown` info |
+| by_handle(M) | unlisted handle or name | `unknown` | `proposed_unlisted` | `recipient_unknown` |
+| by_name(M) | any merchant (M) | `name_only_match` | `name_only_match` | `recipient_not_comparable` |
+| by_name(M) | any merchant (N), N != M | `mismatch` | `name_conflict` | `recipient_mismatch` review |
+| by_name(M) | unlisted handle or name | `unknown` | `proposed_unlisted` | `recipient_unknown` |
+| unlisted_handle(h) | the same handle | `unknown` | `unlisted_identifier_match` | `recipient_unknown` |
+| unlisted_handle(h) or unlisted_name | anything else | `unknown` | `expected_unlisted` | `recipient_unknown` |
+
+Strong needs two explicit identifiers that **both** resolve in the synthetic directory (decision Q3 as
+refined in Milestone 2.3). A typed handle that is not in the directory against a directory handle is
+`unknown`, not a conflict. Severity of `recipient_unknown` and `recipient_not_comparable`: **info**, except
+**review** when the context is an eligible payment with a resolved expected amount **and** a payee was
+actually proposed (the check is incomplete). They stay info when the analysis is insufficient or unrelated,
+when the amount still needs confirmation, for a completed-payment message, or when no payee was proposed.
+A strong `recipient_mismatch` is independent of all of this and is always shown.
 
 Never produced: a "verified" status. `identifier_match` is described as "matches a synthetic demo
 directory entry". Masked handles are never matched or unmasked (Phase 1 stores them as `ab***@domain`,
@@ -271,8 +296,8 @@ Signal table:
 | `significant_overpayment` | mismatch, direction over, significant | strong | strong_warning |
 | `significant_underpayment` | mismatch, direction under, significant | review | review_required |
 | `recipient_mismatch` | table above | strong (identifier) or review (name) | strong_warning or review_required |
-| `recipient_unknown` | table above | info | none |
-| `recipient_not_comparable` | table above | info | none |
+| `recipient_unknown` | table above | info, or review when the recipient check is incomplete for an eligible payment (section 9) | review_required |
+| `recipient_not_comparable` | table above | info, or review as above | review_required |
 | `amount_confirmation_required` | context `payable`, state `required`, no ambiguity | review | confirmation_required |
 | `ambiguous_requested_amount` | `amount_ambiguity=true` and no confirmation | review | confirmation_required |
 | `completed_payment_context` | context `completed_payment` | review | review_required |
@@ -293,8 +318,10 @@ Rules:
 - **Dedup:** one entry per code, highest severity kept, details merged. `amount_mismatch` is always
   emitted with its significance signal (two signals, one story). Signals are returned sorted by severity (strong, review, info), then by the table order above.
 - **No hiding:** a strong signal always sets the outcome. Weaker signals are still listed.
-- **Missing information:** never lowers an outcome and never produces a match. Unknown recipient stays
-  `info` and appears in `limitations`.
+- **Missing information:** never lowers an outcome and never produces a match. An unknown or
+  not-comparable recipient is `review` for an eligible payment with a proposed payee (so an amount match
+  cannot read as an all-clear), and `info` otherwise. Its text always separates the two facts: "The amount
+  you entered (₹499) matches the amount mentioned, but the recipient check is incomplete."
 - **Contradictions:** confirmation wins over the extracted amount (customer-resolved). A confirmed amount
   that differs from the message adds limitation `customer_corrected_amount`. If the analysis is
   ambiguous and a confirmation exists, `ambiguous_requested_amount` is not emitted.
@@ -415,20 +442,20 @@ AI call.
 ## 13. Examples (mock mode, abbreviated: `analysis`, `created_at`, `expires_at`, `meta` shown once in
 example 2 and unchanged elsewhere)
 
-**1. Matching amount, recipient not comparable** (broadband 1950, proposed 1950, merchant chosen):
+**1. Matching amount, recipient not comparable** (broadband 1950, proposed 1950, merchant chosen; revised in Milestone 2.3: the incomplete recipient check is now review level):
 ```json
-{ "outcome": "no_detected_mismatch",
+{ "outcome": "review_required",
   "amounts": { "expected": {"amount":"1950.00","currency":"INR","source":"grounded_text"},
                "proposed": {"amount":"1950.00","currency":"INR"},
-               "comparison": {"difference":"0.00","direction":"equal","relative_percent":"0.0","exact_match":true,"significant":false} },
+               "comparison": {"difference":"0.00","direction":"equal","relative_percent":"0.00","exact_match":true,"significant":false} },
   "recipient": {"status":"not_comparable","reason":"expected_missing","expected":null,
                 "proposed":{"kind":"merchant","merchant_id":"mch_skyline_broadband","display_name":"Skyline Broadband"}},
   "confirmation": {"state":"not_needed","confirmation_id":null,"revision":null,"candidates":[]},
-  "signals": [ {"code":"recipient_not_comparable","severity":"info","reason":"expected_missing","details":{}} ],
-  "warning": {"headline":"No difference found in the details provided",
-    "body":"The amount you entered (₹1,950) matches the amount mentioned. The recipient could not be confirmed from the message. This check uses only the details provided. It does not verify the recipient or approve or block any payment.",
+  "signals": [ {"code":"recipient_not_comparable","severity":"review","reason":"expected_missing","details":{}} ],
+  "warning": {"headline":"The recipient could not be fully compared",
+    "body":"The amount you entered (₹1,950) matches the amount mentioned, but the recipient check is incomplete. The message does not name a recipient, so the payee you chose could not be compared. Review who you are paying. This check uses only the details provided. It does not verify the recipient or approve or block any payment.",
     "language":"en","template_version":"1"},
-  "recommended_actions": ["check_official_source"],
+  "recommended_actions": ["review_recipient","check_official_source"],
   "limitations": ["recipient_not_verified","directory_is_synthetic","thresholds_not_validated"] }
 ```
 **2. INR 499 versus INR 4999** (full):
@@ -439,18 +466,18 @@ example 2 and unchanged elsewhere)
                "claimed_organisation":null,"deadlines":["before 20 December"]},
   "amounts": { "expected": {"amount":"499.00","currency":"INR","source":"grounded_text"},
                "proposed": {"amount":"4999.00","currency":"INR"},
-               "comparison": {"difference":"4500.00","direction":"over","relative_percent":"901.8","exact_match":false,"significant":true} },
+               "comparison": {"difference":"4500.00","direction":"over","relative_percent":"901.80","exact_match":false,"significant":true} },
   "recipient": {"status":"not_comparable","reason":"expected_missing","expected":null,
                 "proposed":{"kind":"merchant","merchant_id":"mch_sunrise_power","display_name":"Sunrise Power Ltd"}},
   "confirmation": {"state":"not_needed","confirmation_id":null,"revision":null,"candidates":[]},
   "signals": [
-    {"code":"significant_overpayment","severity":"strong","reason":"over_threshold","details":{"difference":"4500.00","relative_percent":"901.8"}},
+    {"code":"significant_overpayment","severity":"strong","reason":"over_threshold","details":{"difference":"4500.00","relative_percent":"901.80"}},
     {"code":"amount_mismatch","severity":"review","reason":"amounts_differ","details":{"expected":"499.00","proposed":"4999.00"}},
-    {"code":"recipient_not_comparable","severity":"info","reason":"expected_missing","details":{}} ],
+    {"code":"recipient_not_comparable","severity":"review","reason":"expected_missing","details":{}} ],
   "warning": {"headline":"The amount is different from the one in your message",
-    "body":"Your message mentions ₹499, but you are about to pay ₹4,999. You may be paying ₹4,500 extra. Review the amount before continuing. The recipient could not be confirmed from the message. This check uses only the details provided. It does not verify the recipient or approve or block any payment.",
+    "body":"Your message mentions ₹499, but you are about to pay ₹4,999. You may be paying ₹4,500 extra. Review the amount before continuing. The message does not name a recipient, so the payee you chose could not be compared. Review who you are paying. This check uses only the details provided. It does not verify the recipient or approve or block any payment.",
     "language":"en","template_version":"1"},
-  "recommended_actions": ["review_amount","check_official_source","cancel_payment"],
+  "recommended_actions": ["review_amount","review_recipient","check_official_source","cancel_payment"],
   "limitations": ["recipient_not_verified","directory_is_synthetic","thresholds_not_validated"],
   "created_at": "2026-12-14T10:05:00Z", "expires_at": "2026-12-15T10:00:00Z",
   "meta": {"directory_version":"1","directory_synthetic":true,
@@ -459,7 +486,7 @@ example 2 and unchanged elsewhere)
            "request_id":"f3a9c2d41b7e8a05"} }
 ```
 **3. Underpayment** (expected 1950, proposed 1500): `outcome: review_required`; comparison
-`{"difference":"450.00","direction":"under","relative_percent":"23.1","exact_match":false,"significant":true}`;
+`{"difference":"450.00","direction":"under","relative_percent":"23.08","exact_match":false,"significant":true}`;
 signals `significant_underpayment` (review), `amount_mismatch` (review); body "Your message mentions
 ₹1,950, but you are about to pay ₹1,500. That is ₹450 less than the amount mentioned."
 
@@ -485,7 +512,7 @@ signal `recipient_mismatch` (strong, details expected and proposed merchant ids)
 **6. Confirmed image amount.** `POST /analysis/{id}/confirm {"action":"confirm","candidate_id":"c1"}` ->
 200 `{"state":"customer_confirmed","revision":1,"expected_amount":{"amount":"1200.00","currency":"INR","source":"customer_confirmed"},"differs_from_extracted":false,...}`.
 Re-assess with 12000: `outcome: strong_warning`, comparison
-`{"difference":"10800.00","direction":"over","relative_percent":"900.0","exact_match":false,"significant":true}`,
+`{"difference":"10800.00","direction":"over","relative_percent":"900.00","exact_match":false,"significant":true}`,
 `expected.source: "customer_confirmed"`, `confirmation.state: "customer_confirmed"`.
 
 **7. Multiple ambiguous amounts** (either 500 or 1000): `outcome: confirmation_required`; candidates
@@ -633,24 +660,28 @@ Steering conflicts and the minimum amendment (applied after approval, Q5):
   `NUMERIC(12,2)` for its own columns and keeps JSONB strings inside `result`. No conflict.
 
 ## 20. Demonstration scenarios (mock mode, via the API)
-Mock fixtures used: existing ones plus four new (task 8): `pay_electricity_499_pending`
-("Your electricity bill of INR 499 is pending. Please complete payment before 20 December."),
-`pay_broadband_1950` ("Your broadband bill of INR 1950 is due. Please pay before 20 December."),
-`pay_electricity_799_to_handle` ("Pay INR 799 for your electricity bill to sunrise.power@kavachdemo before
-20 December."), `pay_confirmation_water` ("We have received your payment of INR 1250 for the water bill.
-Thank you.").
+Mock fixtures used: existing ones plus four demonstration fixtures (task 8, built in Milestone 2.3). They
+are demonstration data, not evaluation evidence, and the mock matches them by exact text only:
+- `pay_electricity_499_pending`: "Your electricity bill of INR 499 is pending. Please complete payment to
+  sunrise.power@kavachdemo before 20 December." (the headline example with an explicit synthetic payee, so
+  the recipient can be compared. The sentence without a payee is a live-mode example only.)
+- `pay_broadband_1950`: "Your broadband bill of INR 1950 is due. Please pay before 20 December."
+- `pay_gas_799_to_handle`: "Your gas bill of INR 799 is due. Please pay nilgiri.gas@kavachdemo before 20
+  December." (renamed from `pay_electricity_799_to_handle` so the wrong-payee demo crosses categories)
+- `pay_confirmation_water`: "We have received your payment of INR 1250 for the water bill. Thank you."
 
 | | Analysis | Proposed | Expected result |
 |---|---|---|---|
-| A | `pay_electricity_499_pending` | 4999, Sunrise Power | `strong_warning`, difference 4500.00, over, 901.8 percent |
-| B | `pay_broadband_1950` | 1950, Skyline Broadband | `no_detected_mismatch`, `recipient_not_comparable`, never "safe" |
+| A | `pay_electricity_499_pending` | 4999, Sunrise Power | `strong_warning`, difference 4500.00, over, 901.80 percent, recipient `identifier_match` |
+| A0 | `pay_electricity_499_pending` | 499, Sunrise Power | `no_detected_mismatch`, `identifier_match`, no signals, wording "matches a synthetic demo directory entry", never "verified" |
+| B | `pay_broadband_1950` | 1950, Skyline Broadband | `review_required`: the amount matches, but the message names no recipient (`recipient_not_comparable`, review) |
 | C | `hi_electricity_1200.png` | 12000 | first `confirmation_required`. After `confirm c1`, `strong_warning`, difference 10800.00 |
-| D | `multiple_amounts_unambiguous` | 1500 | expected 500.00 (requested), `strong_warning`, difference 1000.00, over, 200.0 percent |
+| D | `multiple_amounts_unambiguous` | 1500 | expected 500.00 (requested), `strong_warning`, difference 1000.00, over, 200.00 percent |
 | E | `multiple_amounts_ambiguous` | 500 | `confirmation_required`, candidates 500.00 and 1000.00, no selection |
-| F | `pay_electricity_799_to_handle` | 799, Greenfield Water | `strong_warning`, `recipient_mismatch` (identifier conflict) |
-| G | `pay_confirmation_water` | 1250 | `review_required`, `completed_payment_context`, no pay-again advice |
+| F | `pay_gas_799_to_handle` | 799, Greenfield Water | `strong_warning`, `recipient_mismatch` (identifier conflict), no amount signal |
+| G | `pay_confirmation_water` | 1250 | `review_required`, `completed_payment_context`, no pay-again advice, no fabricated requested amount |
 | H | `unreadable_obscured.png` | any | `insufficient_information`, `insufficient_payment_context`, no expected amount |
-| I | `pay_electricity_499_pending` | 499, unlisted handle | `no_detected_mismatch` with `recipient_unknown`/`not_comparable`, no "verified" or "safe" wording |
+| I | `pay_electricity_499_pending` | 499, unlisted handle | `review_required`, `recipient_unknown` (review), no "verified" or "safe" wording |
 | J | any | other session | 404 `analysis_not_found`, body identical to a missing id |
 
 Scenario D (P0): proposed 1500 equals the stated `total_due`, so `comparison.related_amount` is
@@ -706,3 +737,22 @@ demonstration heuristics, not validated fraud thresholds.
 - `AssessRequest.language` accepts only `en` until the Hindi templates (task 14.5) exist.
 - `ConfirmRequest.currency` is required when correcting, so a correction states its currency explicitly.
 - Decimal arithmetic runs in a fixed local context (precision 34), so results do not depend on global state.
+
+## 26. Milestone 2.3 implementation notes
+- New modules: `services/payments/{merchants,recipient,confirmation}.py` and `core/synthetic_merchants.json`.
+- Refinements applied from the Milestone 2.2 review: (A) an incomplete recipient comparison is `review` for an
+  eligible payment with a proposed payee (section 9, 10); (B) the displayed relative percent has two decimals
+  and never decides anything (section 7).
+- Deviations from the earlier text: the directory file is `core/synthetic_merchants.json` (single handle
+  source, no `core` to `services` import); eight merchants are two electricity, two broadband (Skyline
+  Broadband and Harbour Mobile), gas, water, education and local retail; fixture F is `pay_gas_799_to_handle`;
+  fixture A names a synthetic payee; a typed handle that is not in the directory is `unknown`, not a strong
+  conflict; `ExpectedAmountView.original_extracted_amount` carries the original reading of a correction.
+- `ConfirmationRecord` (pure, in `confirmation.py`) is the shape that task 9 will store. `apply_confirmation`
+  takes `now`, the analysis expiry, `max_amount` and an id factory, so it is deterministic and testable
+  without storage. `trusted_confirmation` is the only conversion from a stored record to engine input.
+- A correction that explains away a mismatch (for example the customer corrects 1200 to 12000 and pays
+  12000) is kept visible by the sentence "You corrected the amount from ₹1,200 (as read from the screenshot)
+  to ₹12,000." plus the `customer_corrected_amount` limitation and the structured
+  `original_extracted_amount`. It does not add a new signal. Treating large corrections as a review reason
+  is an open question for the reviewer.

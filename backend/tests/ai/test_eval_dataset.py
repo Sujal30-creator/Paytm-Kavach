@@ -71,10 +71,25 @@ def ids(cases):
     return [c["id"] for c in cases]
 
 
+PHASE1_TEXT_IDS = {f"txt-{n:03d}" for n in range(1, 30)}
+PHASE1_IMAGE_IDS = {f"img-{n:03d}" for n in range(1, 9)}
+DEMO_CASES = [c for c in CASES if (c["mock_fixture"] or "").startswith("pay_")]
+
+
 def test_dataset_size_and_unique_ids():
-    assert 25 <= len(CASES) <= 40
+    assert 25 <= len(CASES) <= 45  # Phase 2 raised the bound from 40 for the demonstration cases
     assert len(BY_ID) == len(CASES)
-    assert Counter(c["input_type"] for c in CASES) == {"text": 29, "image": 8}
+    assert (PHASE1_TEXT_IDS | PHASE1_IMAGE_IDS) <= set(BY_ID)  # every Phase 1 case is still present
+    expected_text = len(PHASE1_TEXT_IDS) + len(DEMO_CASES)
+    assert Counter(c["input_type"] for c in CASES) == {"text": expected_text, "image": 8}
+
+
+def test_demonstration_cases_are_labelled_and_their_fixtures_say_so():
+    assert len(DEMO_CASES) >= 4 and not ({c["id"] for c in DEMO_CASES} & PHASE1_TEXT_IDS)
+    for case in DEMO_CASES:
+        assert case["rationale"].startswith("Demonstration fixture.")
+        fixture = next(f for f in load_fixtures() if f.id == case["mock_fixture"])
+        assert fixture.description.startswith("Demonstration fixture (not evaluation evidence)")
 
 
 def test_required_categories_and_languages_are_covered():
@@ -132,7 +147,8 @@ def test_the_dataset_holds_no_realistic_personal_numbers():
     for case in CASES:
         text = case["text"] or ""
         assert not re.search(r"\d{10,}", text.replace(",", "").replace(" ", ""))
-        assert "@" not in text.replace("kyc-update@upi", "")
+        stripped = re.sub(r"[a-z0-9.\-]+@kavachdemo", "", text.replace("kyc-update@upi", ""))
+        assert "@" not in stripped  # only documented synthetic handles appear
 
 
 # ---- agreement with the mock fixtures ----------------------------------------------------------
@@ -243,11 +259,13 @@ def test_overlap_labels_are_true():
         verbatim = bool(case["text"]) and match_key(case["text"]) in prompt
         assert verbatim == (case["prompt_overlap"] == "verbatim"), case["id"]
     close = {c["id"] for c in CASES if c["prompt_overlap"] == "close"}
-    assert close == {"img-003", "img-004", "img-005", "img-006"}
-    assert all(BY_ID[i]["input_type"] == "image" for i in close)
+    assert close == {"img-003", "img-004", "img-005", "img-006", "txt-033"}
 
 
 def test_the_dataset_notes_state_that_no_accuracy_figures_exist():
     notes = (EVAL / "README.md").read_text("utf-8")
-    assert "No accuracy figure exists" in notes and "37 labelled synthetic cases" in notes
+    assert (
+        "No accuracy figure exists" in notes and f"{len(CASES)} labelled synthetic cases" in notes
+    )
+    assert "demonstration fixtures" in notes
     assert "verbatim" in notes and "close" in notes

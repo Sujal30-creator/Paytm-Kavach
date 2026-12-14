@@ -1,0 +1,56 @@
+{
+  "analysis_id": "1f716fa3-ba86-4d77-b595-727add6954fb",
+  "input_type": "text",
+  "status": "completed",
+  "created_at": "2026-12-14T13:04:44.520670Z",
+  "expires_at": "2026-12-15T13:04:44.520670Z",
+  "result": {
+    "detected_language": "en",
+    "financial_intent": "informational",
+    "message_category": "bank_or_wallet_notice",
+    "claimed_organisation": null,
+    "claimed_recipient": null,
+    "payment_purpose": "Water bill",
+    "requested_amount": null,
+    "requested_amount_grounding": null,
+    "amount_ambiguity": false,
+    "amounts": [
+      {
+        "amount": "1250.00",
+        "currency": "INR",
+        "role": "already_paid",
+        "evidence_text": "payment of INR 1250",
+        "grounding": "grounded"
+      }
+    ],
+    "deadlines": [],
+    "urgency_indicators": [],
+    "evidence": [
+      {
+        "text": "received your payment of INR 1250 for the water bill",
+        "found_in_input": true
+      }
+    ],
+    "observed_facts": [
+      "The message says a payment of INR 1250 for a water bill was received."
+    ],
+    "inferred_concerns": [],
+    "missing_information": [],
+    "ambiguity_indicators": [],
+    "explanation": "The message says a payment of INR 1250 for a water bill was received. It does not ask for any payment. This analysis cannot confirm that the message is genuine.",
+    "suggested_next_steps": [
+      "Compare the amount with your own payment records."
+    ]
+  },
+  "meta": {
+    "provider": "mock",
+    "execution_mode": "mock",
+    "model": null,
+    "prompt_version": "v1",
+    "schema_version": "1",
+    "external_ai_processing": false,
+    "persistence": "ephemeral",
+    "verification_performed": false,
+    "request_id": "93545e875ed847ed"
+  }
+}

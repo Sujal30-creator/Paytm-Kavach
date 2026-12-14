@@ -1,0 +1,74 @@
+{
+  "analysis_id": "bba3a2e4-eb8b-4899-a00f-dfbe8298cc5e",
+  "input_type": "text",
+  "status": "completed",
+  "created_at": "2026-12-14T13:04:44.521846Z",
+  "expires_at": "2026-12-15T13:04:44.521846Z",
+  "result": {
+    "detected_language": "en",
+    "financial_intent": "payment_request",
+    "message_category": "utility_bill",
+    "claimed_organisation": null,
+    "claimed_recipient": {
+      "name": null,
+      "handle": "sunrise.power@kavachdemo"
+    },
+    "payment_purpose": "Electricity bill",
+    "requested_amount": {
+      "amount": "499.00",
+      "currency": "INR"
+    },
+    "requested_amount_grounding": "grounded",
+    "amount_ambiguity": false,
+    "amounts": [
+      {
+        "amount": "499.00",
+        "currency": "INR",
+        "role": "requested",
+        "evidence_text": "bill of INR 499",
+        "grounding": "grounded"
+      }
+    ],
+    "deadlines": [
+      "before 20 December"
+    ],
+    "urgency_indicators": [],
+    "evidence": [
+      {
+        "text": "bill of INR 499 is pending",
+        "found_in_input": true
+      },
+      {
+        "text": "complete payment to sunrise.power@kavachdemo",
+        "found_in_input": true
+      }
+    ],
+    "observed_facts": [
+      "The message asks for INR 499 for an electricity bill and names sunrise.power@kavachdemo as the payee.",
+      "It gives 20 December as the deadline."
+    ],
+    "inferred_concerns": [],
+    "missing_information": [
+      "The message does not say who sent it."
+    ],
+    "ambiguity_indicators": [
+      "organisation_unclear"
+    ],
+    "explanation": "The message asks you to pay INR 499 for an electricity bill before 20 December and names a payee. This analysis cannot confirm that the message is genuine.",
+    "suggested_next_steps": [
+      "Check the amount and the payee in your provider's official app or on your paper bill.",
+      "Do not share OTPs or PINs with anyone."
+    ]
+  },
+  "meta": {
+    "provider": "mock",
+    "execution_mode": "mock",
+    "model": null,
+    "prompt_version": "v1",
+    "schema_version": "1",
+    "external_ai_processing": false,
+    "persistence": "ephemeral",
+    "verification_performed": false,
+    "request_id": "ba5cfcb6ae6d4974"
+  }
+}

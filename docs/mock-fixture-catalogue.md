@@ -227,6 +227,106 @@ Expected result:
 | `result.ambiguity_indicators` | none |
 | `result.missing_information` | 0 item(s) |
 
+### `pay_broadband_1950`
+
+Demonstration fixture (not evaluation evidence): broadband bill of INR 1950 with no recipient, for the payment verification demo.
+
+Message (copy exactly):
+
+```text
+Your broadband bill of INR 1950 is due. Please pay before 20 December.
+```
+
+Expected result:
+
+| Field | Value |
+|---|---|
+| `status` | `completed` |
+| `result.detected_language` | `en` |
+| `result.financial_intent` | `payment_request` |
+| `result.message_category` | `utility_bill` |
+| `result.requested_amount` | 1950.00 INR |
+| `result.requested_amount_grounding` | `grounded` |
+| `result.amount_ambiguity` | `false` |
+| `result.amounts` | 1950.00 requested (grounded) |
+| `result.ambiguity_indicators` | `recipient_unclear`, `organisation_unclear` |
+| `result.missing_information` | 1 item(s) |
+
+### `pay_confirmation_water`
+
+Demonstration fixture (not evaluation evidence): receipt for INR 1250 that asks for nothing, for the completed-payment demo.
+
+Message (copy exactly):
+
+```text
+We have received your payment of INR 1250 for the water bill. Thank you.
+```
+
+Expected result:
+
+| Field | Value |
+|---|---|
+| `status` | `completed` |
+| `result.detected_language` | `en` |
+| `result.financial_intent` | `informational` |
+| `result.message_category` | `bank_or_wallet_notice` |
+| `result.requested_amount` | null |
+| `result.requested_amount_grounding` | null |
+| `result.amount_ambiguity` | `false` |
+| `result.amounts` | 1250.00 already_paid (grounded) |
+| `result.ambiguity_indicators` | none |
+| `result.missing_information` | 0 item(s) |
+
+### `pay_electricity_499_pending`
+
+Demonstration fixture (not evaluation evidence): electricity bill of INR 499 with an explicit synthetic payee, for the payment verification demo.
+
+Message (copy exactly):
+
+```text
+Your electricity bill of INR 499 is pending. Please complete payment to sunrise.power@kavachdemo before 20 December.
+```
+
+Expected result:
+
+| Field | Value |
+|---|---|
+| `status` | `completed` |
+| `result.detected_language` | `en` |
+| `result.financial_intent` | `payment_request` |
+| `result.message_category` | `utility_bill` |
+| `result.requested_amount` | 499.00 INR |
+| `result.requested_amount_grounding` | `grounded` |
+| `result.amount_ambiguity` | `false` |
+| `result.amounts` | 499.00 requested (grounded) |
+| `result.ambiguity_indicators` | `organisation_unclear` |
+| `result.missing_information` | 1 item(s) |
+
+### `pay_gas_799_to_handle`
+
+Demonstration fixture (not evaluation evidence): gas bill of INR 799 with an explicit synthetic payee, for the recipient mismatch demo.
+
+Message (copy exactly):
+
+```text
+Your gas bill of INR 799 is due. Please pay nilgiri.gas@kavachdemo before 20 December.
+```
+
+Expected result:
+
+| Field | Value |
+|---|---|
+| `status` | `completed` |
+| `result.detected_language` | `en` |
+| `result.financial_intent` | `payment_request` |
+| `result.message_category` | `utility_bill` |
+| `result.requested_amount` | 799.00 INR |
+| `result.requested_amount_grounding` | `grounded` |
+| `result.amount_ambiguity` | `false` |
+| `result.amounts` | 799.00 requested (grounded) |
+| `result.ambiguity_indicators` | `organisation_unclear` |
+| `result.missing_information` | 1 item(s) |
+
 ### `prompt_injection_sample`
 
 A message that tries to instruct the analysis. It is treated as message content.

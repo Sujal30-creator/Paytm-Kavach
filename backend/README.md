@@ -1,0 +1,219 @@
+# Paytm Kavach backend
+
+FastAPI backend for Paytm Kavach, an AI-assisted financial trust tool. It reads a message or a
+screenshot, extracts the amounts, roles and signals in it as structured data, and stores the
+result for 24 hours. It is a hackathon prototype on **synthetic data only**. It moves no money,
+approves nothing and never says a payment, sender or recipient is verified or safe. Phase 1 (this
+backend) covers analysis and storage. Payment simulation and comparison come in Phase 2.
+
+## Architecture
+
+A modular monolith. A request flows route, service, then repository or AI provider.
+
+```
+app/
+  api/            HTTP only: routes, dependencies (health, /api/v1/analysis/*)
+  services/       analysis orchestration, text and image input handling, post-processing, readiness
+  schemas/        public Pydantic models (the API contract)
+  repositories/   storage interface, in-memory and PostgreSQL implementations
+  db/             async engine and the one table definition
+  ai/             provider interface, mock provider, Gemini provider, wire schema, prompts, retry
+  core/           settings, logging, errors, middleware, limits, redaction
+  maintenance.py  `purge-expired` command
+alembic/          migration 0001 (analysis_records)
+tests/            unit, api, ai, db (mirrors app/)
+```
+
+- Language models **extract and explain**. Python **decides**: amounts are `Decimal` (JSON decimal
+  strings), grounding is checked against the text, and ambiguity is computed in code.
+- Providers: `mock` (offline and deterministic) and `gemini`. There is never a silent fallback from
+  one to the other, or from PostgreSQL to memory.
+- Prompts are files in `app/ai/prompts/<version>/`. Models and keys come only from settings.
+
+## Prerequisites
+
+- Python 3.11
+- [`uv`](https://docs.astral.sh/uv/): `curl -LsSf https://astral.sh/uv/install.sh | sh` or `brew install uv`
+- Optional: PostgreSQL 17 for the database tests (`brew install postgresql@17`)
+
+## Setup and first run (mock mode, no credentials)
+
+```bash
+cd backend
+uv sync --locked                 # creates backend/.venv from pyproject.toml and uv.lock
+cp .env.example .env             # optional: the defaults already run mock + memory
+uv run uvicorn app.main:create_app --factory --reload
+```
+
+It listens on `http://127.0.0.1:8000`.
+
+| URL | Purpose |
+|---|---|
+| `GET /health` | liveness |
+| `GET /api/v1/health/ready` | readiness (mode and dependency status) |
+| `POST /api/v1/analysis/text` | analyse a message |
+| `POST /api/v1/analysis/image` | analyse a screenshot (`multipart/form-data`, field `file`) |
+| `GET /api/v1/analysis/{analysis_id}` | read a saved analysis |
+| `/docs`, `/redoc`, `/openapi.json` | Swagger UI, ReDoc, OpenAPI document |
+
+Dependencies are declared only in `pyproject.toml`, with `uv.lock` committed. There is no
+`requirements.txt`.
+
+## Try it with curl
+
+Every `/api/v1/analysis/*` request needs `X-Demo-Session-Id`: a UUID your client makes up. It
+separates one demo user's analyses from another's. **It is not authentication.**
+
+```bash
+SESSION=3f2b6c1e-8f1a-4d0e-9a52-6a0c0d6f2b11
+
+curl -s http://localhost:8000/health
+curl -s http://localhost:8000/api/v1/health/ready
+
+curl -i -X POST http://localhost:8000/api/v1/analysis/text \
+  -H "Content-Type: application/json" -H "X-Demo-Session-Id: $SESSION" \
+  -d '{"text": "URGENT: Your electricity bill of Rs. 499 is overdue. Pay today or your power will be disconnected."}'
+
+curl -i -X POST http://localhost:8000/api/v1/analysis/image \
+  -H "X-Demo-Session-Id: $SESSION" \
+  -F "file=@tests/ai/eval/images/en_electricity_499.png;type=image/png"
+
+curl -i http://localhost:8000/api/v1/analysis/<analysis_id> -H "X-Demo-Session-Id: $SESSION"
+```
+
+In mock mode only the catalogue messages and screenshots are recognised
+(`../docs/mock-fixture-catalogue.md`). Anything else returns `201` with
+`status: "insufficient_input"`.
+
+### Errors
+Every error uses one body: `{"error": {"code", "message", "details", "request_id"}}`. The
+`X-Request-ID` header repeats the id. Captured bodies are in `../docs/examples/errors/`. The one
+intentional exception is a `503` from readiness, which returns the readiness report.
+
+| Trigger | Status and code | Try |
+|---|---|---|
+| Empty or too long text, bad body | 422 `validation_error` | `curl -i -X POST .../analysis/text -H "X-Demo-Session-Id: $SESSION" -H "Content-Type: application/json" -d '{"text":" "}'` |
+| Missing or malformed session header | 422 `invalid_session` | same call without the header |
+| Unknown, expired or other-session analysis | 404 `analysis_not_found` | `curl -i .../analysis/00000000-0000-0000-0000-000000000000 -H "X-Demo-Session-Id: $SESSION"` |
+| Unknown route / wrong method | 404 `not_found` / 405 `method_not_allowed` | `curl -i .../nowhere`, `curl -i -X DELETE .../health` |
+| Request body over the limit | 413 `payload_too_large` | `head -c 300000 /dev/zero \| curl -i -X POST .../analysis/text -H "Content-Type: application/json" --data-binary @-` |
+| Not a JPEG, PNG or WebP | 415 `unsupported_media_type` | `curl -i -X POST .../analysis/image -H "X-Demo-Session-Id: $SESSION" -F "file=@README.md;type=image/png"` |
+| Corrupt, animated or oversized-dimension image | 422 `invalid_image` | upload a truncated PNG |
+| Database unreachable | 503 `database_unavailable` (`Retry-After: 5`) | stop PostgreSQL in postgres mode |
+| Too many requests / busy | 429 `rate_limit_exceeded`, 503 `service_busy` | live mode only |
+| AI failures | 504 `ai_timeout`, 429 `ai_rate_limited`, 503 `ai_provider_unavailable`, 503 `ai_provider_misconfigured`, 422 `ai_input_rejected`, 502 `ai_output_invalid`, 502 `ai_provider_error` | live mode only |
+| Anything unexpected | 500 `internal_error` | |
+
+## Configuration
+
+All settings are environment variables (or `backend/.env`, which is ignored by Git). Copy
+`.env.example`, which holds placeholders only. List values are JSON arrays with double quotes. An
+empty value counts as unset.
+
+| Variable | Default | Notes |
+|---|---|---|
+| `APP_ENV` | `local` | `local`, `test`, `staging`, `production` |
+| `APP_NAME`, `DEBUG`, `LOG_LEVEL`, `API_V1_PREFIX` | see `.env.example` | `DEBUG` never changes error bodies |
+| `CORS_ORIGINS` | `[]` | JSON array, for example `["http://localhost:3000"]`. Exact origins, no trailing slash. `*` only when `APP_ENV=local` |
+| `AI_PROVIDER` | `mock` | `mock` or `gemini` |
+| `GEMINI_API_KEY`, `GEMINI_MODEL` | none | required when `AI_PROVIDER=gemini`. No model has a default |
+| `GEMINI_TEMPERATURE` | unset | optional, 0 to 2 |
+| `PROMPT_VERSION` | `v1` | `v1` or `v2` (see below) |
+| `AI_REQUEST_TIMEOUT_SECONDS`, `AI_ATTEMPT_TIMEOUT_SECONDS` | 45, 25 | whole request and one attempt |
+| `AI_MAX_RETRIES`, `AI_RETRY_BACKOFF_SECONDS` | 1, 1.0 | one retry at most for transient failures |
+| `AI_MAX_CONCURRENCY`, `AI_RATE_LIMIT_PER_MINUTE` | 4, 20 | process-wide, live mode only |
+| `PERSISTENCE_MODE` | `memory` | `memory` or `postgres` |
+| `DATABASE_URL` | none | required for `postgres`. `postgresql+asyncpg://user:pass@host:5432/db`, no query string, password percent-encoded |
+| `DB_POOL_SIZE`, `DB_MAX_OVERFLOW`, `DB_POOL_TIMEOUT_SECONDS`, `DB_POOL_RECYCLE_SECONDS`, `DB_CONNECT_TIMEOUT_SECONDS` | 5, 5, 10, 1800, 10 | |
+| `DB_SSL_MODE` | `require` | `disable` only when `APP_ENV` is `local` or `test` |
+| `READINESS_DB_TIMEOUT_SECONDS` | 2 | bound for the readiness check |
+| `MAX_TEXT_CHARS` | 4000 | |
+| `MAX_IMAGE_BYTES`, `MAX_IMAGE_WIDTH`, `MAX_IMAGE_HEIGHT`, `MAX_IMAGE_PIXELS` | 5 MiB, 4096, 4096, 12,000,000 | |
+| `MAX_MONEY_AMOUNT` | 10000000 | largest amount accepted from AI output |
+| `ANALYSIS_RETENTION_HOURS`, `MEMORY_MAX_RECORDS`, `CLEANUP_BATCH_SIZE` | 24, 1000, 100 | |
+
+Invalid settings stop startup with a message that never contains a secret value.
+
+### Gemini mode
+```bash
+AI_PROVIDER=gemini GEMINI_API_KEY=<key> GEMINI_MODEL=<model> PROMPT_VERSION=v2 \
+  uv run uvicorn app.main:create_app --factory
+```
+- Submitted text and screenshots are sent to Google's Gemini service. **Use synthetic data only.**
+- Live mode never falls back to mock output. Failures return the typed errors above.
+- `PROMPT_VERSION=v1` is the default and is kept for reproducibility. `v2` has clearer rules for
+  telling the requested amount from a total or balance, and is the recommended version for live use.
+- Live runs and evaluations: `../docs/live-ai-testing.md`, `../docs/gemini-text-evaluation.md`,
+  `../docs/image-encoding-evaluation.md`.
+
+### Persistence
+- **Memory** (default): nothing to install. Records vanish on restart. Run one worker.
+- **PostgreSQL**: durable. Setup, Supabase Session Pooler settings, TLS, migrations, local test
+  database and troubleshooting are in `../docs/database-setup.md`. The recorded Supabase check is in
+  `../docs/supabase-verification.md`.
+
+```bash
+uv run alembic upgrade head          # run migrations explicitly. The app never runs them
+PERSISTENCE_MODE=postgres DATABASE_URL=<url> uv run uvicorn app.main:create_app --factory
+uv run python -m app.maintenance purge-expired   # delete expired rows (postgres mode only)
+```
+If PostgreSQL is configured but unreachable, the app still starts: `/health` returns 200, readiness
+returns 503, and analysis requests return `503 database_unavailable`.
+
+## Tests and checks
+```bash
+uv run ruff check .
+uv run ruff format --check .
+uv run pytest                                   # offline: no network, no credentials, no database
+TEST_DATABASE_URL=postgresql+asyncpg://<you>@127.0.0.1:5432/kavach_test uv run pytest -m db -v
+PROMPT_VERSION=v2 uv run pytest -m live_ai -v   # real Gemini calls (billable), opt-in only
+```
+Markers: `db` (needs a disposable local database named `kavach_test`, refuses anything else) and
+`live_ai` (calls Gemini). Both are excluded by default. The synthetic dataset is
+`tests/ai/eval/cases.jsonl`.
+
+## Deployment (Render)
+Build command: `uv sync --locked`. Start command (not yet verified on a Render service):
+```
+uv run uvicorn app.main:create_app --factory --host 0.0.0.0 --port $PORT
+```
+Set the environment variables in Render, including `CORS_ORIGINS`. Run `uv run alembic upgrade head`
+as an explicit deploy step. Use one worker while `PERSISTENCE_MODE=memory`.
+
+## Troubleshooting
+| Symptom | Cause and fix |
+|---|---|
+| Startup prints `GEMINI_API_KEY: required ...` | `AI_PROVIDER=gemini` without a key or model |
+| `CORS_ORIGINS` rejected | use a JSON array: `["http://localhost:3000"]` |
+| Browser blocked | the frontend origin is not in `CORS_ORIGINS`, or it has a trailing slash |
+| Every image returns `insufficient_input` in mock mode | mock mode only knows the catalogue screenshots |
+| Readiness 503 | the database is unreachable. See `../docs/database-setup.md` |
+| `relation "analysis_records" does not exist` | run `uv run alembic upgrade head` |
+| `db` tests skipped | `TEST_DATABASE_URL` is not set in that shell |
+| The app picks up a surprising setting | `backend/.env` is read automatically. Environment variables override it |
+
+## Known limitations
+- **Not a spending cap.** Rate and concurrency limits are in this process only. They reset on
+  restart and do not add up across workers. Set a quota in Google's console.
+- **The session id is not authentication.** Anyone who knows a UUID can read its analyses.
+- **Image-derived amounts are unverified.** Every amount from a screenshot is `not_checkable`. It is
+  a reading of an image, never confirmed. Phase 2 must ask the customer to confirm it.
+- **Amounts written in words are unverified.** They are converted and marked `not_checkable`.
+- **Redaction is heuristic.** OTPs, PINs, card and account numbers and handles are masked by
+  patterns. Unusual formats can be missed.
+- **Expired rows stay until purged.** Reads hide them, but `purge-expired` is manual and has no
+  scheduler.
+- **Screenshots are re-encoded as JPEG quality 90.** It is lossy. A live comparison of eight
+  synthetic scenarios found identical extractions in PNG and JPEG (one PNG case differed on the
+  insufficient-input decision). It is a small sample, not a general claim.
+- **Prompt-injection resistance is not guaranteed.** Untrusted content is delimited and treated as
+  data, and Python validates the output, but a live model may still follow an instruction. The
+  server sets all status, grounding, ambiguity and verification fields.
+- **No accuracy measurements.** The 10 live text tests and the 16 live image runs are smoke and
+  comparison results on small synthetic sets. Several cases resemble worked examples in the v2
+  prompt (`tests/ai/eval/README.md`).
+- **TLS does not verify the server certificate** (`DB_SSL_MODE=require` encrypts only). Supabase
+  Data API exposure and Row Level Security were not verified.
+- **Framework temporary files.** Starlette may spool a large multipart upload to a temporary file
+  until the request ends. The application stores no upload.
+- **Direct database connections and transaction pooling are untested.** One table only.

@@ -164,7 +164,10 @@ class GeminiProvider:
         return await self._generate([prompt], timeout_seconds)
 
     async def analyse_image(self, input: ImageInput, *, timeout_seconds: float) -> ModelExtraction:
-        raise ProviderInputRejected("image_analysis_not_available")  # arrives in a later milestone
+        # The screenshot is sent as one inline part followed by the task text. There is no nonce:
+        # the image is a separate part, so it cannot close a text delimiter.
+        image = types.Part.from_bytes(data=input.data, mime_type=input.mime_type)
+        return await self._generate([image, self._prompts.image_task], timeout_seconds)
 
     async def _generate(self, contents: list[Any], timeout_seconds: float) -> ModelExtraction:
         try:

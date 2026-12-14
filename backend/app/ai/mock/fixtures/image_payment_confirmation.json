@@ -1,0 +1,42 @@
+{
+  "id": "image_payment_confirmation",
+  "description": "Screenshot fixture: Payment confirmation with no request for money.",
+  "samples": [],
+  "image_sha256": [
+    "0a098fa6f3702480d2a38b6c72d136455dfd187511bc16d64755a1fb39959edc",
+    "752802fef31f23dbe07175dbad54e89e003ae8c25a1ed62713e59d63b27888d2"
+  ],
+  "extraction": {
+    "sufficient_input": true,
+    "detected_language": "en",
+    "financial_intent": "informational",
+    "message_category": "bank_or_wallet_notice",
+    "claimed_organisation": "Harbour Mobile",
+    "claimed_recipient_name": null,
+    "claimed_recipient_handle": null,
+    "payment_purpose": null,
+    "amounts": [
+      {
+        "value": "700",
+        "currency": "INR",
+        "role": "already_paid",
+        "evidence_text": "received your payment of ₹700"
+      }
+    ],
+    "deadlines": [],
+    "urgency_indicators": [],
+    "evidence": [
+      "We received your payment of ₹700 on 3 Jan"
+    ],
+    "observed_facts": [
+      "The screenshot confirms a payment of ₹700 received on 3 Jan."
+    ],
+    "inferred_concerns": [],
+    "missing_information": [],
+    "ambiguity_indicators": [],
+    "explanation": "The screenshot confirms that a payment of ₹700 was received on 3 Jan. It does not ask for any payment. This analysis cannot confirm that the message is genuine.",
+    "suggested_next_steps": [
+      "Compare the amount with your own payment records."
+    ]
+  }
+}

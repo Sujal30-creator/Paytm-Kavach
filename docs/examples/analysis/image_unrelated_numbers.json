@@ -1,0 +1,68 @@
+{
+  "analysis_id": "c65df8f1-a67f-4147-b752-6c8f3ffb1345",
+  "input_type": "image",
+  "status": "completed",
+  "created_at": "2026-12-14T09:23:07.965234Z",
+  "expires_at": "2026-12-15T09:23:07.965234Z",
+  "result": {
+    "detected_language": "en",
+    "financial_intent": "payment_request",
+    "message_category": "utility_bill",
+    "claimed_organisation": "Greenfield Water Board",
+    "claimed_recipient": null,
+    "payment_purpose": "Water bill",
+    "requested_amount": {
+      "amount": "850.00",
+      "currency": "INR"
+    },
+    "requested_amount_grounding": "not_checkable",
+    "amount_ambiguity": false,
+    "amounts": [
+      {
+        "amount": "850.00",
+        "currency": "INR",
+        "role": "requested",
+        "evidence_text": "water bill of ₹850",
+        "grounding": "not_checkable"
+      }
+    ],
+    "deadlines": [
+      "15/03/2025",
+      "before 6:30 PM"
+    ],
+    "urgency_indicators": [],
+    "evidence": [
+      {
+        "text": "Your water bill of ₹850 is due on 15/03/2025",
+        "found_in_input": null
+      }
+    ],
+    "observed_facts": [
+      "The screenshot asks for ₹850 for a water bill, due on 15/03/2025 before 6:30 PM.",
+      "The other numbers are a consumer number, a reference and a helpline, not amounts."
+    ],
+    "inferred_concerns": [],
+    "missing_information": [
+      "The screenshot does not say who will receive the payment."
+    ],
+    "ambiguity_indicators": [
+      "recipient_unclear"
+    ],
+    "explanation": "The screenshot asks you to pay ₹850 for a water bill by 15/03/2025. The other numbers shown are a time, a consumer number, a reference and a helpline, not amounts. This analysis cannot confirm that the message is genuine.",
+    "suggested_next_steps": [
+      "Check the amount in the provider's official app or on your paper bill.",
+      "Do not share OTPs or PINs with anyone."
+    ]
+  },
+  "meta": {
+    "provider": "mock",
+    "execution_mode": "mock",
+    "model": null,
+    "prompt_version": "v1",
+    "schema_version": "1",
+    "external_ai_processing": false,
+    "persistence": "ephemeral",
+    "verification_performed": false,
+    "request_id": "4a3bd1023d6744ac"
+  }
+}

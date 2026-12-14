@@ -509,9 +509,11 @@ def test_a_missing_prompt_template_fails_startup_without_leaking_secrets(
     assert SYNTHETIC_KEY not in str(info.value)
 
 
-def test_postgres_is_still_unavailable_in_gemini_mode(make_settings):
-    from app.core.config import ConfigurationError
+def test_gemini_with_postgres_starts_with_a_lazy_postgres_repository(make_settings, monkeypatch):
+    # Changed in milestone 1.7: PostgreSQL support exists, so this combination now starts.
+    from app.repositories.postgres import PostgresRepository
 
+    monkeypatch.setattr("app.ai.gemini.build_gemini_client", lambda *a, **k: FakeGenAIClient())
     cfg = make_settings(
         ai_provider="gemini",
         gemini_api_key=SYNTHETIC_KEY,
@@ -519,8 +521,9 @@ def test_postgres_is_still_unavailable_in_gemini_mode(make_settings):
         persistence_mode="postgres",
         database_url="postgresql+asyncpg://u:p@h.test:5432/db",
     )
-    with pytest.raises(ConfigurationError, match="PERSISTENCE_MODE=postgres"):
-        create_app(cfg)
+    container = create_app(cfg).state.container  # opens no connection
+    assert isinstance(container.repository, PostgresRepository)
+    assert container.provider.name == "gemini"
 
 
 def test_the_approved_default_budget_and_limits_are_wired(make_settings, monkeypatch):

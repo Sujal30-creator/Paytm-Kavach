@@ -33,6 +33,7 @@ class AppContainer:
     admission: Any | None = None  # LiveAdmission, only for live providers
     retry_policy: Any | None = None  # RetryPolicy, only for live providers
     retry_runtime: Any | None = None  # RetryRuntime, replaceable in tests
+    image_processor: Any | None = None  # ImageProcessor: bounded screenshot processing
 
     async def aclose(self) -> None:
         for resource in (self.provider, self.repository):
@@ -52,8 +53,8 @@ def build_container(
 ) -> AppContainer:
     """Build the container, refusing capabilities that do not exist in this build.
 
-    A valid PostgreSQL configuration passes settings validation, but startup reports that the
-    capability is unavailable until its milestone. There is never a silent substitute.
+    A configured capability that was not created is a startup error. There is never a silent
+    substitute (for example memory storage for PostgreSQL).
     """
     problems: list[str] = []
     if provider is None:
@@ -62,8 +63,7 @@ def build_container(
         )
     if settings.persistence_mode == "postgres" and repository is None:
         problems.append(
-            "PERSISTENCE_MODE=postgres is configured, but PostgreSQL persistence is not "
-            "available in this build."
+            "PERSISTENCE_MODE=postgres is configured, but no PostgreSQL repository was created."
         )
     if problems:
         raise ConfigurationError(problems)

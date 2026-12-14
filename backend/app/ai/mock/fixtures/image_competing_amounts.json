@@ -1,0 +1,55 @@
+{
+  "id": "image_competing_amounts",
+  "description": "Screenshot fixture: Two competing requested amounts.",
+  "samples": [],
+  "image_sha256": [
+    "0b33afbdc252d98cff50a2e7ab9ec6ea514cbaef65a141eedbf1825d69d72dbb",
+    "66a52c26920224de4d2cedee99cc256ad0af6e3998d4a0d98ac05b7e7fba3657"
+  ],
+  "extraction": {
+    "sufficient_input": true,
+    "detected_language": "en",
+    "financial_intent": "payment_request",
+    "message_category": "merchant_or_service_charge",
+    "claimed_organisation": "Metro Fitness Club",
+    "claimed_recipient_name": null,
+    "claimed_recipient_handle": null,
+    "payment_purpose": "Membership renewal",
+    "amounts": [
+      {
+        "value": "500",
+        "currency": "INR",
+        "role": "requested",
+        "evidence_text": "₹500 for the monthly plan"
+      },
+      {
+        "value": "1000",
+        "currency": "INR",
+        "role": "requested",
+        "evidence_text": "₹1,000 for the quarterly plan"
+      }
+    ],
+    "deadlines": [
+      "today"
+    ],
+    "urgency_indicators": [],
+    "evidence": [
+      "Pay ₹500 for the monthly plan or ₹1,000 for the quarterly plan"
+    ],
+    "observed_facts": [
+      "The screenshot offers two payment options, ₹500 or ₹1,000."
+    ],
+    "inferred_concerns": [],
+    "missing_information": [
+      "The screenshot does not say who will receive the payment."
+    ],
+    "ambiguity_indicators": [
+      "recipient_unclear"
+    ],
+    "explanation": "The screenshot offers two plans, ₹500 monthly or ₹1,000 quarterly, so it does not name a single amount to pay. This analysis cannot confirm that the message is genuine.",
+    "suggested_next_steps": [
+      "Check the amount in the provider's official app or on your paper bill.",
+      "Do not share OTPs or PINs with anyone."
+    ]
+  }
+}

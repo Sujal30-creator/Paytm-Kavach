@@ -147,3 +147,9 @@ Engineering changes made afterwards:
 ## Reproduce
 
 See [`live-ai-testing.md`](live-ai-testing.md). Configure the key and model in your own `backend/.env` (ignored by Git), then run the command above.
+
+## Overlap with the prompt's worked examples (added in milestone 1.8)
+A review of the v2 system prompt found that the live case "competing requested amounts"
+(`Transfer either INR 500 or INR 1000.`) repeats a worked example in the prompt word for word. It is
+therefore weaker evidence than the other cases. See `backend/tests/ai/eval/README.md`, where the
+overlap is labelled per case. The 10 of 10 result is unchanged and is still only a smoke test.

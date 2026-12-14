@@ -5,7 +5,7 @@ A provider makes one attempt per call. It does not retry, persist anything, or f
 server-controlled fields. It returns a validated ``ModelExtraction``.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Protocol, runtime_checkable
 
 from app.ai.wire import ModelExtraction
@@ -20,11 +20,13 @@ class TextInput:
 
 @dataclass(frozen=True)
 class ImageInput:
-    data: bytes  # re-encoded image bytes
+    """A processed screenshot. The bytes are kept out of repr so logs never show them."""
+
+    data: bytes = field(repr=False)  # re-encoded image bytes
     mime_type: str
     width: int
     height: int
-    source_sha256: str  # digest of the original upload; used only by the mock provider
+    source_sha256: str  # digest of the ORIGINAL upload, computed before re-encoding
     prompt_version: str
 
 

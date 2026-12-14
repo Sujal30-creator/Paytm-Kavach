@@ -24,7 +24,10 @@ from app.core.error_handlers import register_exception_handlers
 from app.core.limits import ConcurrencyGuard, LiveAdmission, SlidingWindowRateLimiter
 from app.core.logging import configure_logging, get_logger, log_event
 from app.core.middleware import BodyLimitMiddleware, RequestContextMiddleware
+from app.db.engine import build_engine
 from app.repositories.memory import InMemoryRepository
+from app.repositories.postgres import PostgresRepository
+from app.services.image_input import MULTIPART_OVERHEAD_BYTES, ImageProcessor
 
 API_DESCRIPTION = """\
 Paytm Kavach backend: extracts structured financial information from messages and screenshots.
@@ -81,6 +84,10 @@ def create_app(
                 max_records=settings.memory_max_records,
                 cleanup_batch_size=settings.cleanup_batch_size,
             )
+        if repository is None and settings.persistence_mode == "postgres":
+            # Lazy: no connection is opened here, so an unreachable database does not stop
+            # startup. Readiness reports it. There is no fallback to memory.
+            repository = PostgresRepository(build_engine(settings))
         admission = retry_policy = None
         if provider is not None and provider.execution_mode == "live":
             # Live (billable) requests get a shared retry budget and process-local limits.
@@ -131,6 +138,7 @@ def create_app(
         redoc_url="/redoc",
         openapi_url="/openapi.json",
     )
+    container.image_processor = ImageProcessor()
     app.state.container = container
 
     register_exception_handlers(app)
@@ -141,7 +149,10 @@ def create_app(
     app.add_middleware(
         BodyLimitMiddleware,
         limits={
-            ("POST", f"{settings.api_v1_prefix}/analysis/text"): settings.max_text_chars * 6 + 4096
+            ("POST", f"{settings.api_v1_prefix}/analysis/text"): settings.max_text_chars * 6 + 4096,
+            ("POST", f"{settings.api_v1_prefix}/analysis/image"): (
+                settings.max_image_bytes + MULTIPART_OVERHEAD_BYTES
+            ),
         },
     )
     app.add_middleware(RequestContextMiddleware)

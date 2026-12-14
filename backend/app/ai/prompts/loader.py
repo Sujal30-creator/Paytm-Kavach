@@ -15,7 +15,7 @@ from app.core.config import PROMPTS_DIR
 _VERSION_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,31}$")
 NONCE_TOKEN = "{{NONCE}}"
 MESSAGE_TOKEN = "{{MESSAGE}}"
-REQUIRED_FILES = ("system.md", "text_task.md")
+REQUIRED_FILES = ("system.md", "text_task.md", "image_task.md")
 
 
 class PromptError(Exception):
@@ -27,7 +27,7 @@ class PromptSet:
     version: str
     system: str
     text_task: str
-    image_task: str | None = None
+    image_task: str
 
 
 def _read(path: Path) -> str:
@@ -52,8 +52,7 @@ def _load_cached(prompts_dir: Path, version: str) -> PromptSet:
     for token in (NONCE_TOKEN, MESSAGE_TOKEN):
         if token not in text_task:
             raise PromptError(f"text_task.md must contain the {token} placeholder")
-    image_path = directory / "image_task.md"
-    image_task = _read(image_path) if image_path.exists() else None
+    image_task = _read(directory / "image_task.md")
     return PromptSet(version=version, system=system, text_task=text_task, image_task=image_task)
 
 

@@ -5,12 +5,12 @@ persist, return. Persistence happens only after the output is validated. A faile
 never stored, and there is no fallback from one provider to another.
 """
 
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from datetime import datetime, timedelta
 from uuid import UUID, uuid4
 
 from app.ai.errors import ProviderError
-from app.ai.provider import AIProvider, TextInput
+from app.ai.provider import AIProvider, ImageInput, TextInput
 from app.ai.retry import RetryPolicy, RetryRuntime, call_with_budget
 from app.core.config import Settings
 from app.core.errors import AppError
@@ -28,6 +28,7 @@ from app.schemas.analysis import (
     Persistence,
 )
 from app.services.extraction_postprocess import postprocess
+from app.services.image_input import ImageLimits, ImageProcessor
 from app.services.text_input import normalise_text
 
 logger = get_logger("analysis")
@@ -55,6 +56,7 @@ class AnalysisService:
         admission: LiveAdmission | None = None,
         retry_policy: RetryPolicy | None = None,
         retry_runtime: RetryRuntime | None = None,
+        image_processor: ImageProcessor | None = None,
     ) -> None:
         self._provider = provider
         self._repository = repository
@@ -63,6 +65,7 @@ class AnalysisService:
         self._admission = admission
         self._retry_policy = retry_policy
         self._retry_runtime = retry_runtime or RetryRuntime()
+        self._image_processor = image_processor or ImageProcessor()
 
     def _response(self, record: AnalysisRecord, request_id: str) -> AnalysisResponse:
         return AnalysisResponse(
@@ -88,13 +91,32 @@ class AnalysisService:
             ),
         )
 
-    async def _extract(self, normalised: str) -> tuple[AnalysisResult, AnalysisStatus]:
+    async def _run(
+        self,
+        attempt: Callable[[float], Awaitable[tuple[AnalysisResult, AnalysisStatus]]],
+    ) -> tuple[AnalysisResult, AnalysisStatus]:
         """One extraction: provider call, then deterministic post-processing.
 
         Live providers run under admission control and the shared retry budget. Each attempt
         includes post-processing, so malformed output (including an unacceptable amount) can use
         the single allowed retry. Mock providers make one direct call and use no live quota.
         """
+        if self._provider.execution_mode != ExecutionMode.LIVE:
+            return await attempt(self._settings.ai_attempt_timeout_seconds)
+        if self._admission is None or self._retry_policy is None:
+            raise AppError("internal_error")
+        runtime = self._retry_runtime
+        async with self._admission.admit():
+            return await call_with_budget(
+                attempt,
+                self._retry_policy,
+                monotonic=runtime.monotonic,
+                sleep=runtime.sleep,
+                uniform=runtime.uniform,
+                provider=self._provider.name,
+            )
+
+    async def _extract(self, normalised: str) -> tuple[AnalysisResult, AnalysisStatus]:
         settings = self._settings
 
         async def attempt(timeout_seconds: float) -> tuple[AnalysisResult, AnalysisStatus]:
@@ -109,20 +131,65 @@ class AnalysisService:
                 max_money_amount=settings.max_money_amount,
             )
 
-        if self._provider.execution_mode != ExecutionMode.LIVE:
-            return await attempt(settings.ai_attempt_timeout_seconds)
-        if self._admission is None or self._retry_policy is None:
-            raise AppError("internal_error")
-        runtime = self._retry_runtime
-        async with self._admission.admit():
-            return await call_with_budget(
-                attempt,
-                self._retry_policy,
-                monotonic=runtime.monotonic,
-                sleep=runtime.sleep,
-                uniform=runtime.uniform,
-                provider=self._provider.name,
+        return await self._run(attempt)
+
+    async def extract_image(self, image: ImageInput) -> tuple[AnalysisResult, AnalysisStatus]:
+        """Provider call and post-processing for an already processed image.
+
+        This is the shared core of ``analyse_image``. It validates, stores and maps nothing, so
+        provider errors propagate as ``ProviderError``. Admission control and retry still apply
+        in live mode. The offline evaluation runner uses it to reuse the production path.
+        """
+        settings = self._settings
+
+        async def attempt(timeout_seconds: float) -> tuple[AnalysisResult, AnalysisStatus]:
+            wire = await self._provider.analyse_image(image, timeout_seconds=timeout_seconds)
+            return postprocess(
+                wire,
+                input_type=InputType.IMAGE,
+                source_text=None,
+                max_money_amount=settings.max_money_amount,
             )
+
+        return await self._run(attempt)
+
+    async def _save(
+        self,
+        input_type: InputType,
+        result: AnalysisResult,
+        status: AnalysisStatus,
+        session_key: str,
+        request_id: str,
+    ) -> AnalysisResponse:
+        created_at = self._clock()
+        record = AnalysisRecord(
+            id=uuid4(),
+            session_key=session_key,
+            input_type=input_type,
+            status=status,
+            provider=self._provider.name,
+            execution_mode=self._provider.execution_mode.value,
+            model=self._provider.model,
+            prompt_version=self._settings.prompt_version,
+            schema_version=int(SCHEMA_VERSION),
+            result=result,
+            created_at=created_at,
+            expires_at=created_at + timedelta(hours=self._settings.analysis_retention_hours),
+        )
+        try:
+            await self._repository.add(record)
+        except RepositoryUnavailable:
+            log_event(logger, "analysis.not_saved", error_code="database_unavailable")
+            raise AppError("database_unavailable") from None
+        log_event(
+            logger,
+            "analysis.created",
+            analysis_id=str(record.id),
+            provider=record.provider,
+            prompt_version=record.prompt_version,
+            input_type=record.input_type.value,
+        )
+        return self._response(record, request_id)
 
     async def analyse_text(self, text: str, session_key: str, request_id: str) -> AnalysisResponse:
         settings = self._settings
@@ -140,36 +207,35 @@ class AnalysisService:
             )
             raise exc.to_app_error() from None
 
-        created_at = self._clock()
-        record = AnalysisRecord(
-            id=uuid4(),
-            session_key=session_key,
-            input_type=InputType.TEXT,
-            status=status,
-            provider=self._provider.name,
-            execution_mode=self._provider.execution_mode.value,
-            model=self._provider.model,
-            prompt_version=settings.prompt_version,
-            schema_version=int(SCHEMA_VERSION),
-            result=result,
-            created_at=created_at,
-            expires_at=created_at + timedelta(hours=settings.analysis_retention_hours),
+        return await self._save(InputType.TEXT, result, status, session_key, request_id)
+
+    async def analyse_image(
+        self, raw: bytes, declared_mime: str | None, session_key: str, request_id: str
+    ) -> AnalysisResponse:
+        """Validate and re-encode the screenshot, extract, post-process and save the result.
+
+        The uploaded bytes and the re-encoded image stay in this call. Only the post-processed
+        result reaches the repository.
+        """
+        processed = await self._image_processor.process(
+            raw, declared_mime, ImageLimits.from_settings(self._settings)
+        )
+        image = ImageInput(
+            data=processed.data,
+            mime_type=processed.mime_type,
+            width=processed.width,
+            height=processed.height,
+            source_sha256=processed.source_sha256,
+            prompt_version=self._settings.prompt_version,
         )
         try:
-            await self._repository.add(record)
-        except RepositoryUnavailable:
-            log_event(logger, "analysis.not_saved", error_code="database_unavailable")
-            raise AppError("database_unavailable") from None
-
-        log_event(
-            logger,
-            "analysis.created",
-            analysis_id=str(record.id),
-            provider=record.provider,
-            prompt_version=record.prompt_version,
-            input_type=record.input_type.value,
-        )
-        return self._response(record, request_id)
+            result, status = await self.extract_image(image)
+        except ProviderError as exc:
+            log_event(
+                logger, "analysis.failed", error_code=exc.app_code, provider=self._provider.name
+            )
+            raise exc.to_app_error() from None
+        return await self._save(InputType.IMAGE, result, status, session_key, request_id)
 
     async def get_analysis(
         self, analysis_id: UUID, session_key: str, request_id: str

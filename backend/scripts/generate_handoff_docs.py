@@ -13,6 +13,7 @@ Everything is synthetic. The script only talks to the URL it is given.
 
 import argparse
 import asyncio
+import hashlib
 import json
 import sys
 import uuid
@@ -25,7 +26,7 @@ DOCS = REPO_ROOT / "docs"
 sys.path.insert(0, str(BACKEND))
 
 from app.ai.mock.provider import MockProvider, load_fixtures  # noqa: E402
-from app.ai.provider import TextInput  # noqa: E402
+from app.ai.provider import ImageInput, TextInput  # noqa: E402
 from app.core.errors import ERROR_SPECS  # noqa: E402
 from app.schemas.analysis import InputType  # noqa: E402
 from app.services.extraction_postprocess import postprocess  # noqa: E402
@@ -33,6 +34,8 @@ from app.services.text_input import normalise_text  # noqa: E402
 
 SESSION_HEADER = "X-Demo-Session-Id"
 CATALOGUE_PATH = DOCS / "mock-fixture-catalogue.md"
+IMAGES_DIR = BACKEND / "tests" / "ai" / "eval" / "images"
+IMAGE_MANIFEST = IMAGES_DIR / "manifest.json"
 EXAMPLES = DOCS / "examples"
 
 
@@ -46,6 +49,55 @@ def analyse_in_process(text: str) -> tuple[str, dict]:
         max_money_amount=Decimal("10000000"),
     )
     return status.value, json.loads(result.model_dump_json())
+
+
+def load_image_manifest() -> list[dict]:
+    return json.loads(IMAGE_MANIFEST.read_text(encoding="utf-8"))["images"]
+
+
+def analyse_image_in_process(path: Path) -> tuple[str, dict]:
+    """Run the mock provider and post-processing on a committed screenshot (no HTTP)."""
+    image = ImageInput(b"", "image/jpeg", 1, 1, hashlib.sha256(path.read_bytes()).hexdigest(), "v1")
+    wire = asyncio.run(MockProvider().analyse_image(image, timeout_seconds=5))
+    result, status = postprocess(
+        wire,
+        input_type=InputType.IMAGE,
+        source_text=None,
+        max_money_amount=Decimal("10000000"),
+    )
+    return status.value, json.loads(result.model_dump_json())
+
+
+def render_image_section() -> list[str]:
+    out = [
+        "## Screenshot fixtures",
+        "",
+        "`POST /api/v1/analysis/image` in mock mode matches an upload by the **SHA-256 digest",
+        "of the uploaded file bytes** (never by file name). Each screenshot below exists as a",
+        "lossless PNG and as a JPEG (quality 90) with the same pixels. Both files are registered.",
+        "Any other image gets the `unmatched` result (HTTP 201, `status = insufficient_input`, no",
+        "amounts). All screenshots are synthetic (fictional organisations). Every amount read from",
+        "an image has grounding `not_checkable`, and `requested_amount_grounding` is",
+        "`not_checkable` whenever a requested amount exists. Files live under",
+        "`backend/tests/ai/eval/images/`. Regenerate them with",
+        "`uv run python scripts/generate_screenshot_fixtures.py` (needs Google Chrome).",
+        "",
+        "| Fixture id | File (relative to repo root) | Scenario | Requested amount | Roles |"
+        " Ambiguity | Status | Grounding |",
+        "|---|---|---|---|---|---|---|---|",
+    ]
+    for entry in load_image_manifest():
+        status, result = analyse_image_in_process(IMAGES_DIR / entry["files"]["png"])
+        roles = ", ".join(f"{a['amount']} {a['role']}" for a in result["amounts"]) or "none"
+        base = "backend/tests/ai/eval/images/"
+        files = f"`{base}{entry['files']['png']}`<br>`{base}{entry['files']['jpeg_q90']}`"
+        out.append(
+            f"| `{entry['fixture_id']}` | {files} | {entry['scenario']} | "
+            f"{money(result['requested_amount'])} | {roles} | "
+            f"`{str(result['amount_ambiguity']).lower()}` | `{status}` | "
+            f"{code_or_null(result['requested_amount_grounding'])} |"
+        )
+    return out + [""]
 
 
 def money(value: dict | None) -> str:
@@ -97,7 +149,7 @@ def render_catalogue(rows: list[tuple[object, str, dict]]) -> str:
         'Any text that is not listed below returns HTTP 201 with `status = "insufficient_input"`,',
         '`financial_intent = "cannot_determine"`, no amounts, and an explanation that says mock',
         "mode only recognises the documented samples. This is a normal successful response, not an",
-        "error. Image fixtures are added with the screenshot endpoint.",
+        "error. Unmatched screenshots behave the same way (see the screenshot section below).",
         "",
         "## Fixtures",
         "",
@@ -128,6 +180,7 @@ def render_catalogue(rows: list[tuple[object, str, dict]]) -> str:
             f"| `result.missing_information` | {len(result['missing_information'])} item(s) |",
             "",
         ]
+    out += render_image_section()
     return "\n".join(out).rstrip() + "\n"
 
 
@@ -139,6 +192,8 @@ def write_json(path: Path, data: object) -> None:
 def catalogue_rows_in_process() -> list[tuple[object, str, dict]]:
     rows = []
     for fixture in load_fixtures():
+        if fixture.image_sha256:
+            continue
         sample = fixture.samples[0] if fixture.samples else "an unregistered message"
         status, result = analyse_in_process(sample)
         rows.append((fixture, status, result))
@@ -155,6 +210,8 @@ def run_http(base_url: str) -> list[tuple[object, str, dict]]:
         write_json(EXAMPLES / "health.json", client.get("/health").json())
         write_json(EXAMPLES / "readiness.json", client.get("/api/v1/health/ready").json())
         for fixture in load_fixtures():
+            if fixture.image_sha256:
+                continue
             sample = fixture.samples[0] if fixture.samples else "an unregistered message"
             response = client.post("/api/v1/analysis/text", json={"text": sample}, headers=headers)
             assert response.status_code == 201, response.text
@@ -164,11 +221,26 @@ def run_http(base_url: str) -> list[tuple[object, str, dict]]:
             assert fetched.status_code == 200 and fetched.json()["result"] == body["result"]
             write_json(EXAMPLES / "analysis" / f"{fixture.id}.json", body)
             rows.append((fixture, body["status"], body["result"]))
+        for entry in load_image_manifest():
+            data = (IMAGES_DIR / entry["files"]["png"]).read_bytes()
+            files = {"file": (entry["files"]["png"], data, "image/png")}
+            response = client.post("/api/v1/analysis/image", files=files, headers=headers)
+            assert response.status_code == 201, response.text
+            body = response.json()
+            fetched = client.get(response.headers["Location"], headers=headers)
+            assert fetched.status_code == 200 and fetched.json()["result"] == body["result"]
+            other = client.get(
+                response.headers["Location"], headers={SESSION_HEADER: str(uuid.uuid4())}
+            )
+            assert other.status_code == 404
+            write_json(EXAMPLES / "analysis" / f"{entry['fixture_id']}.json", body)
         write_json(
             EXAMPLES / "analysis" / "request.json", {"text": "<one of the catalogue messages>"}
         )
 
         errors = EXAMPLES / "errors"
+        first_png = (IMAGES_DIR / load_image_manifest()[0]["files"]["png"]).read_bytes()
+        truncated_png = first_png[:200]
         cases = {
             "validation_error": client.post(
                 "/api/v1/analysis/text", json={"text": "   "}, headers=headers
@@ -179,6 +251,16 @@ def run_http(base_url: str) -> list[tuple[object, str, dict]]:
                 "/api/v1/analysis/text",
                 content=b"x" * 200_000,
                 headers={**headers, "Content-Type": "application/json"},
+            ),
+            "unsupported_media_type": client.post(
+                "/api/v1/analysis/image",
+                files={"file": ("note.png", b"not an image", "image/png")},
+                headers=headers,
+            ),
+            "invalid_image": client.post(
+                "/api/v1/analysis/image",
+                files={"file": ("cut.png", truncated_png, "image/png")},
+                headers=headers,
             ),
             "not_found": client.get("/api/v1/unknown-route"),
             "method_not_allowed": client.delete("/api/v1/health/ready"),

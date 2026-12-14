@@ -1,0 +1,50 @@
+{
+  "id": "image_hinglish_gas_1150",
+  "description": "Screenshot fixture: Hinglish gas bill request.",
+  "samples": [],
+  "image_sha256": [
+    "7c2bf8865113607b1f0e3ad7df10dbf567be48af2222f9394d0725102cdecdc1",
+    "dce2289222215a9afe8ba1b141b7b9e0d018a9df55ef7130353bf13b0502a1da"
+  ],
+  "extraction": {
+    "sufficient_input": true,
+    "detected_language": "hinglish",
+    "financial_intent": "payment_request",
+    "message_category": "utility_bill",
+    "claimed_organisation": "Nilgiri Gas Services",
+    "claimed_recipient_name": null,
+    "claimed_recipient_handle": null,
+    "payment_purpose": "Gas bill",
+    "amounts": [
+      {
+        "value": "1150",
+        "currency": "INR",
+        "role": "requested",
+        "evidence_text": "gas bill ₹1,150"
+      }
+    ],
+    "deadlines": [
+      "12 tak"
+    ],
+    "urgency_indicators": [],
+    "evidence": [
+      "gas bill ₹1,150 aa gaya hai"
+    ],
+    "observed_facts": [
+      "The screenshot asks for ₹1,150 for a gas bill by the 12th."
+    ],
+    "inferred_concerns": [],
+    "missing_information": [
+      "The screenshot does not say who will receive the payment."
+    ],
+    "ambiguity_indicators": [
+      "recipient_unclear",
+      "mixed_language"
+    ],
+    "explanation": "The screenshot asks you to pay ₹1,150 for a gas bill by the 12th. It does not say who will receive the payment. This analysis cannot confirm that the message is genuine.",
+    "suggested_next_steps": [
+      "Check the amount in the provider's official app or on your paper bill.",
+      "Do not share OTPs or PINs with anyone."
+    ]
+  }
+}

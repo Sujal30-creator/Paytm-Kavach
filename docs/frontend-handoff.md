@@ -5,7 +5,7 @@ project**. The backend runs in **mock mode**: it is offline and deterministic. I
 only the sample messages listed below. All data is synthetic.
 
 What is available in this milestone: text analysis (`POST`), retrieval (`GET`), health.
-Live Gemini text analysis now exists behind `AI_PROVIDER=gemini`; it returns the same response shape with `meta.provider = "gemini"`, `meta.execution_mode = "live"` and `meta.model` set. Screenshot upload and durable storage arrive in later milestones. The response shape described here does not change when they arrive.
+Live Gemini text analysis now exists behind `AI_PROVIDER=gemini`; it returns the same response shape with `meta.provider = "gemini"`, `meta.execution_mode = "live"` and `meta.model` set. Screenshot upload (`POST /api/v1/analysis/image`, section 9a) is available in the same two modes. Durable storage arrives in a later milestone. The response shape described here does not change when they arrive.
 
 Related files:
 - [`docs/mock-fixture-catalogue.md`](mock-fixture-catalogue.md): each sample message with its expected result.
@@ -25,7 +25,7 @@ CORS_ORIGINS='["http://localhost:3000"]' uv run uvicorn app.main:create_app --fa
 - It listens on `http://127.0.0.1:8000`.
 - No other configuration is needed. The defaults are `AI_PROVIDER=mock` and `PERSISTENCE_MODE=memory`.
 - Check it: `curl http://localhost:8000/health` returns `{"status":"ok","version":"0.1.0"}`.
-- Saved analyses live in memory. **Restarting the backend deletes them** (retrieval then returns 404).
+- Saved analyses live in memory by default. **Restarting the backend deletes them** (retrieval then returns 404). With `PERSISTENCE_MODE=postgres` (see [`database-setup.md`](database-setup.md)) they survive restarts until they expire, and `meta.persistence` is `durable`. The API contract is the same. If the database is down, analysis requests return `503 database_unavailable` with `Retry-After`.
 
 ## 2. API base URL and CORS
 
@@ -140,7 +140,7 @@ Captured examples for every sample message are in [`docs/examples/analysis/`](ex
 ```text
 AnalysisResponse
   analysis_id      string (UUID)
-  input_type       "text"            ("image" in a later milestone)
+  input_type       "text" | "image"
   status           "completed" | "insufficient_input"
   created_at       string (UTC, RFC 3339)
   expires_at       string (UTC, RFC 3339)
@@ -284,14 +284,92 @@ you sent.
 | `internal_error` | 500 | An unexpected error occurred. | - |
 
 Real captures from the mock backend are in [`examples/errors/`](examples/errors/):
-`validation_error`, `invalid_session`, `analysis_not_found`, `payload_too_large`, `not_found`,
-`method_not_allowed`.
+`validation_error`, `invalid_session`, `analysis_not_found`, `payload_too_large`,
+`unsupported_media_type`, `invalid_image`, `not_found`, `method_not_allowed`.
 
 The other codes cannot be triggered on purpose in mock mode (there is deliberately no failure
 switch). Their bodies are documented in [`examples/errors/illustrative/`](examples/errors/illustrative/)
 so you can build the screens now. The AI codes (`ai_*`, `rate_limit_exceeded`, `service_busy`)
-appear when the backend runs in live Gemini mode. The image and database codes appear once image
-upload and durable storage are in use. When `Retry-After` is present, wait that many seconds before retrying.
+appear when the backend runs in live Gemini mode. The database codes appear once durable storage is in use. When `Retry-After` is present, wait that many seconds before retrying.
+
+## 9a. Screenshot upload
+`POST /api/v1/analysis/image`, `multipart/form-data`, one required field named `file`.
+
+| Item | Value |
+|---|---|
+| Header | `X-Demo-Session-Id` (same UUID as for text) |
+| Field | `file` (required). Other form fields are ignored |
+| Formats | JPEG (`image/jpeg`), PNG (`image/png`), WebP (`image/webp`). The type is checked by content, so a renamed file is rejected |
+| Size | 5 MiB per file by default (`MAX_IMAGE_BYTES`). Images up to 4096 x 4096 and 12 million pixels. Animated images are rejected |
+| Success | `201`, `Location` and `X-Request-ID` headers, the same `AnalysisResponse` as text with `input_type: "image"` |
+| Retrieval | `GET /api/v1/analysis/{analysis_id}` with the same session header |
+
+Rules for the UI:
+- **Do not set `Content-Type` yourself.** The browser must add it, with the multipart boundary.
+- Every amount read from a screenshot has `grounding: "not_checkable"`, and
+  `requested_amount_grounding` is `not_checkable` whenever `requested_amount` exists. The backend
+  cannot check an image reading against text. Show the amount as "read from the screenshot,
+  please confirm". **In Phase 2 the customer must confirm image-derived amounts before any
+  comparison.** Never present them as verified.
+- A blurred or unreadable screenshot is not an error. It returns `201` with
+  `status: "insufficient_input"`, no amounts and an explanation. Ask the user for a clearer image.
+- The backend re-encodes the image, removes all metadata, and does not store it. Only the
+  structured result is kept for 24 hours.
+- In live mode the image is sent to Google's Gemini service. Use synthetic screenshots only.
+
+```ts
+async function analyseScreenshot(file: File, sessionId: string) {
+  const form = new FormData();
+  form.append("file", file); // the field name must be "file"
+  const response = await fetch(`${process.env.NEXT_PUBLIC_API_BASE_URL}/api/v1/analysis/image`, {
+    method: "POST",
+    headers: { "X-Demo-Session-Id": sessionId }, // no Content-Type here, on purpose
+    body: form,
+  });
+  const body = await response.json();
+  if (!response.ok) throw new Error(`${body.error.code} (${body.error.request_id})`);
+  return { analysis: body, location: response.headers.get("Location") };
+}
+```
+
+```bash
+curl -i -X POST http://localhost:8000/api/v1/analysis/image \
+  -H "X-Demo-Session-Id: 3f2b6c1e-8f1a-4d0e-9a52-6a0c0d6f2b11" \
+  -F "file=@backend/tests/ai/eval/images/en_electricity_499.png;type=image/png"
+```
+
+Errors specific to images (standard envelope):
+
+| Status | `error.code` | `details.reason` | When |
+|---|---|---|---|
+| 415 | `unsupported_media_type` | `declared_type_not_allowed`, `content_not_jpeg_png_or_webp`, `content_does_not_match_declared_type` | not JPEG, PNG or WebP |
+| 413 | `payload_too_large` | - | request or file over the size limit |
+| 422 | `invalid_image` | `dimensions_exceeded`, `pixel_count_exceeded`, `animated_or_multi_frame_not_supported`, `decompression_bomb`, `corrupt_or_unreadable` | unreadable or too large an image |
+| 422 | `validation_error` | - | the `file` field is missing or the file is empty |
+| 503 | `service_busy` | - | too many images are being processed, retry after `Retry-After` |
+
+Fixtures: eight synthetic screenshots (English, Hindi, Hinglish, multi-amount, confirmation,
+competing amounts, unreadable, unrelated numbers), each as PNG and JPEG, are in
+`backend/tests/ai/eval/images/` with a `manifest.json`. In mock mode the backend recognises them by
+file content, so upload them unchanged to see each result. They are listed in the
+[fixture catalogue](mock-fixture-catalogue.md). Captured responses are in
+[`examples/analysis/image_*.json`](examples/analysis/). Any other image returns the `unmatched`
+result (`insufficient_input`).
+
+## 9b. Limitations that affect the UI
+- **Image and words-only amounts are unverified.** Their `grounding` is `not_checkable`. Show them as
+  "read from your screenshot, please confirm". Phase 2 needs the customer's confirmation.
+- **The session id is not authentication.** Do not describe it as login or security.
+- **Rate limits are per backend process** and are not a spending cap. A `429` carries `Retry-After`.
+- **Analyses expire after 24 hours.** In PostgreSQL mode expired rows are removed by a manual
+  command, but the API already returns 404 for them.
+- **Redaction of OTPs, card and account numbers is heuristic.** Do not rely on it to hide secrets
+  the user typed.
+- **Screenshots are re-encoded as JPEG (quality 90)** and never stored.
+- **The AI can be wrong or follow an instruction hidden in a message.** The backend reports facts
+  and uncertainty. It never says a message, sender, recipient or payment is verified or safe, and the
+  UI must not say so either.
+- There are no accuracy figures. The live checks were small synthetic smoke tests.
 
 ## 10. Privacy and AI notice
 

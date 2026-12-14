@@ -1,0 +1,66 @@
+{
+  "analysis_id": "138264f0-c636-40c3-b402-b1226196b728",
+  "input_type": "image",
+  "status": "completed",
+  "created_at": "2026-12-14T09:23:07.912026Z",
+  "expires_at": "2026-12-15T09:23:07.912026Z",
+  "result": {
+    "detected_language": "hi",
+    "financial_intent": "payment_request",
+    "message_category": "utility_bill",
+    "claimed_organisation": "उजाला विद्युत निगम",
+    "claimed_recipient": null,
+    "payment_purpose": "बिजली बिल",
+    "requested_amount": {
+      "amount": "1200.00",
+      "currency": "INR"
+    },
+    "requested_amount_grounding": "not_checkable",
+    "amount_ambiguity": false,
+    "amounts": [
+      {
+        "amount": "1200.00",
+        "currency": "INR",
+        "role": "requested",
+        "evidence_text": "बिजली बिल ₹1,200 बकाया है",
+        "grounding": "not_checkable"
+      }
+    ],
+    "deadlines": [
+      "20 तारीख तक"
+    ],
+    "urgency_indicators": [],
+    "evidence": [
+      {
+        "text": "आपका बिजली बिल ₹1,200 बकाया है",
+        "found_in_input": null
+      }
+    ],
+    "observed_facts": [
+      "स्क्रीनशॉट में बिजली बिल के ₹1,200 का भुगतान 20 तारीख तक माँगा गया है।"
+    ],
+    "inferred_concerns": [],
+    "missing_information": [
+      "स्क्रीनशॉट में यह नहीं बताया गया कि भुगतान किसे मिलेगा।"
+    ],
+    "ambiguity_indicators": [
+      "recipient_unclear"
+    ],
+    "explanation": "स्क्रीनशॉट में बिजली बिल के ₹1,200 का भुगतान 20 तारीख तक माँगा गया है। इसमें भुगतान पाने वाले का नाम नहीं है। यह विश्लेषण पुष्टि नहीं कर सकता कि संदेश असली है।",
+    "suggested_next_steps": [
+      "बिल की राशि अपने बिजली प्रदाता के आधिकारिक ऐप या कागज़ी बिल में जाँचें।",
+      "OTP या PIN किसी के साथ साझा न करें।"
+    ]
+  },
+  "meta": {
+    "provider": "mock",
+    "execution_mode": "mock",
+    "model": null,
+    "prompt_version": "v1",
+    "schema_version": "1",
+    "external_ai_processing": false,
+    "persistence": "ephemeral",
+    "verification_performed": false,
+    "request_id": "088f1924e896431c"
+  }
+}

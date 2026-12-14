@@ -275,54 +275,54 @@ Requirement references use `REQ-nn` or `REQ-nn.m` from `requirements.md`, and `N
 
 ## Milestone 1.6: Screenshot intelligence
 
-- [ ] 22. Image dependencies and the image request-body limit
+- [x] 22. Image dependencies and the image request-body limit
   - Objective: Reject excessive uploads with bounded resource use before multipart parsing finishes.
   - Depends on: 21, 9.
   - Files: `backend/pyproject.toml`, `backend/uv.lock`, `app/core/middleware.py`, `tests/api/test_image_body_limit.py`.
   - Requirements: REQ-28.1, REQ-28.5, REQ-44.5, NFR-04, NFR-10.
   - Verification: `uv run pytest tests/api/test_image_body_limit.py`.
   - Done when: an upload above `MAX_IMAGE_BYTES` plus 64 KiB is stopped at the limit with a 413 envelope, with or without `Content-Length`.
-  - [ ] 22.1 `uv add pillow python-multipart`, then `uv sync --locked`.
-  - [ ] 22.2 Register the image route limit (`MAX_IMAGE_BYTES` plus a 64 KiB multipart allowance) in the body-limit wrapper from task 9.
-  - [ ] 22.3 Tests with a test route: oversized declared length, chunked oversized body without the header, bytes consumed stay near the limit, 413 envelope with `X-Request-ID`, a body within the limit passes.
+  - [x] 22.1 `uv add pillow python-multipart`, then `uv sync --locked`.
+  - [x] 22.2 Register the image route limit (`MAX_IMAGE_BYTES` plus a 64 KiB multipart allowance) in the body-limit wrapper from task 9.
+  - [x] 22.3 Tests with a test route: oversized declared length, chunked oversized body without the header, bytes consumed stay near the limit, 413 envelope with `X-Request-ID`, a body within the limit passes.
 
-- [ ] 23. Image validation and safe re-encoding pipeline
+- [x] 23. Image validation and safe re-encoding pipeline
   - Objective: Turn an untrusted upload into a clean JPEG with bounded memory and no metadata.
   - Depends on: 22.
   - Files: `app/services/image_input.py`, `tests/unit/test_image_input.py`.
   - Requirements: REQ-28.2 to REQ-28.4, REQ-28.6, REQ-28.7, REQ-29.1 to REQ-29.6, REQ-29.8, REQ-41.7, NFR-04.
   - Verification: `uv run pytest tests/unit/test_image_input.py`.
   - Done when: every validation case in design section 9 passes and the output carries no metadata.
-  - [ ] 23.1 Implement the synchronous pipeline: allow-listed declared type, magic-byte sniff matching the declared type, header size check before decoding, `Image.MAX_IMAGE_PIXELS` from settings, animated rejection, full decode, EXIF orientation, RGB conversion with alpha flattened onto white, JPEG quality 90 with no EXIF or profile. Errors map to `unsupported_media_type` or `invalid_image`.
-  - [ ] 23.2 Implement the async wrapper using `asyncio.to_thread` and a semaphore of two concurrent jobs. The original and re-encoded bytes are dropped after the request.
-  - [ ] 23.3 Tests (images generated with Pillow): valid JPEG, PNG and WebP, wrong declared type, spoofed content, corrupt, truncated, empty, over width, over height and over pixel count without decoding, animated image, EXIF orientation applied, EXIF and GPS absent from the output, alpha flattened, client filename never used, health endpoint stays responsive during a slow image job.
+  - [x] 23.1 Implement the synchronous pipeline: allow-listed declared type, magic-byte sniff matching the declared type, header size check before decoding, `Image.MAX_IMAGE_PIXELS` from settings, animated rejection, full decode, EXIF orientation, RGB conversion with alpha flattened onto white, JPEG quality 90 with no EXIF or profile. Errors map to `unsupported_media_type` or `invalid_image`.
+  - [x] 23.2 Implement the async wrapper using `asyncio.to_thread` and a semaphore of two concurrent jobs. The original and re-encoded bytes are dropped after the request.
+  - [x] 23.3 Tests (images generated with Pillow): valid JPEG, PNG and WebP, wrong declared type, spoofed content, corrupt, truncated, empty, over width, over height and over pixel count without decoding, animated image, EXIF orientation applied, EXIF and GPS absent from the output, alpha flattened, client filename never used, health endpoint stays responsive during a slow image job.
 
-- [ ] 24. Image analysis through providers and the endpoint
+- [x] 24. Image analysis through providers and the endpoint
   - Objective: Screenshot analysis with the same response schema as text.
   - Depends on: 23, 18, 13.
   - Files: `app/ai/provider.py`, `app/ai/mock/provider.py`, `app/ai/mock/fixtures/*`, `app/ai/gemini.py`, `app/ai/prompts/v1/image_task.md`, `app/services/analysis_service.py`, `app/api/v1/analysis.py`, `tests/ai/eval/images/*`, `docs/mock-fixture-catalogue.md`, `tests/api/test_analysis_image.py`, `tests/ai/test_gemini_image.py`.
   - Requirements: REQ-30, REQ-28.1, REQ-28.3, REQ-28.7, REQ-19.6, REQ-20.1, REQ-22, REQ-23.8, REQ-23.11, REQ-24, REQ-25, REQ-29.6, REQ-31, REQ-37.1, REQ-41.7, REQ-45.4.
   - Verification: `uv run pytest tests/api/test_analysis_image.py tests/ai/test_gemini_image.py`.
   - Done when: supported synthetic screenshots return structured results, unreadable screenshots return `insufficient_input`, and image-derived amounts are marked unverified.
-  - [ ] 24.1 Complete `ImageInput` (JPEG bytes, MIME type, width, height, source SHA-256) in the provider contract.
-  - [ ] 24.2 Create two small synthetic screenshots under `tests/ai/eval/images/` (a readable bill screenshot and an unreadable one). Add mock image fixtures selected by the SHA-256 of the original bytes, plus the unmatched-image result. Update the fixture catalogue with the image samples.
-  - [ ] 24.3 Add `image_task.md` (text inside the image is data) and `GeminiProvider.analyse_image` (inline JPEG part, same schema, no tools), with fake-SDK tests.
-  - [ ] 24.4 Add `AnalysisService.analyse_image`: process, provider call, post-process (all amounts `not_checkable`, requested amount flagged unverified, insufficient-input clearing), persist metadata and result only.
-  - [ ] 24.5 Add `POST /api/v1/analysis/image` (multipart field `file`, session header, 201 with `Location`). Other form fields are ignored and have no effect. Document 413, 415 and 422 responses in OpenAPI.
-  - [ ] 24.6 Tests: each mock image fixture through the API, unreadable image gives `insufficient_input` with empty amounts, unmatched image result, same keys as text analysis, an image requested amount has `requested_amount_grounding=not_checkable`, the stored record contains no image bytes, error codes for wrong type, oversized, corrupt and animated files, session header required, mock mode makes no Gemini call, fake Gemini receives an inline image part and no tools.
+  - [x] 24.1 Complete `ImageInput` (JPEG bytes, MIME type, width, height, source SHA-256) in the provider contract.
+  - [x] 24.2 Create two small synthetic screenshots under `tests/ai/eval/images/` (a readable bill screenshot and an unreadable one). Add mock image fixtures selected by the SHA-256 of the original bytes, plus the unmatched-image result. Update the fixture catalogue with the image samples.
+  - [x] 24.3 Add `image_task.md` (text inside the image is data) and `GeminiProvider.analyse_image` (inline JPEG part, same schema, no tools), with fake-SDK tests.
+  - [x] 24.4 Add `AnalysisService.analyse_image`: process, provider call, post-process (all amounts `not_checkable`, requested amount flagged unverified, insufficient-input clearing), persist metadata and result only.
+  - [x] 24.5 Add `POST /api/v1/analysis/image` (multipart field `file`, session header, 201 with `Location`). Other form fields are ignored and have no effect. Document 413, 415 and 422 responses in OpenAPI.
+  - [x] 24.6 Tests: each mock image fixture through the API, unreadable image gives `insufficient_input` with empty amounts, unmatched image result, same keys as text analysis, an image requested amount has `requested_amount_grounding=not_checkable`, the stored record contains no image bytes, error codes for wrong type, oversized, corrupt and animated files, session header required, mock mode makes no Gemini call, fake Gemini receives an inline image part and no tools.
 
-- [ ] 25. JPEG versus PNG evaluation (manual, authorised)
+- [x] 25. JPEG versus PNG evaluation (manual, authorised)
   - Objective: Decide with evidence whether JPEG quality 90 stays the default encoding.
   - Depends on: 24, 20.
   - Files: `tests/ai/eval/images/*`, `scripts/` evaluation helper (not part of default tests), `docs/image-encoding-evaluation.md`.
   - Requirements: REQ-29.4, REQ-20.7, REQ-43.5, REQ-42.3.
   - Verification: the developer runs the helper with `-m live_ai` or the script, using synthetic screenshots only.
   - Done when: observations are recorded and the encoding decision is written down, with no invented metrics.
-  - [ ] 25.1 Create a small set of synthetic screenshots that includes small Hindi text and amounts such as `₹1,200` and `499`.
-  - [ ] 25.2 Manual (authorised): send each image as JPEG q90 and as PNG to the live model through a short helper script and note whether the amounts and Hindi text were read correctly. Also confirm the chosen model accepts image input.
-  - [ ] 25.3 Record counts and observations in `docs/image-encoding-evaluation.md`. Keep JPEG q90 unless the evidence shows a clear problem. If it changes, update `image_input.py`, its tests and design section 9.
+  - [x] 25.1 Create a small set of synthetic screenshots that includes small Hindi text and amounts such as `₹1,200` and `499`.
+  - [x] 25.2 Manual (authorised): send each image as JPEG q90 and as PNG to the live model through a short helper script and note whether the amounts and Hindi text were read correctly. Also confirm the chosen model accepts image input.
+  - [x] 25.3 Record counts and observations in `docs/image-encoding-evaluation.md`. Keep JPEG q90 unless the evidence shows a clear problem. If it changes, update `image_input.py`, its tests and design section 9.
 
-- [ ] 26. Checkpoint 1.6
+- [x] 26. Checkpoint 1.6
   - Completed functionality: image body limit, validation and re-encoding, mock and Gemini image analysis, image endpoint, encoding evaluation.
   - Verification commands (from `backend/`): `uv sync --locked`, `uv run ruff check .`, `uv run ruff format --check .`, `uv run pytest`, `uv run uvicorn app.main:create_app --factory --reload`.
   - Expected results: all pass offline. Uploading a catalogue sample image returns 201 and is retrievable. Invalid uploads return 413, 415 or 422 with the standard envelope.
@@ -334,55 +334,55 @@ Requirement references use `REQ-nn` or `REQ-nn.m` from `requirements.md`, and `N
 
 ## Milestone 1.7: PostgreSQL persistence
 
-- [ ] 27. Database dependencies, async engine, table model and Alembic
+- [x] 27. Database dependencies, async engine, table model and Alembic
   - Objective: Verified database packages and an applied-on-demand migration for the single table.
   - Depends on: 26.
   - Files: `backend/pyproject.toml`, `backend/uv.lock`, `app/db/engine.py`, `app/db/models.py`, `backend/alembic.ini`, `backend/alembic/env.py`, `backend/alembic/versions/*`, `tests/db/conftest.py`, `tests/db/test_migration.py`.
   - Requirements: REQ-14.1, REQ-14.4, REQ-14.5, REQ-15, REQ-12.1, REQ-12.3, REQ-12.4, REQ-12.6, REQ-42.2, REQ-44.5, NFR-10.
   - Verification: `uv sync --locked`, then `TEST_DATABASE_URL=<local disposable database> uv run pytest -m db`.
   - Done when: the migration applies and reverses on a disposable local PostgreSQL, and no code path runs migrations automatically.
-  - [ ] 27.1 Resolve Python 3.11-compatible versions with `uv add "sqlalchemy[asyncio]" asyncpg alembic`. Verify actual behaviour by installing and exercising them against a disposable local PostgreSQL (async engine, JSONB round trip, async Alembic run, the asyncpg `ssl` argument). Do not assume compatibility from version numbers. Record versions and findings in `design.md` section 10.5.
-  - [ ] 27.2 Implement the engine factory from settings: pool size and overflow, timeout, recycle, `pool_pre_ping`, connect timeout, TLS mode mapping. Connection is lazy so an unreachable database does not stop startup. The URL is never logged.
-  - [ ] 27.3 Implement `AnalysisRecordRow` for the single `analysis_records` table in design 10.3 (checks and the expiry index).
-  - [ ] 27.4 Configure Alembic (async template): URL from `Settings`, never from `alembic.ini`. Create migration `0001` with upgrade and downgrade. Nothing runs at application startup.
-  - [ ] 27.5 `db`-marked fixtures (skip with a clear reason when `TEST_DATABASE_URL` is absent) and a migration up and down test.
+  - [x] 27.1 Resolve Python 3.11-compatible versions with `uv add "sqlalchemy[asyncio]" asyncpg alembic`. Verify actual behaviour by installing and exercising them against a disposable local PostgreSQL (async engine, JSONB round trip, async Alembic run, the asyncpg `ssl` argument). Do not assume compatibility from version numbers. Record versions and findings in `design.md` section 10.5.
+  - [x] 27.2 Implement the engine factory from settings: pool size and overflow, timeout, recycle, `pool_pre_ping`, connect timeout, TLS mode mapping. Connection is lazy so an unreachable database does not stop startup. The URL is never logged.
+  - [x] 27.3 Implement `AnalysisRecordRow` for the single `analysis_records` table in design 10.3 (checks and the expiry index).
+  - [x] 27.4 Configure Alembic (async template): URL from `Settings`, never from `alembic.ini`. Create migration `0001` with upgrade and downgrade. Nothing runs at application startup.
+  - [x] 27.5 `db`-marked fixtures (skip with a clear reason when `TEST_DATABASE_URL` is absent) and a migration up and down test.
 
-- [ ] 28. PostgreSQL repository
+- [x] 28. PostgreSQL repository
   - Objective: Durable, session-scoped storage that passes the same contract as memory.
   - Depends on: 27, 12.
   - Files: `app/repositories/postgres.py`, `tests/db/test_postgres_repository.py`, `tests/unit/test_no_open_transaction.py`.
   - Requirements: REQ-13.1, REQ-13.2, REQ-14.2, REQ-14.3, REQ-14.6, REQ-16.3, REQ-16.4, REQ-17.2, REQ-31.5, REQ-12.
   - Verification: `uv run pytest tests/unit/test_no_open_transaction.py`, and `TEST_DATABASE_URL=... uv run pytest -m db`.
   - Done when: the shared contract suite passes for PostgreSQL, money survives a JSONB round trip exactly, and no database session is open during a provider call.
-  - [ ] 28.1 Implement `PostgresRepository` (`add`, `get`, `delete_expired`, `ping`) with one short session per operation, commit on success and rollback on error, lookups by id and session key with `expires_at > now`, and driver errors mapped to `database_unavailable` or `internal_error`.
-  - [ ] 28.2 Store the result as JSONB through the Pydantic JSON dump so amounts remain decimal strings, and rebuild it with model validation.
-  - [ ] 28.3 Run `tests/repository_contract.py` against PostgreSQL (`db` marker).
-  - [ ] 28.4 Tests: exact `Decimal` round trip, other-session and expired reads return none, bounded deletion, concurrent writes, a default-suite test with an instrumented repository and a slow fake provider proving no session is opened until the provider has returned.
+  - [x] 28.1 Implement `PostgresRepository` (`add`, `get`, `delete_expired`, `ping`) with one short session per operation, commit on success and rollback on error, lookups by id and session key with `expires_at > now`, and driver errors mapped to `database_unavailable` or `internal_error`.
+  - [x] 28.2 Store the result as JSONB through the Pydantic JSON dump so amounts remain decimal strings, and rebuild it with model validation.
+  - [x] 28.3 Run `tests/repository_contract.py` against PostgreSQL (`db` marker).
+  - [x] 28.4 Tests: exact `Decimal` round trip, other-session and expired reads return none, bounded deletion, concurrent writes, a default-suite test with an instrumented repository and a slow fake provider proving no session is opened until the provider has returned.
 
-- [ ] 29. Persistence wiring, readiness and failure behaviour
+- [x] 29. Persistence wiring, readiness and failure behaviour
   - Objective: Select PostgreSQL by configuration, survive an unavailable database, and never switch storage silently.
   - Depends on: 28, 19.
   - Files: `app/main.py`, `app/services/readiness.py`, `app/services/analysis_service.py`, `tests/api/test_postgres_modes.py`, `tests/unit/test_persistence_failure.py`.
   - Requirements: REQ-11, REQ-10.2, REQ-10.3, REQ-10.6, REQ-10.7, REQ-02.1, REQ-02.2, REQ-07.4, REQ-07.5, REQ-09.4, REQ-41.9, REQ-41.13.
   - Verification: `uv run pytest tests/api/test_postgres_modes.py tests/unit/test_persistence_failure.py`.
   - Done when: all four mode combinations report truthfully, a down database gives 503 readiness with a live `/health`, and no failure falls back to memory.
-  - [ ] 29.1 Build `PostgresRepository` and the engine in the container when `PERSISTENCE_MODE=postgres`. Invalid configuration fails fast. A reachable-but-down database at startup lets the app start. Dispose the engine at shutdown.
-  - [ ] 29.2 Implement the readiness database check (`SELECT 1` bounded by `READINESS_DB_TIMEOUT_SECONDS`) and the report body for `operational` and `unavailable`.
-  - [ ] 29.3 Map database failures in create and retrieve to `database_unavailable` (503, `Retry-After`). A failure after a successful AI call discards the result and does not claim it was saved.
-  - [ ] 29.4 Tests with stub repositories: start with a failing ping, `/health` stays 200, readiness 503 report, analysis and retrieval return 503, no write to memory, the four mode combinations' readiness bodies, default tests need no database.
+  - [x] 29.1 Build `PostgresRepository` and the engine in the container when `PERSISTENCE_MODE=postgres`. Invalid configuration fails fast. A reachable-but-down database at startup lets the app start. Dispose the engine at shutdown.
+  - [x] 29.2 Implement the readiness database check (`SELECT 1` bounded by `READINESS_DB_TIMEOUT_SECONDS`) and the report body for `operational` and `unavailable`.
+  - [x] 29.3 Map database failures in create and retrieve to `database_unavailable` (503, `Retry-After`). A failure after a successful AI call discards the result and does not claim it was saved.
+  - [x] 29.4 Tests with stub repositories: start with a failing ping, `/health` stays 200, readiness 503 report, analysis and retrieval return 503, no write to memory, the four mode combinations' readiness bodies, default tests need no database.
 
-- [ ] 30. Cleanup command, database verification and Supabase check
+- [x] 30. Cleanup command, database verification and Supabase check
   - Objective: Physical deletion of expired rows on demand, and one verified run against the real Session Pooler.
   - Depends on: 28, 29.
   - Files: `app/maintenance.py`, `tests/db/test_cleanup.py`, `tests/unit/test_maintenance.py`, `docs/` note recording the manual result.
   - Requirements: REQ-17.4 to REQ-17.6, REQ-15.5, REQ-42.2, REQ-14.4, REQ-14.5, definition of done item 8.
   - Verification: `uv run pytest tests/unit/test_maintenance.py`, `TEST_DATABASE_URL=... uv run pytest -m db`, and the manual steps below.
   - Done when: the cleanup command removes only expired rows in batches, and a synthetic analysis survives an application restart on Supabase.
-  - [ ] 30.1 Implement `python -m app.maintenance purge-expired` (batches of `CLEANUP_BATCH_SIZE`, prints only a count, refuses in memory mode, never prints the URL). No scheduling.
-  - [ ] 30.2 Tests: batch bounds, only expired rows removed, refusal in memory mode, output contains no connection details.
-  - [ ] 30.3 Manual (authorised): the developer supplies the Session Pooler `DATABASE_URL` locally, runs `uv run alembic upgrade head`, starts the app with `PERSISTENCE_MODE=postgres` and mock AI, creates an analysis, restarts the app, retrieves it with the same session, confirms another session gets 404, runs the cleanup command, and checks that the connection used TLS. Record the outcome. Direct and transaction pooling remain untested alternatives.
+  - [x] 30.1 Implement `python -m app.maintenance purge-expired` (batches of `CLEANUP_BATCH_SIZE`, prints only a count, refuses in memory mode, never prints the URL). No scheduling.
+  - [x] 30.2 Tests: batch bounds, only expired rows removed, refusal in memory mode, output contains no connection details.
+  - [x] 30.3 Manual (authorised): the developer supplies the Session Pooler `DATABASE_URL` locally, runs `uv run alembic upgrade head`, starts the app with `PERSISTENCE_MODE=postgres` and mock AI, creates an analysis, restarts the app, retrieves it with the same session, confirms another session gets 404, runs the cleanup command, and checks that the connection used TLS. Record the outcome. Direct and transaction pooling remain untested alternatives.
 
-- [ ] 31. Checkpoint 1.7
+- [x] 31. Checkpoint 1.7
   - Completed functionality: SQLAlchemy async engine, Alembic migration, PostgreSQL repository, readiness and failure handling, cleanup command, verified Supabase run.
   - Verification commands (from `backend/`): `uv sync --locked`, `uv run ruff check .`, `uv run ruff format --check .`, `uv run pytest`. Developer-run database checks: `TEST_DATABASE_URL=... uv run pytest -m db`, `uv run alembic upgrade head`.
   - Expected results: the default suite passes with no database. The `db` suite passes on a disposable database. A synthetic analysis persists across restarts on Supabase until it expires.
@@ -394,46 +394,46 @@ Requirement references use `REQ-nn` or `REQ-nn.m` from `requirements.md`, and `N
 
 ## Milestone 1.8: Consolidation and evaluation
 
-- [ ] 32. Synthetic evaluation dataset
+- [x] 32. Synthetic evaluation dataset
   - Objective: A labelled dataset that the mock fixtures and any future evaluation share.
   - Depends on: 31.
   - Files: `tests/ai/eval/cases.jsonl`, `tests/ai/test_eval_dataset.py`.
   - Requirements: REQ-43.1 to REQ-43.3, REQ-43.5, REQ-34.4, REQ-19.5.
   - Verification: `uv run pytest tests/ai/test_eval_dataset.py`.
   - Done when: 25 to 40 cases cover every required category and shared cases agree with the mock fixtures.
-  - [ ] 32.1 Write the cases with the fields in REQ-43.2: English, Hindi, Hinglish, routine bills, misleading urgent messages, either/or ambiguous amounts, unambiguous multiple amounts, missing information, words-only amounts, non-financial text, several prompt-injection attempts, and image cases that reference the synthetic screenshots.
-  - [ ] 32.2 Tests: the file parses, required categories are present, expected values are internally consistent, and every mock fixture sample matches its dataset entry after post-processing.
-  - [ ] 32.3 State in the dataset notes that no accuracy figures exist until a real run is recorded.
+  - [x] 32.1 Write the cases with the fields in REQ-43.2: English, Hindi, Hinglish, routine bills, misleading urgent messages, either/or ambiguous amounts, unambiguous multiple amounts, missing information, words-only amounts, non-financial text, several prompt-injection attempts, and image cases that reference the synthetic screenshots.
+  - [x] 32.2 Tests: the file parses, required categories are present, expected values are internally consistent, and every mock fixture sample matches its dataset entry after post-processing.
+  - [x] 32.3 State in the dataset notes that no accuracy figures exist until a real run is recorded.
 
-- [ ] 33. Consolidated regression and consistency suites
+- [x] 33. Consolidated regression and consistency suites
   - Objective: Cross-cutting checks that keep the public contract stable across providers and storage.
   - Depends on: 32.
   - Files: `tests/api/test_openapi.py`, `tests/api/test_contract_consistency.py`, `tests/api/test_error_consistency.py`, `tests/api/test_logging_privacy.py`, `tests/api/test_injection.py`, `tests/unit/test_architecture.py`.
   - Requirements: REQ-41 (all items), REQ-01.3, REQ-22.10, REQ-31.5, REQ-34, REQ-36.5, REQ-37, REQ-38, REQ-39, REQ-40, REQ-46, NFR-03, NFR-05, NFR-06, NFR-07, NFR-09.
   - Verification: `uv run pytest`.
   - Done when: the whole default suite passes offline and the architecture rules are enforced by tests.
-  - [ ] 33.1 OpenAPI verification: every endpoint, request and response schema, documented error responses, the AI-processing notice, the readiness exception, and no secret values.
-  - [ ] 33.2 Cross-provider consistency: mock and fake-Gemini results have the same key set and types for text and image. Cross-repository consistency: the contract suite for memory (and PostgreSQL under `db`).
-  - [ ] 33.3 Error consistency: every code produces the envelope with `request_id`, status codes match the design 11.1 table, no stack traces or secrets.
-  - [ ] 33.4 Logging privacy: sentinel OTP, key, message text, image bytes and session UUID absent from logs, errors and stored data across text, image and failure flows at DEBUG level.
-  - [ ] 33.5 Prompt-injection suite using synthetic inputs through mock and fake Gemini: server-controlled fields unaffected, schema valid, no safe or verified claims in fixtures.
-  - [ ] 33.6 Architecture tests (AST-based): only `app/ai/gemini.py` imports `google.genai`, only database modules import SQLAlchemy and asyncpg, `services` do not import FastAPI, `ai` does not import `services`, `repositories` or `api`, no `float` annotations for money fields, no Phase 2 modules present.
-  - [ ] 33.7 Run `uv run ruff check .`, `uv run ruff format --check .` and `uv run pytest` and fix failures.
+  - [x] 33.1 OpenAPI verification: every endpoint, request and response schema, documented error responses, the AI-processing notice, the readiness exception, and no secret values.
+  - [x] 33.2 Cross-provider consistency: mock and fake-Gemini results have the same key set and types for text and image. Cross-repository consistency: the contract suite for memory (and PostgreSQL under `db`).
+  - [x] 33.3 Error consistency: every code produces the envelope with `request_id`, status codes match the design 11.1 table, no stack traces or secrets.
+  - [x] 33.4 Logging privacy: sentinel OTP, key, message text, image bytes and session UUID absent from logs, errors and stored data across text, image and failure flows at DEBUG level.
+  - [x] 33.5 Prompt-injection suite using synthetic inputs through mock and fake Gemini: server-controlled fields unaffected, schema valid, no safe or verified claims in fixtures.
+  - [x] 33.6 Architecture tests (AST-based): only `app/ai/gemini.py` imports `google.genai`, only database modules import SQLAlchemy and asyncpg, `services` do not import FastAPI, `ai` does not import `services`, `repositories` or `api`, no `float` annotations for money fields, no Phase 2 modules present. _Adjustment recorded in Phase 1 closing: the "no Phase 2 modules present" check is a manual review in `docs/phase1-completion-checklist.md` section 3, not a permanent test, because such a test would fail when approved Phase 2 work begins. The other rules are AST tests in `tests/unit/test_architecture.py`._
+  - [x] 33.7 Run `uv run ruff check .`, `uv run ruff format --check .` and `uv run pytest` and fix failures.
 
-- [ ] 34. Documentation, environment reference and known limitations
+- [x] 34. Documentation, environment reference and known limitations
   - Objective: Setup and integration documentation that works from a clean checkout.
   - Depends on: 33.
   - Files: `backend/README.md`, `docs/frontend-handoff.md`, `docs/mock-fixture-catalogue.md`, `backend/.env.example`.
   - Requirements: REQ-45, REQ-08, REQ-14.5, REQ-17.6, REQ-16.6, REQ-34.5, REQ-37.4, REQ-47.6, NFR-08.
   - Verification: follow `backend/README.md` step by step in a fresh shell, and run `uv sync --locked`.
   - Done when: a new developer can run mock mode, run the tests, configure Gemini, configure the Session Pooler and run the migration from the README alone.
-  - [ ] 34.1 Write `backend/README.md`: prerequisites, installing `uv`, `uv sync --locked`, running in mock and memory mode with the factory command, the environment variable reference table, JSON list format, Gemini configuration, Supabase Session Pooler configuration (percent-encoding, future alternatives noted only), Alembic and cleanup commands, test and lint commands, markers, troubleshooting, and the Render start command.
-  - [ ] 34.2 Add `curl` examples for every endpoint and every error code.
-  - [ ] 34.3 Update the frontend handoff and fixture catalogue for the image endpoint and final enumerations.
-  - [ ] 34.4 Add a Known limitations section: process-local limits that are not a spending cap, session ID is not authentication, manual expiry cleanup, heuristic redaction, unverified image and words-only amounts, JPEG re-encoding, prompt-injection resistance not guaranteed, framework temporary files, no accuracy measurements.
-  - [ ] 34.5 Verify the final `.env.example` against the settings table.
+  - [x] 34.1 Write `backend/README.md`: prerequisites, installing `uv`, `uv sync --locked`, running in mock and memory mode with the factory command, the environment variable reference table, JSON list format, Gemini configuration, Supabase Session Pooler configuration (percent-encoding, future alternatives noted only), Alembic and cleanup commands, test and lint commands, markers, troubleshooting, and the Render start command.
+  - [x] 34.2 Add `curl` examples for every endpoint and every error code.
+  - [x] 34.3 Update the frontend handoff and fixture catalogue for the image endpoint and final enumerations.
+  - [x] 34.4 Add a Known limitations section: process-local limits that are not a spending cap, session ID is not authentication, manual expiry cleanup, heuristic redaction, unverified image and words-only amounts, JPEG re-encoding, prompt-injection resistance not guaranteed, framework temporary files, no accuracy measurements.
+  - [x] 34.5 Verify the final `.env.example` against the settings table.
 
-- [ ]* 35. Optional enhancements (deferrable)
+- [ ]* 35. Optional enhancements (deferrable). **Deferred at Phase 1 closing: not implemented, not ticked.**
   - Objective: Useful extras that Phase 1 can ship without.
   - Depends on: 33.
   - Files: `scripts/run_eval.py`, `app/services/extraction_postprocess.py`, `app/services/image_input.py`, `tests/*`.
@@ -447,16 +447,16 @@ Requirement references use `REQ-nn` or `REQ-nn.m` from `requirements.md`, and `N
   - [ ]* 35.5 Additional live Gemini coverage (image, Hindi image text, injection attempts).
   - [ ]* 35.6 Verify the documented Render start command against a Render service.
 
-- [ ] 36. Phase 1 completion checklist and Checkpoint 1.8
+- [x] 36. Phase 1 completion checklist and Checkpoint 1.8
   - Objective: Confirm the definition of done with evidence.
   - Depends on: 34.
   - Files: `docs/phase1-completion-checklist.md`, all earlier files for review.
   - Requirements: definition of done items 1 to 15, REQ-42, REQ-46, REQ-47, NFR-01 to NFR-11 (as applicable).
   - Verification: the commands below, plus the consolidated manual run.
   - Done when: every checklist item has a result and evidence, and open limitations are listed.
-  - [ ] 36.1 Write `docs/phase1-completion-checklist.md` mapping each definition-of-done item to a command, a test or a manual result.
-  - [ ] 36.2 Final architecture review against the steering files: dependency direction, scope exclusions, no Phase 2 functionality, no hardcoded model or credentials, no `requirements.txt`.
-  - [ ] 36.3 Manual (authorised): one consolidated live run with Gemini and PostgreSQL: a text analysis, an image analysis, retrieval after an application restart, one migration. Record results without accuracy claims.
+  - [x] 36.1 Write `docs/phase1-completion-checklist.md` mapping each definition-of-done item to a command, a test or a manual result.
+  - [x] 36.2 Final architecture review against the steering files: dependency direction, scope exclusions, no Phase 2 functionality, no hardcoded model or credentials, no `requirements.txt`.
+  - [x] 36.3 Manual (authorised): one consolidated live run with Gemini and PostgreSQL: a text analysis, an image analysis, retrieval after an application restart, one migration. Record results without accuracy claims.
   - Checkpoint 1.8 completed functionality: the full Phase 1 backend.
   - Checkpoint 1.8 verification commands (from `backend/`): `uv sync --locked`, `uv run ruff check .`, `uv run ruff format --check .`, `uv run pytest`, `uv run uvicorn app.main:create_app --factory --reload`.
   - Expected results: everything passes offline, mock mode works with no credentials, and the checklist is complete.

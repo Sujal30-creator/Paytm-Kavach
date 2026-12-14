@@ -1,0 +1,51 @@
+{
+  "id": "image_en_electricity_499",
+  "description": "Screenshot fixture: English electricity bill with one requested amount.",
+  "samples": [],
+  "image_sha256": [
+    "fcd831730d0fc0b79ac7cefac90073df407605cb25c980f55d7be885ac04fc52",
+    "7f2b103b3c0e2d871764f83da8d618d2ba17c9ad956fa9f492a4c1e27c962a0a"
+  ],
+  "extraction": {
+    "sufficient_input": true,
+    "detected_language": "en",
+    "financial_intent": "payment_request",
+    "message_category": "utility_bill",
+    "claimed_organisation": "Sunrise Power Ltd",
+    "claimed_recipient_name": null,
+    "claimed_recipient_handle": null,
+    "payment_purpose": "Electricity bill",
+    "amounts": [
+      {
+        "value": "499",
+        "currency": "INR",
+        "role": "requested",
+        "evidence_text": "electricity bill of ₹499"
+      }
+    ],
+    "deadlines": [
+      "Pay by 15 Jan"
+    ],
+    "urgency_indicators": [
+      "to avoid disconnection"
+    ],
+    "evidence": [
+      "electricity bill of ₹499 is due"
+    ],
+    "observed_facts": [
+      "The screenshot asks for ₹499 for an electricity bill by 15 Jan."
+    ],
+    "inferred_concerns": [],
+    "missing_information": [
+      "The screenshot does not say who will receive the payment."
+    ],
+    "ambiguity_indicators": [
+      "recipient_unclear"
+    ],
+    "explanation": "The screenshot asks you to pay ₹499 for an electricity bill by 15 Jan. It does not say who will receive the payment. This analysis cannot confirm that the message is genuine.",
+    "suggested_next_steps": [
+      "Check the amount in the provider's official app or on your paper bill.",
+      "Do not share OTPs or PINs with anyone."
+    ]
+  }
+}

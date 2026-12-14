@@ -2,7 +2,8 @@
 
 Fixture selection is by exact match only: the submitted text is reduced to a match key
 (Unicode NFC, case-folded, whitespace collapsed) and compared with the registered sample
-messages. There is no keyword or heuristic matching. Any other input receives the documented
+messages. There is no keyword or heuristic matching. Images are matched by the SHA-256 of the
+original upload bytes (never the filename). Any other input receives the documented
 ``unmatched`` result. Identical input always returns identical extracted content.
 """
 
@@ -27,6 +28,7 @@ class Fixture:
     description: str
     samples: tuple[str, ...]
     extraction: ModelExtraction
+    image_sha256: tuple[str, ...] = ()
 
 
 @lru_cache
@@ -40,6 +42,7 @@ def load_fixtures() -> tuple[Fixture, ...]:
                 description=data["description"],
                 samples=tuple(data["samples"]),
                 extraction=ModelExtraction.model_validate(data["extraction"]),
+                image_sha256=tuple(data.get("image_sha256", [])),
             )
         )
     return tuple(fixtures)
@@ -55,6 +58,7 @@ class MockProvider:
         """``fail_with`` is for tests only. It is not reachable from settings or any endpoint."""
         self._fail_with = fail_with
         self._by_text: dict[str, Fixture] = {}
+        self._by_image: dict[str, Fixture] = {}
         self._unmatched: Fixture | None = None
         for fixture in load_fixtures():
             if fixture.id == UNMATCHED_ID:
@@ -64,6 +68,10 @@ class MockProvider:
                 if key in self._by_text:
                     raise ValueError(f"duplicate mock sample in fixture {fixture.id}")
                 self._by_text[key] = fixture
+            for digest in fixture.image_sha256:
+                if digest in self._by_image:
+                    raise ValueError(f"duplicate mock image digest in fixture {fixture.id}")
+                self._by_image[digest] = fixture
         if self._unmatched is None:
             raise ValueError("the unmatched fixture is missing")
 
@@ -76,15 +84,18 @@ class MockProvider:
         assert self._unmatched is not None
         return self._by_text.get(match_key(text), self._unmatched)
 
+    def select_image_fixture(self, source_sha256: str) -> Fixture:
+        assert self._unmatched is not None
+        return self._by_image.get(source_sha256, self._unmatched)
+
     async def analyse_text(self, input: TextInput, *, timeout_seconds: float) -> ModelExtraction:
         self._maybe_fail()
         return self.select_text_fixture(input.text).extraction.model_copy(deep=True)
 
     async def analyse_image(self, input: ImageInput, *, timeout_seconds: float) -> ModelExtraction:
-        # Image fixtures arrive with the image milestone. Until then every image is unmatched.
+        # Matched by the SHA-256 of the original upload (never by filename or content guesses).
         self._maybe_fail()
-        assert self._unmatched is not None
-        return self._unmatched.extraction.model_copy(deep=True)
+        return self.select_image_fixture(input.source_sha256).extraction.model_copy(deep=True)
 
     async def aclose(self) -> None:
         return None

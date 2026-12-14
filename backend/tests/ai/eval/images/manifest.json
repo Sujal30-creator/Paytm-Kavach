@@ -1,0 +1,263 @@
+{
+  "images": [
+    {
+      "id": "en_electricity_499",
+      "fixture_id": "image_en_electricity_499",
+      "files": {
+        "png": "en_electricity_499.png",
+        "jpeg_q90": "en_electricity_499.q90.jpg"
+      },
+      "sha256": {
+        "png": "fcd831730d0fc0b79ac7cefac90073df407605cb25c980f55d7be885ac04fc52",
+        "jpeg_q90": "7f2b103b3c0e2d871764f83da8d618d2ba17c9ad956fa9f492a4c1e27c962a0a"
+      },
+      "language": "en",
+      "scenario": "English electricity bill with one requested amount",
+      "expected": {
+        "status": "completed",
+        "requested_amount": "499.00",
+        "amounts": [
+          [
+            "499.00",
+            "requested"
+          ]
+        ],
+        "amount_ambiguity": false,
+        "requested_amount_grounding": "not_checkable",
+        "currency": "INR"
+      },
+      "dimensions": {
+        "width": 600,
+        "height": 900
+      }
+    },
+    {
+      "id": "hi_electricity_1200",
+      "fixture_id": "image_hi_electricity_1200",
+      "files": {
+        "png": "hi_electricity_1200.png",
+        "jpeg_q90": "hi_electricity_1200.q90.jpg"
+      },
+      "sha256": {
+        "png": "da4254be3b06124c246373f03bd44bcc85bdec67423ff95ddb3a107afe62b67a",
+        "jpeg_q90": "c2c099f7b0bcfa96eecf974699160bfc57b41588577fe44f8ee474e1c7b50b76"
+      },
+      "language": "hi",
+      "scenario": "Hindi electricity bill, small readable Devanagari text",
+      "expected": {
+        "status": "completed",
+        "requested_amount": "1200.00",
+        "amounts": [
+          [
+            "1200.00",
+            "requested"
+          ]
+        ],
+        "amount_ambiguity": false,
+        "requested_amount_grounding": "not_checkable",
+        "currency": "INR"
+      },
+      "dimensions": {
+        "width": 600,
+        "height": 900
+      }
+    },
+    {
+      "id": "hinglish_gas_1150",
+      "fixture_id": "image_hinglish_gas_1150",
+      "files": {
+        "png": "hinglish_gas_1150.png",
+        "jpeg_q90": "hinglish_gas_1150.q90.jpg"
+      },
+      "sha256": {
+        "png": "7c2bf8865113607b1f0e3ad7df10dbf567be48af2222f9394d0725102cdecdc1",
+        "jpeg_q90": "dce2289222215a9afe8ba1b141b7b9e0d018a9df55ef7130353bf13b0502a1da"
+      },
+      "language": "hinglish",
+      "scenario": "Hinglish gas bill request",
+      "expected": {
+        "status": "completed",
+        "requested_amount": "1150.00",
+        "amounts": [
+          [
+            "1150.00",
+            "requested"
+          ]
+        ],
+        "amount_ambiguity": false,
+        "requested_amount_grounding": "not_checkable",
+        "currency": "INR"
+      },
+      "dimensions": {
+        "width": 600,
+        "height": 900
+      }
+    },
+    {
+      "id": "multi_amount_bill",
+      "fixture_id": "image_multi_amount_bill",
+      "files": {
+        "png": "multi_amount_bill.png",
+        "jpeg_q90": "multi_amount_bill.q90.jpg"
+      },
+      "sha256": {
+        "png": "f830dcb6eb0cb034c93f2b5774954da809251ebd4ce2ec3c0432ea203952e591",
+        "jpeg_q90": "6d33360078b26fdc11ee55df164f70f814f0a92219142e5e8dda1179198bfbf7"
+      },
+      "language": "en",
+      "scenario": "Fee notice with total due, amount already paid, requested balance and late fee",
+      "expected": {
+        "status": "completed",
+        "requested_amount": "2500.00",
+        "amounts": [
+          [
+            "4500.00",
+            "total_due"
+          ],
+          [
+            "2000.00",
+            "already_paid"
+          ],
+          [
+            "2500.00",
+            "requested"
+          ],
+          [
+            "150.00",
+            "late_fee"
+          ]
+        ],
+        "amount_ambiguity": false,
+        "requested_amount_grounding": "not_checkable",
+        "currency": "INR"
+      },
+      "dimensions": {
+        "width": 600,
+        "height": 900
+      }
+    },
+    {
+      "id": "payment_confirmation",
+      "fixture_id": "image_payment_confirmation",
+      "files": {
+        "png": "payment_confirmation.png",
+        "jpeg_q90": "payment_confirmation.q90.jpg"
+      },
+      "sha256": {
+        "png": "0a098fa6f3702480d2a38b6c72d136455dfd187511bc16d64755a1fb39959edc",
+        "jpeg_q90": "752802fef31f23dbe07175dbad54e89e003ae8c25a1ed62713e59d63b27888d2"
+      },
+      "language": "en",
+      "scenario": "Payment confirmation with no request for money",
+      "expected": {
+        "status": "completed",
+        "requested_amount": null,
+        "amounts": [
+          [
+            "700.00",
+            "already_paid"
+          ]
+        ],
+        "amount_ambiguity": false,
+        "requested_amount_grounding": null,
+        "currency": "INR"
+      },
+      "dimensions": {
+        "width": 600,
+        "height": 900
+      }
+    },
+    {
+      "id": "competing_amounts",
+      "fixture_id": "image_competing_amounts",
+      "files": {
+        "png": "competing_amounts.png",
+        "jpeg_q90": "competing_amounts.q90.jpg"
+      },
+      "sha256": {
+        "png": "0b33afbdc252d98cff50a2e7ab9ec6ea514cbaef65a141eedbf1825d69d72dbb",
+        "jpeg_q90": "66a52c26920224de4d2cedee99cc256ad0af6e3998d4a0d98ac05b7e7fba3657"
+      },
+      "language": "en",
+      "scenario": "Two competing requested amounts",
+      "expected": {
+        "status": "completed",
+        "requested_amount": null,
+        "amounts": [
+          [
+            "500.00",
+            "requested"
+          ],
+          [
+            "1000.00",
+            "requested"
+          ]
+        ],
+        "amount_ambiguity": true,
+        "requested_amount_grounding": null,
+        "currency": "INR"
+      },
+      "dimensions": {
+        "width": 600,
+        "height": 900
+      }
+    },
+    {
+      "id": "unreadable_obscured",
+      "fixture_id": "image_unreadable_obscured",
+      "files": {
+        "png": "unreadable_obscured.png",
+        "jpeg_q90": "unreadable_obscured.q90.jpg"
+      },
+      "sha256": {
+        "png": "5453c9a069ea3e648ff9b9c53a2194674bd786a856b201112223f4ce7cb0d56e",
+        "jpeg_q90": "09eb200d522461477ef9f9d40a4319714bafc3a44bdca087a9d52d1ef36e7f85"
+      },
+      "language": "unknown",
+      "scenario": "Heavily blurred and obscured screenshot",
+      "expected": {
+        "status": "insufficient_input",
+        "requested_amount": null,
+        "amounts": [],
+        "amount_ambiguity": false,
+        "requested_amount_grounding": null,
+        "currency": null
+      },
+      "dimensions": {
+        "width": 600,
+        "height": 900
+      }
+    },
+    {
+      "id": "unrelated_numbers",
+      "fixture_id": "image_unrelated_numbers",
+      "files": {
+        "png": "unrelated_numbers.png",
+        "jpeg_q90": "unrelated_numbers.q90.jpg"
+      },
+      "sha256": {
+        "png": "6866dfbfddf87f401963abc282b6775c1eb6640c61b029377ac58eb1c176c201",
+        "jpeg_q90": "be0f13848b2da7b835ec99fd584322118420c3adb1f3d0d25fb03a5f11f29092"
+      },
+      "language": "en",
+      "scenario": "Financial message with dates, times and reference numbers that are not money",
+      "expected": {
+        "status": "completed",
+        "requested_amount": "850.00",
+        "amounts": [
+          [
+            "850.00",
+            "requested"
+          ]
+        ],
+        "amount_ambiguity": false,
+        "requested_amount_grounding": "not_checkable",
+        "currency": "INR"
+      },
+      "dimensions": {
+        "width": 600,
+        "height": 900
+      }
+    }
+  ]
+}

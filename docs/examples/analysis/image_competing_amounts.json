@@ -1,0 +1,71 @@
+{
+  "analysis_id": "d07187de-ce2d-42e4-9a73-f58183c39ac2",
+  "input_type": "image",
+  "status": "completed",
+  "created_at": "2026-12-14T09:23:07.947010Z",
+  "expires_at": "2026-12-15T09:23:07.947010Z",
+  "result": {
+    "detected_language": "en",
+    "financial_intent": "payment_request",
+    "message_category": "merchant_or_service_charge",
+    "claimed_organisation": "Metro Fitness Club",
+    "claimed_recipient": null,
+    "payment_purpose": "Membership renewal",
+    "requested_amount": null,
+    "requested_amount_grounding": null,
+    "amount_ambiguity": true,
+    "amounts": [
+      {
+        "amount": "500.00",
+        "currency": "INR",
+        "role": "requested",
+        "evidence_text": "₹500 for the monthly plan",
+        "grounding": "not_checkable"
+      },
+      {
+        "amount": "1000.00",
+        "currency": "INR",
+        "role": "requested",
+        "evidence_text": "₹1,000 for the quarterly plan",
+        "grounding": "not_checkable"
+      }
+    ],
+    "deadlines": [
+      "today"
+    ],
+    "urgency_indicators": [],
+    "evidence": [
+      {
+        "text": "Pay ₹500 for the monthly plan or ₹1,000 for the quarterly plan",
+        "found_in_input": null
+      }
+    ],
+    "observed_facts": [
+      "The screenshot offers two payment options, ₹500 or ₹1,000."
+    ],
+    "inferred_concerns": [],
+    "missing_information": [
+      "The screenshot does not say who will receive the payment."
+    ],
+    "ambiguity_indicators": [
+      "recipient_unclear",
+      "amount_ambiguous"
+    ],
+    "explanation": "The screenshot offers two plans, ₹500 monthly or ₹1,000 quarterly, so it does not name a single amount to pay. This analysis cannot confirm that the message is genuine.",
+    "suggested_next_steps": [
+      "Check the amount in the provider's official app or on your paper bill.",
+      "Do not share OTPs or PINs with anyone."
+    ]
+  },
+  "meta": {
+    "provider": "mock",
+    "execution_mode": "mock",
+    "model": null,
+    "prompt_version": "v1",
+    "schema_version": "1",
+    "external_ai_processing": false,
+    "persistence": "ephemeral",
+    "verification_performed": false,
+    "request_id": "5bcce2e1985c457c"
+  }
+}

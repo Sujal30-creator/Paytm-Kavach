@@ -112,4 +112,8 @@ async def test_there_is_no_endpoint_that_lists_or_searches_analyses(client):
         assert response.status_code in (404, 405, 307)
     schema = (await client.get("/openapi.json")).json()
     analysis_paths = sorted(p for p in schema["paths"] if "analysis" in p)
-    assert analysis_paths == ["/api/v1/analysis/text", "/api/v1/analysis/{analysis_id}"]
+    assert analysis_paths == [
+        "/api/v1/analysis/image",
+        "/api/v1/analysis/text",
+        "/api/v1/analysis/{analysis_id}",
+    ]

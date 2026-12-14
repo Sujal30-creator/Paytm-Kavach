@@ -1,20 +1,24 @@
 """Analysis endpoints. Routes stay thin: parse, call the service, set status and headers."""
 
+from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Request, Response
+from fastapi import APIRouter, File, Request, Response, UploadFile
 
 from app.api.deps import AnalysisServiceDep, SessionKeyDep, SettingsDep
 from app.core.error_handlers import request_id_of
+from app.core.errors import AppError
 from app.schemas.analysis import AnalysisResponse, TextAnalysisRequest
 from app.schemas.errors import ErrorResponse
+from app.services.image_input import ALLOWED_MIME_TYPES, normalise_mime, read_upload
 
 router = APIRouter(prefix="/analysis", tags=["analysis"])
 
 _ERRORS = {
     404: "analysis_not_found: missing, expired, or owned by another session (identical body).",
-    413: "payload_too_large: the request body is too large.",
-    422: "validation_error, invalid_session or ai_input_rejected.",
+    413: "payload_too_large: the request body or the image file is too large.",
+    415: "unsupported_media_type: only JPEG, PNG and WebP images (checked by content).",
+    422: "validation_error, invalid_session, invalid_image or ai_input_rejected.",
     429: "rate_limit_exceeded or ai_rate_limited.",
     502: "ai_output_invalid or ai_provider_error.",
     503: "database_unavailable, service_busy, ai_provider_unavailable, ai_provider_misconfigured.",
@@ -48,6 +52,55 @@ async def analyse_text(
     In live mode the text is sent to Google's Gemini service: use synthetic data only.
     """
     created = await service.analyse_text(body.text, session_key, request_id_of(request))
+    response.headers["Location"] = f"{settings.api_v1_prefix}/analysis/{created.analysis_id}"
+    return created
+
+
+@router.post(
+    "/image",
+    response_model=AnalysisResponse,
+    status_code=201,
+    summary="Analyse a screenshot",
+    responses=_errors(413, 415, 422, 429, 502, 503, 504),
+)
+async def analyse_image(
+    request: Request,
+    response: Response,
+    session_key: SessionKeyDep,
+    service: AnalysisServiceDep,
+    settings: SettingsDep,
+    file: Annotated[
+        UploadFile,
+        File(description="A JPEG, PNG or WebP screenshot (multipart form field `file`)."),
+    ],
+) -> AnalysisResponse:
+    """Extract structured financial information from a screenshot.
+
+    Send `multipart/form-data` with one `file` field and the `X-Demo-Session-Id` header (a
+    client-generated UUID, not authentication). Other form fields are ignored. Accepted formats:
+    JPEG, PNG and WebP (checked by content, not the file name or declared type), up to the
+    configured size and dimension limits. Animated or multi-frame images are rejected.
+
+    The image is re-encoded as a plain JPEG with all metadata removed, analysed, and then
+    discarded. Only the extracted result is saved (for 24 hours, for the same session).
+
+    Amounts read from an image are never checked against text, so every amount has the grounding
+    `not_checkable`. A screenshot that cannot be read reliably returns 201 with status
+    `insufficient_input` and no payment details, which is not an error. Returns 201 with a
+    `Location` header.
+
+    In live mode the image is sent to Google's Gemini service: use synthetic data only.
+    """
+    declared = normalise_mime(file.content_type)
+    try:
+        if declared not in ALLOWED_MIME_TYPES:
+            raise AppError(
+                "unsupported_media_type", details={"reason": "declared_type_not_allowed"}
+            )
+        raw = await read_upload(file, settings.max_image_bytes)
+        created = await service.analyse_image(raw, declared, session_key, request_id_of(request))
+    finally:
+        await file.close()
     response.headers["Location"] = f"{settings.api_v1_prefix}/analysis/{created.analysis_id}"
     return created
 

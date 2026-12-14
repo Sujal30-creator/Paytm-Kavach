@@ -67,6 +67,7 @@ def get_analysis_service(container: ContainerDep) -> AnalysisService:
         admission=container.admission,
         retry_policy=container.retry_policy,
         retry_runtime=container.retry_runtime,
+        image_processor=container.image_processor,
     )
 
 

@@ -344,10 +344,16 @@ async def test_provider_never_retries_by_itself():
     assert len(client.calls) == 1
 
 
-async def test_image_analysis_is_not_available_yet():
-    image = ImageInput(b"x", "image/jpeg", 1, 1, "0" * 64, "v1")
-    with pytest.raises(errors.ProviderInputRejected):
-        await provider(FakeGenAIClient()).analyse_image(image, timeout_seconds=1)
+async def test_image_analysis_sends_one_inline_image_part_and_the_image_prompt():
+    client = FakeGenAIClient(ok_response())
+    image = ImageInput(b"\xff\xd8jpeg-bytes", "image/jpeg", 1, 1, "0" * 64, "v1")
+    result = await provider(client).analyse_image(image, timeout_seconds=5)
+    assert result.sufficient_input
+    (call,) = client.calls
+    image_part, text_part = call["contents"]
+    assert image_part.inline_data.data == b"\xff\xd8jpeg-bytes"
+    assert image_part.inline_data.mime_type == "image/jpeg"
+    assert text_part == load_prompts("v1").image_task
 
 
 # ---- secrets and privacy -----------------------------------------------------------------------

@@ -24,6 +24,13 @@ class RepositoryUnavailable(Exception):
     """The storage backend cannot be used right now. Never carries driver text."""
 
 
+class RepositoryError(Exception):
+    """A storage failure that is not an availability problem (for example corrupt stored data).
+
+    Never carries driver text. The application reports it as ``internal_error``.
+    """
+
+
 class AnalysisRecord(BaseModel):
     """The persisted analysis. It holds the minimised result only, never the original input."""
 

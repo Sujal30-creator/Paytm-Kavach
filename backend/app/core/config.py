@@ -195,6 +195,8 @@ def _check_database_url(secret: SecretStr) -> str | None:
         return "must use the postgresql+asyncpg scheme"
     if not host or not parsed.path.strip("/"):
         return "must include a host and a database name"
+    if parsed.query:
+        return "must not contain query parameters (use DB_SSL_MODE and the other DB_* settings)"
     return None
 
 

@@ -1258,6 +1258,15 @@ Memory and safety:
 - **Request-body limiting.** `core/middleware.py` wraps the ASGI `receive` callable for POST analysis routes. It counts the bytes actually received. The limit is `MAX_IMAGE_BYTES` plus a fixed 64 KiB multipart overhead allowance (boundary lines, part headers and filename) for the image route, and `MAX_TEXT_CHARS * 6 + 4096` bytes for the text route (six bytes covers a JSON `\uXXXX` escape per character). A declared `Content-Length` above the limit is rejected before reading. Independently of that header, the wrapper raises the 413 `payload_too_large` error as soon as the received bytes exceed the limit, which stops multipart parsing and spooling at the limit even for chunked requests. The bounded chunk read in step 2 is a second, route-level check and is not the only control. Residual risk: the 64 KiB allowance means a body can exceed `MAX_IMAGE_BYTES` by up to that amount before the route-level check applies.
 - JPEG re-encoding is lossy. At quality 90, screenshot text remains readable for the model. Lossless PNG is larger and could exceed provider request limits. Milestone 1.6 evaluates JPEG quality 90 against PNG with the chosen model on synthetic screenshots, including small Hindi text and monetary values, and records the observed extraction quality. JPEG q90 stays the default unless that evaluation shows a clear problem.
 
+### 9.1 Implementation notes (Milestone 1.6)
+
+- The width, height and pixel limits are checked from the image header with the configured `MAX_IMAGE_*` settings. The global `Image.MAX_IMAGE_PIXELS` is never changed per request. `DecompressionBombWarning` is turned into an error once at import.
+- `ImageProcessor` allows two running jobs and eight waiting requests (more get `service_busy`). A worker thread cannot be interrupted, so a slot is released only when the thread finishes, which keeps running jobs bounded even when requests are cancelled.
+- Mock images are matched by the SHA-256 of the original upload. Each fixture registers its PNG and its JPEG q90 digest. Fixtures and manifest come from `backend/scripts/generate_screenshot_fixtures.py` (Chrome headless, because Pillow here has no Devanagari shaping).
+- Gemini image calls send `[inline image part, image_task.md]` with no nonce, under the same schema, retry, timeout and admission controls as text. `image_task.md` exists in `v1` and `v2`.
+- The live PNG versus JPEG q90 evaluation (14 Dec 2026, `gemini-3.1-flash-lite`, prompt v2) found identical extractions for all 8 scenarios and no reason to change the encoding. JPEG q90 stays. Details and limitations are in `docs/image-encoding-evaluation.md`.
+- Starlette spools multipart parts through its own temporary file. Kavach adds no file storage of its own.
+
 ## 10. Persistence design
 
 ### 10.1 Repository interface
@@ -1320,6 +1329,16 @@ JSONB versus relational columns: the structured result is stored as JSONB becaus
 - SSL: `DB_SSL_MODE=require` maps to the asyncpg `ssl` connect argument. The exact mapping is confirmed in milestone 1.7 against a live connection.
 - Pool sizes default small (5 plus 5 overflow) to respect pooler client limits.
 - Package compatibility (SQLAlchemy, Alembic, asyncpg, Supabase TLS) is not assumed. Milestone 1.7 resolves Python 3.11-compatible versions, installs them, and verifies the actual behaviour (async engine, JSONB round trip, async Alembic migration, the asyncpg `ssl` argument) against a local PostgreSQL first and then the Supabase Session Pooler.
+
+### 10.5.1 Verified versions and findings (milestone 1.7, local PostgreSQL 17)
+
+- Resolved on Python 3.11.17: SQLAlchemy 2.1.10, asyncpg 0.32.0, Alembic 1.20.1 (with greenlet 3.5.6, Mako 1.4.3).
+- Verified against a local PostgreSQL: lazy async engine, `pool_pre_ping` reconnecting after the server killed a pooled connection, JSONB round trip with money as exact decimal strings, async Alembic upgrade, downgrade and re-upgrade, bounded batched deletes (`FOR UPDATE SKIP LOCKED`), and 60 concurrent writes over a 5+5 pool.
+- asyncpg `ssl="require"` encrypts and refuses a server without TLS ("rejected SSL upgrade"), so there is no plain-text fallback. It does not verify the server certificate. `ssl=False` is used only for local and test.
+- No connection `server_settings` are sent, because shared poolers can reject unknown startup parameters. `timestamptz` makes the session time zone irrelevant.
+- Alembic's async environment starts its own event loop, so tests run it in a worker thread.
+- SQLAlchemy's `AsyncEngine` has no `hide_parameters` attribute (it is on `.sync_engine`). URLs with query parameters are rejected by settings so TLS has a single source, `DB_SSL_MODE`.
+- Verified manually by the developer on 14 Dec 2026 against the Supabase Session Pooler (port 5432, `DB_SSL_MODE=require`): migration `0001`, restart persistence, session isolation, TLS 1.3, and a cleanup run that deleted nothing because no record had expired. Recorded in `docs/supabase-verification.md`. Server certificate verification, Data API exposure and Row Level Security were not verified.
 
 ### 10.6 Migration strategy
 

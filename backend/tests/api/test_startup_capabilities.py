@@ -32,19 +32,31 @@ def test_mock_mode_has_no_live_limits(make_settings):
     assert container.admission is None and container.retry_policy is None
 
 
-def test_valid_postgres_configuration_passes_settings_but_fails_startup(make_settings):
+def test_valid_postgres_configuration_starts_with_a_lazy_repository(make_settings):
+    # Changed in milestone 1.7: PostgreSQL persistence now exists. Startup opens no connection.
+    from app.repositories.postgres import PostgresRepository
+
+    container = create_app(make_settings(**POSTGRES)).state.container
+    assert isinstance(container.repository, PostgresRepository)
+    assert container.repository.durability == "durable"
+
+
+def test_gemini_with_postgres_starts(make_settings, monkeypatch):
+    from tests.ai.fakes import FakeGenAIClient
+
+    monkeypatch.setattr("app.ai.gemini.build_gemini_client", lambda *a, **k: FakeGenAIClient())
+    container = create_app(make_settings(**GEMINI, **POSTGRES)).state.container
+    assert container.provider.name == "gemini" and container.repository.durability == "durable"
+
+
+def test_a_configured_capability_that_was_not_created_is_never_replaced(make_settings):
+    from app.core.container import build_container
+
     settings = make_settings(**POSTGRES)
     with pytest.raises(ConfigurationError) as info:
-        create_app(settings)
-    message = str(info.value)
-    assert "PERSISTENCE_MODE=postgres" in message and "not available in this build" in message
-    assert "fake-pass-word-123" not in message
-
-
-def test_gemini_with_postgres_reports_only_the_capability_that_is_still_missing(make_settings):
-    with pytest.raises(ConfigurationError) as info:
-        create_app(make_settings(**GEMINI, **POSTGRES))
-    assert len(info.value.problems) == 1 and "PERSISTENCE_MODE=postgres" in info.value.problems[0]
+        build_container(settings, provider=object(), repository=None)
+    assert "no PostgreSQL repository was created" in str(info.value)
+    assert "fake-pass-word-123" not in str(info.value)
 
 
 def test_an_injected_implementation_satisfies_the_capability(make_settings):

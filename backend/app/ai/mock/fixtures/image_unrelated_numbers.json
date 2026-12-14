@@ -1,0 +1,51 @@
+{
+  "id": "image_unrelated_numbers",
+  "description": "Screenshot fixture: Financial message with dates, times and reference numbers that are not money.",
+  "samples": [],
+  "image_sha256": [
+    "6866dfbfddf87f401963abc282b6775c1eb6640c61b029377ac58eb1c176c201",
+    "be0f13848b2da7b835ec99fd584322118420c3adb1f3d0d25fb03a5f11f29092"
+  ],
+  "extraction": {
+    "sufficient_input": true,
+    "detected_language": "en",
+    "financial_intent": "payment_request",
+    "message_category": "utility_bill",
+    "claimed_organisation": "Greenfield Water Board",
+    "claimed_recipient_name": null,
+    "claimed_recipient_handle": null,
+    "payment_purpose": "Water bill",
+    "amounts": [
+      {
+        "value": "850",
+        "currency": "INR",
+        "role": "requested",
+        "evidence_text": "water bill of ₹850"
+      }
+    ],
+    "deadlines": [
+      "15/03/2025",
+      "before 6:30 PM"
+    ],
+    "urgency_indicators": [],
+    "evidence": [
+      "Your water bill of ₹850 is due on 15/03/2025"
+    ],
+    "observed_facts": [
+      "The screenshot asks for ₹850 for a water bill, due on 15/03/2025 before 6:30 PM.",
+      "The other numbers are a consumer number, a reference and a helpline, not amounts."
+    ],
+    "inferred_concerns": [],
+    "missing_information": [
+      "The screenshot does not say who will receive the payment."
+    ],
+    "ambiguity_indicators": [
+      "recipient_unclear"
+    ],
+    "explanation": "The screenshot asks you to pay ₹850 for a water bill by 15/03/2025. The other numbers shown are a time, a consumer number, a reference and a helpline, not amounts. This analysis cannot confirm that the message is genuine.",
+    "suggested_next_steps": [
+      "Check the amount in the provider's official app or on your paper bill.",
+      "Do not share OTPs or PINs with anyone."
+    ]
+  }
+}

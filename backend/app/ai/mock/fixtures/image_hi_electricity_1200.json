@@ -1,0 +1,49 @@
+{
+  "id": "image_hi_electricity_1200",
+  "description": "Screenshot fixture: Hindi electricity bill, small readable Devanagari text.",
+  "samples": [],
+  "image_sha256": [
+    "da4254be3b06124c246373f03bd44bcc85bdec67423ff95ddb3a107afe62b67a",
+    "c2c099f7b0bcfa96eecf974699160bfc57b41588577fe44f8ee474e1c7b50b76"
+  ],
+  "extraction": {
+    "sufficient_input": true,
+    "detected_language": "hi",
+    "financial_intent": "payment_request",
+    "message_category": "utility_bill",
+    "claimed_organisation": "उजाला विद्युत निगम",
+    "claimed_recipient_name": null,
+    "claimed_recipient_handle": null,
+    "payment_purpose": "बिजली बिल",
+    "amounts": [
+      {
+        "value": "1200",
+        "currency": "INR",
+        "role": "requested",
+        "evidence_text": "बिजली बिल ₹1,200 बकाया है"
+      }
+    ],
+    "deadlines": [
+      "20 तारीख तक"
+    ],
+    "urgency_indicators": [],
+    "evidence": [
+      "आपका बिजली बिल ₹1,200 बकाया है"
+    ],
+    "observed_facts": [
+      "स्क्रीनशॉट में बिजली बिल के ₹1,200 का भुगतान 20 तारीख तक माँगा गया है।"
+    ],
+    "inferred_concerns": [],
+    "missing_information": [
+      "स्क्रीनशॉट में यह नहीं बताया गया कि भुगतान किसे मिलेगा।"
+    ],
+    "ambiguity_indicators": [
+      "recipient_unclear"
+    ],
+    "explanation": "स्क्रीनशॉट में बिजली बिल के ₹1,200 का भुगतान 20 तारीख तक माँगा गया है। इसमें भुगतान पाने वाले का नाम नहीं है। यह विश्लेषण पुष्टि नहीं कर सकता कि संदेश असली है।",
+    "suggested_next_steps": [
+      "बिल की राशि अपने बिजली प्रदाता के आधिकारिक ऐप या कागज़ी बिल में जाँचें।",
+      "OTP या PIN किसी के साथ साझा न करें।"
+    ]
+  }
+}

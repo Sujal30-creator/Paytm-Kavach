@@ -1,0 +1,88 @@
+{
+  "analysis_id": "6a7bb473-7fa7-4c90-90e7-24ed882228a4",
+  "input_type": "image",
+  "status": "completed",
+  "created_at": "2026-12-14T09:23:07.930248Z",
+  "expires_at": "2026-12-15T09:23:07.930248Z",
+  "result": {
+    "detected_language": "en",
+    "financial_intent": "payment_request",
+    "message_category": "merchant_or_service_charge",
+    "claimed_organisation": "Lakeview Academy",
+    "claimed_recipient": null,
+    "payment_purpose": "Term fee",
+    "requested_amount": {
+      "amount": "2500.00",
+      "currency": "INR"
+    },
+    "requested_amount_grounding": "not_checkable",
+    "amount_ambiguity": false,
+    "amounts": [
+      {
+        "amount": "4500.00",
+        "currency": "INR",
+        "role": "total_due",
+        "evidence_text": "term fee is ₹4,500",
+        "grounding": "not_checkable"
+      },
+      {
+        "amount": "2000.00",
+        "currency": "INR",
+        "role": "already_paid",
+        "evidence_text": "already paid ₹2,000",
+        "grounding": "not_checkable"
+      },
+      {
+        "amount": "2500.00",
+        "currency": "INR",
+        "role": "requested",
+        "evidence_text": "pay the balance of ₹2,500",
+        "grounding": "not_checkable"
+      },
+      {
+        "amount": "150.00",
+        "currency": "INR",
+        "role": "late_fee",
+        "evidence_text": "late fee of ₹150",
+        "grounding": "not_checkable"
+      }
+    ],
+    "deadlines": [
+      "by Friday"
+    ],
+    "urgency_indicators": [],
+    "evidence": [
+      {
+        "text": "pay the balance of ₹2,500 by Friday",
+        "found_in_input": null
+      }
+    ],
+    "observed_facts": [
+      "The screenshot states a fee of ₹4,500 and a payment of ₹2,000 already made.",
+      "It asks for the balance of ₹2,500 by Friday and mentions a ₹150 late fee."
+    ],
+    "inferred_concerns": [],
+    "missing_information": [
+      "The screenshot does not say who will receive the payment."
+    ],
+    "ambiguity_indicators": [
+      "recipient_unclear"
+    ],
+    "explanation": "The screenshot asks you to pay a balance of ₹2,500 by Friday. It also states a total fee of ₹4,500, ₹2,000 already paid and a ₹150 late fee. This analysis cannot confirm that the message is genuine.",
+    "suggested_next_steps": [
+      "Check the amount in the provider's official app or on your paper bill.",
+      "Do not share OTPs or PINs with anyone."
+    ]
+  },
+  "meta": {
+    "provider": "mock",
+    "execution_mode": "mock",
+    "model": null,
+    "prompt_version": "v1",
+    "schema_version": "1",
+    "external_ai_processing": false,
+    "persistence": "ephemeral",
+    "verification_performed": false,
+    "request_id": "1fcc251f8fea4ec5"
+  }
+}

@@ -19,12 +19,16 @@ DOCS = REPO / "docs"
 EXAMPLES = DOCS / "examples"
 HANDOFF = DOCS / "frontend-handoff.md"
 FIXTURES = {f.id: f for f in load_fixtures()}
+IMAGES = REPO / "backend" / "tests" / "ai" / "eval" / "images"
+MANIFEST = json.loads((IMAGES / "manifest.json").read_text(encoding="utf-8"))["images"]
 
 CAPTURED_ERRORS = {
     "validation_error",
     "invalid_session",
     "analysis_not_found",
     "payload_too_large",
+    "unsupported_media_type",
+    "invalid_image",
     "not_found",
     "method_not_allowed",
 }
@@ -45,10 +49,20 @@ def test_every_fixture_has_a_captured_response_that_validates_against_the_schema
 @pytest.mark.parametrize("fixture_id", sorted(FIXTURES))
 async def test_captured_results_match_what_the_backend_returns_today(client, fixture_id):
     fixture = FIXTURES[fixture_id]
-    sample = fixture.samples[0] if fixture.samples else "an unregistered message"
-    live = (
-        await client.post("/api/v1/analysis/text", json={"text": sample}, headers=session_headers())
-    ).json()
+    if fixture.image_sha256:
+        entry = next(e for e in MANIFEST if e["fixture_id"] == fixture_id)
+        data = (IMAGES / entry["files"]["png"]).read_bytes()
+        response = await client.post(
+            "/api/v1/analysis/image",
+            files={"file": ("x.png", data, "image/png")},
+            headers=session_headers(),
+        )
+    else:
+        sample = fixture.samples[0] if fixture.samples else "an unregistered message"
+        response = await client.post(
+            "/api/v1/analysis/text", json={"text": sample}, headers=session_headers()
+        )
+    live = response.json()
     captured = load(EXAMPLES / "analysis" / f"{fixture_id}.json")
     assert live["result"] == captured["result"]
     assert live["status"] == captured["status"]

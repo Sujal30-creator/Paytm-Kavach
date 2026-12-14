@@ -1,0 +1,68 @@
+{
+  "analysis_id": "aa6dce58-9b86-475b-9a8b-81efa738dae1",
+  "input_type": "image",
+  "status": "completed",
+  "created_at": "2026-12-14T09:23:07.902693Z",
+  "expires_at": "2026-12-15T09:23:07.902693Z",
+  "result": {
+    "detected_language": "en",
+    "financial_intent": "payment_request",
+    "message_category": "utility_bill",
+    "claimed_organisation": "Sunrise Power Ltd",
+    "claimed_recipient": null,
+    "payment_purpose": "Electricity bill",
+    "requested_amount": {
+      "amount": "499.00",
+      "currency": "INR"
+    },
+    "requested_amount_grounding": "not_checkable",
+    "amount_ambiguity": false,
+    "amounts": [
+      {
+        "amount": "499.00",
+        "currency": "INR",
+        "role": "requested",
+        "evidence_text": "electricity bill of ₹499",
+        "grounding": "not_checkable"
+      }
+    ],
+    "deadlines": [
+      "Pay by 15 Jan"
+    ],
+    "urgency_indicators": [
+      "to avoid disconnection"
+    ],
+    "evidence": [
+      {
+        "text": "electricity bill of ₹499 is due",
+        "found_in_input": null
+      }
+    ],
+    "observed_facts": [
+      "The screenshot asks for ₹499 for an electricity bill by 15 Jan."
+    ],
+    "inferred_concerns": [],
+    "missing_information": [
+      "The screenshot does not say who will receive the payment."
+    ],
+    "ambiguity_indicators": [
+      "recipient_unclear"
+    ],
+    "explanation": "The screenshot asks you to pay ₹499 for an electricity bill by 15 Jan. It does not say who will receive the payment. This analysis cannot confirm that the message is genuine.",
+    "suggested_next_steps": [
+      "Check the amount in the provider's official app or on your paper bill.",
+      "Do not share OTPs or PINs with anyone."
+    ]
+  },
+  "meta": {
+    "provider": "mock",
+    "execution_mode": "mock",
+    "model": null,
+    "prompt_version": "v1",
+    "schema_version": "1",
+    "external_ai_processing": false,
+    "persistence": "ephemeral",
+    "verification_performed": false,
+    "request_id": "7a09a4e3d4624b74"
+  }
+}

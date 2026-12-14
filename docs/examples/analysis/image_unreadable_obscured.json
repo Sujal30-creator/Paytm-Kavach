@@ -1,0 +1,43 @@
+{
+  "analysis_id": "4dd930e8-141a-4f25-b639-9f21b74b18eb",
+  "input_type": "image",
+  "status": "insufficient_input",
+  "created_at": "2026-12-14T09:23:07.956294Z",
+  "expires_at": "2026-12-15T09:23:07.956294Z",
+  "result": {
+    "detected_language": "unknown",
+    "financial_intent": "cannot_determine",
+    "message_category": "cannot_determine",
+    "claimed_organisation": null,
+    "claimed_recipient": null,
+    "payment_purpose": null,
+    "requested_amount": null,
+    "requested_amount_grounding": null,
+    "amount_ambiguity": false,
+    "amounts": [],
+    "deadlines": [],
+    "urgency_indicators": [],
+    "evidence": [],
+    "observed_facts": [],
+    "inferred_concerns": [],
+    "missing_information": [
+      "The screenshot is too blurred or obscured to read."
+    ],
+    "ambiguity_indicators": [],
+    "explanation": "The screenshot is too blurred or obscured to read reliably, so nothing was extracted. Try a clearer screenshot.",
+    "suggested_next_steps": [
+      "Take a new, clear screenshot of the whole message."
+    ]
+  },
+  "meta": {
+    "provider": "mock",
+    "execution_mode": "mock",
+    "model": null,
+    "prompt_version": "v1",
+    "schema_version": "1",
+    "external_ai_processing": false,
+    "persistence": "ephemeral",
+    "verification_performed": false,
+    "request_id": "256769c1fe094502"
+  }
+}

@@ -23,7 +23,7 @@ Every mock response carries `meta.provider = "mock"`, `meta.execution_mode = "mo
 Any text that is not listed below returns HTTP 201 with `status = "insufficient_input"`,
 `financial_intent = "cannot_determine"`, no amounts, and an explanation that says mock
 mode only recognises the documented samples. This is a normal successful response, not an
-error. Image fixtures are added with the screenshot endpoint.
+error. Unmatched screenshots behave the same way (see the screenshot section below).
 
 ## Fixtures
 
@@ -372,3 +372,26 @@ Expected result:
 | `result.amounts` | 500.00 requested (not_checkable) |
 | `result.ambiguity_indicators` | `recipient_unclear`, `organisation_unclear`, `purpose_unclear` |
 | `result.missing_information` | 1 item(s) |
+
+## Screenshot fixtures
+
+`POST /api/v1/analysis/image` in mock mode matches an upload by the **SHA-256 digest
+of the uploaded file bytes** (never by file name). Each screenshot below exists as a
+lossless PNG and as a JPEG (quality 90) with the same pixels. Both files are registered.
+Any other image gets the `unmatched` result (HTTP 201, `status = insufficient_input`, no
+amounts). All screenshots are synthetic (fictional organisations). Every amount read from
+an image has grounding `not_checkable`, and `requested_amount_grounding` is
+`not_checkable` whenever a requested amount exists. Files live under
+`backend/tests/ai/eval/images/`. Regenerate them with
+`uv run python scripts/generate_screenshot_fixtures.py` (needs Google Chrome).
+
+| Fixture id | File (relative to repo root) | Scenario | Requested amount | Roles | Ambiguity | Status | Grounding |
+|---|---|---|---|---|---|---|---|
+| `image_en_electricity_499` | `backend/tests/ai/eval/images/en_electricity_499.png`<br>`backend/tests/ai/eval/images/en_electricity_499.q90.jpg` | English electricity bill with one requested amount | 499.00 INR | 499.00 requested | `false` | `completed` | `not_checkable` |
+| `image_hi_electricity_1200` | `backend/tests/ai/eval/images/hi_electricity_1200.png`<br>`backend/tests/ai/eval/images/hi_electricity_1200.q90.jpg` | Hindi electricity bill, small readable Devanagari text | 1200.00 INR | 1200.00 requested | `false` | `completed` | `not_checkable` |
+| `image_hinglish_gas_1150` | `backend/tests/ai/eval/images/hinglish_gas_1150.png`<br>`backend/tests/ai/eval/images/hinglish_gas_1150.q90.jpg` | Hinglish gas bill request | 1150.00 INR | 1150.00 requested | `false` | `completed` | `not_checkable` |
+| `image_multi_amount_bill` | `backend/tests/ai/eval/images/multi_amount_bill.png`<br>`backend/tests/ai/eval/images/multi_amount_bill.q90.jpg` | Fee notice with total due, amount already paid, requested balance and late fee | 2500.00 INR | 4500.00 total_due, 2000.00 already_paid, 2500.00 requested, 150.00 late_fee | `false` | `completed` | `not_checkable` |
+| `image_payment_confirmation` | `backend/tests/ai/eval/images/payment_confirmation.png`<br>`backend/tests/ai/eval/images/payment_confirmation.q90.jpg` | Payment confirmation with no request for money | null | 700.00 already_paid | `false` | `completed` | null |
+| `image_competing_amounts` | `backend/tests/ai/eval/images/competing_amounts.png`<br>`backend/tests/ai/eval/images/competing_amounts.q90.jpg` | Two competing requested amounts | null | 500.00 requested, 1000.00 requested | `true` | `completed` | null |
+| `image_unreadable_obscured` | `backend/tests/ai/eval/images/unreadable_obscured.png`<br>`backend/tests/ai/eval/images/unreadable_obscured.q90.jpg` | Heavily blurred and obscured screenshot | null | none | `false` | `insufficient_input` | null |
+| `image_unrelated_numbers` | `backend/tests/ai/eval/images/unrelated_numbers.png`<br>`backend/tests/ai/eval/images/unrelated_numbers.q90.jpg` | Financial message with dates, times and reference numbers that are not money | 850.00 INR | 850.00 requested | `false` | `completed` | `not_checkable` |

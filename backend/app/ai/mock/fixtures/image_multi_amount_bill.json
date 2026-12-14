@@ -1,0 +1,68 @@
+{
+  "id": "image_multi_amount_bill",
+  "description": "Screenshot fixture: Fee notice with total due, amount already paid, requested balance and late fee.",
+  "samples": [],
+  "image_sha256": [
+    "f830dcb6eb0cb034c93f2b5774954da809251ebd4ce2ec3c0432ea203952e591",
+    "6d33360078b26fdc11ee55df164f70f814f0a92219142e5e8dda1179198bfbf7"
+  ],
+  "extraction": {
+    "sufficient_input": true,
+    "detected_language": "en",
+    "financial_intent": "payment_request",
+    "message_category": "merchant_or_service_charge",
+    "claimed_organisation": "Lakeview Academy",
+    "claimed_recipient_name": null,
+    "claimed_recipient_handle": null,
+    "payment_purpose": "Term fee",
+    "amounts": [
+      {
+        "value": "4500",
+        "currency": "INR",
+        "role": "total_due",
+        "evidence_text": "term fee is ₹4,500"
+      },
+      {
+        "value": "2000",
+        "currency": "INR",
+        "role": "already_paid",
+        "evidence_text": "already paid ₹2,000"
+      },
+      {
+        "value": "2500",
+        "currency": "INR",
+        "role": "requested",
+        "evidence_text": "pay the balance of ₹2,500"
+      },
+      {
+        "value": "150",
+        "currency": "INR",
+        "role": "late_fee",
+        "evidence_text": "late fee of ₹150"
+      }
+    ],
+    "deadlines": [
+      "by Friday"
+    ],
+    "urgency_indicators": [],
+    "evidence": [
+      "pay the balance of ₹2,500 by Friday"
+    ],
+    "observed_facts": [
+      "The screenshot states a fee of ₹4,500 and a payment of ₹2,000 already made.",
+      "It asks for the balance of ₹2,500 by Friday and mentions a ₹150 late fee."
+    ],
+    "inferred_concerns": [],
+    "missing_information": [
+      "The screenshot does not say who will receive the payment."
+    ],
+    "ambiguity_indicators": [
+      "recipient_unclear"
+    ],
+    "explanation": "The screenshot asks you to pay a balance of ₹2,500 by Friday. It also states a total fee of ₹4,500, ₹2,000 already paid and a ₹150 late fee. This analysis cannot confirm that the message is genuine.",
+    "suggested_next_steps": [
+      "Check the amount in the provider's official app or on your paper bill.",
+      "Do not share OTPs or PINs with anyone."
+    ]
+  }
+}

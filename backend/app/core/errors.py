@@ -43,6 +43,18 @@ ERROR_SPECS: dict[str, ErrorSpec] = {
         502, "The AI service returned an unusable result. Please try again."
     ),
     "ai_provider_error": ErrorSpec(502, "The AI service failed. Please try again."),
+    # Phase 2: payment verification
+    "confirmation_not_applicable": ErrorSpec(
+        422, "This analysis does not contain a payment amount that can be confirmed."
+    ),
+    "invalid_candidate": ErrorSpec(
+        422, "The selected amount is not one of the amounts found in this analysis."
+    ),
+    "unsupported_currency": ErrorSpec(422, "Only INR amounts are supported."),
+    "stale_confirmation": ErrorSpec(
+        409, "That confirmation has been replaced. Please confirm the amount again."
+    ),
+    "assessment_not_found": ErrorSpec(404, "No assessment was found with this identifier."),
     "internal_error": ErrorSpec(500, "An unexpected error occurred."),
 }
 

@@ -1,0 +1,8 @@
+{
+  "error": {
+    "code": "invalid_candidate",
+    "message": "The selected amount is not one of the amounts found in this analysis.",
+    "details": null,
+    "request_id": "0123456789abcdef"
+  }
+}

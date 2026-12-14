@@ -270,3 +270,45 @@ def test_env_example_contains_no_credentials():
     for line in text.splitlines():
         if line.startswith(("GEMINI_API_KEY=", "DATABASE_URL=", "GEMINI_MODEL=")):
             assert line.split("=", 1)[1] == ""
+
+
+# ---- Phase 2 payment thresholds ------------------------------------------------------------------
+
+
+def test_payment_thresholds_default_to_the_approved_demonstration_values(make_settings):
+    s = make_settings()
+    assert s.payment_significant_percent == Decimal("10")
+    assert s.payment_significant_min_amount == Decimal("10.00")
+
+
+def test_payment_thresholds_can_be_configured(make_settings, monkeypatch):
+    s = make_settings(payment_significant_percent="5", payment_significant_min_amount="0")
+    assert (s.payment_significant_percent, s.payment_significant_min_amount) == (
+        Decimal("5"),
+        Decimal("0"),
+    )
+    monkeypatch.setenv("PAYMENT_SIGNIFICANT_PERCENT", "12.5")
+    monkeypatch.setenv("PAYMENT_SIGNIFICANT_MIN_AMOUNT", "25.50")
+    loaded = load_settings(_env_file=None)
+    assert loaded.payment_significant_percent == Decimal("12.5")
+    assert loaded.payment_significant_min_amount == Decimal("25.50")
+
+
+@pytest.mark.parametrize(
+    ("name", "value"),
+    [
+        ("payment_significant_percent", "0"),
+        ("payment_significant_percent", "-5"),
+        ("payment_significant_percent", "1000.01"),
+        ("payment_significant_percent", "10.123"),
+        ("payment_significant_percent", "NaN"),
+        ("payment_significant_percent", "abc"),
+        ("payment_significant_min_amount", "-0.01"),
+        ("payment_significant_min_amount", "10.001"),
+        ("payment_significant_min_amount", "Infinity"),
+        ("payment_significant_min_amount", "100000000"),
+    ],
+)
+def test_invalid_payment_thresholds_are_rejected_at_startup(make_settings, name, value):
+    with pytest.raises(ValueError):
+        make_settings(**{name: value})

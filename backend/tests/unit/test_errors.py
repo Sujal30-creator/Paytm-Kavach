@@ -10,7 +10,7 @@ from app.core.errors import ERROR_SPECS, AppError
 from app.main import create_app
 from tests.conftest import make_client
 
-EXPECTED = {
+PHASE1_EXPECTED = {
     "validation_error": 422,
     "invalid_session": 422,
     "analysis_not_found": 404,
@@ -31,9 +31,24 @@ EXPECTED = {
     "ai_provider_error": 502,
     "internal_error": 500,
 }
+PHASE2_EXPECTED = {
+    "confirmation_not_applicable": 422,
+    "invalid_candidate": 422,
+    "unsupported_currency": 422,
+    "stale_confirmation": 409,
+    "assessment_not_found": 404,
+}
+EXPECTED = {**PHASE1_EXPECTED, **PHASE2_EXPECTED}
 
 
-def test_registry_has_all_nineteen_codes_with_documented_statuses():
+def test_registry_keeps_the_nineteen_phase_1_codes_unchanged():
+    # Additive Phase 2 change: every Phase 1 entry must still be present with its original status.
+    assert len(PHASE1_EXPECTED) == 19
+    for code, status in PHASE1_EXPECTED.items():
+        assert ERROR_SPECS[code].status == status
+
+
+def test_registry_is_exactly_the_phase_1_and_phase_2_codes():
     assert {code: spec.status for code, spec in ERROR_SPECS.items()} == EXPECTED
 
 

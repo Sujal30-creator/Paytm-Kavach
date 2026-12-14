@@ -1,0 +1,8 @@
+{
+  "error": {
+    "code": "confirmation_not_applicable",
+    "message": "This analysis does not contain a payment amount that can be confirmed.",
+    "details": null,
+    "request_id": "0123456789abcdef"
+  }
+}

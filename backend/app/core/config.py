@@ -84,6 +84,11 @@ class Settings(BaseSettings):
     max_image_height: int = Field(default=4096, ge=64, le=16384)
     max_image_pixels: int = Field(default=12_000_000, ge=4096, le=100_000_000)
     max_money_amount: Decimal = Field(default=Decimal("10000000"), gt=0, le=Decimal("99999999"))
+    # Payment verification (demonstration heuristics, not validated fraud thresholds)
+    payment_significant_percent: Decimal = Field(default=Decimal("10"), gt=0, le=Decimal("1000"))
+    payment_significant_min_amount: Decimal = Field(
+        default=Decimal("10.00"), ge=0, le=Decimal("99999999")
+    )
 
     # Retention
     analysis_retention_hours: int = Field(default=24, ge=1, le=168)
@@ -108,6 +113,13 @@ class Settings(BaseSettings):
     def _blank(cls, value: Any) -> Any:
         value = _blank_to_none(value)
         return value.strip() if isinstance(value, str) else value
+
+    @field_validator("payment_significant_percent", "payment_significant_min_amount")
+    @classmethod
+    def _few_decimals(cls, value: Decimal) -> Decimal:
+        if not value.is_finite() or value.as_tuple().exponent < -2:  # type: ignore[operator]
+            raise ValueError("must be a finite number with at most two decimal places")
+        return value
 
     @field_validator("prompt_version")
     @classmethod

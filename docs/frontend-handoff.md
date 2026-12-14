@@ -283,6 +283,17 @@ you sent.
 | `ai_provider_error` | 502 | The AI service failed. Please try again. | - |
 | `internal_error` | 500 | An unexpected error occurred. | - |
 
+Payment verification (Phase 2) adds five codes. The endpoints that return them are not available yet. They
+are listed here so the registry and this document stay in step.
+
+| Code | HTTP | Message | `Retry-After` |
+|---|---|---|---|
+| `confirmation_not_applicable` | 422 | This analysis does not contain a payment amount that can be confirmed. | - |
+| `invalid_candidate` | 422 | The selected amount is not one of the amounts found in this analysis. | - |
+| `unsupported_currency` | 422 | Only INR amounts are supported. | - |
+| `stale_confirmation` | 409 | That confirmation has been replaced. Please confirm the amount again. | - |
+| `assessment_not_found` | 404 | No assessment was found with this identifier. | - |
+
 Real captures from the mock backend are in [`examples/errors/`](examples/errors/):
 `validation_error`, `invalid_session`, `analysis_not_found`, `payload_too_large`,
 `unsupported_media_type`, `invalid_image`, `not_found`, `method_not_allowed`.

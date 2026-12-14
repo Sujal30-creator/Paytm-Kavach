@@ -58,7 +58,7 @@ The LLM must never authorise payments, modify balances, or execute transactions.
 - Do not persist uploaded images unless a feature requires evidence storage, and then only with explicit design (retention, access control).
 
 ## AI safety and uncertainty
-- Never state that a recipient is verified unless a deterministic check against trusted (synthetic) data established it. Otherwise say "unconfirmed".
+- Never state that a recipient is verified, authenticated, genuine or safe. A deterministic match against the synthetic demo directory may only be described as "Matches a synthetic demo directory entry." Otherwise say "unconfirmed".
 - Never say a payment is "safe" or "guaranteed safe". Use language like "no discrepancies found in the details provided".
 - Preserve uncertainty: null fields, "could not determine", and recommended next steps.
 - Explanations cite which observed facts led to which flag.

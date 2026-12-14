@@ -41,10 +41,17 @@ def app_with_raiser(make_settings):
     return app
 
 
-def test_the_design_table_covers_the_whole_registry():
-    assert set(DESIGN_TABLE) == set(ERROR_SPECS)
-    assert {c: s for c, (s, _) in DESIGN_TABLE.items()} == {
-        c: v.status for c, v in ERROR_SPECS.items()
+def test_the_design_table_covers_every_phase_1_code_and_matches_the_registry():
+    # Additive: Phase 2 adds codes to the registry. Every Phase 1 code stays listed here, unchanged.
+    assert set(DESIGN_TABLE) == {c for c in ERROR_SPECS if c in DESIGN_TABLE}
+    assert len(DESIGN_TABLE) == 19
+    assert all(ERROR_SPECS[c].status == status for c, (status, _) in DESIGN_TABLE.items())
+    assert set(ERROR_SPECS) - set(DESIGN_TABLE) == {
+        "confirmation_not_applicable",
+        "invalid_candidate",
+        "unsupported_currency",
+        "stale_confirmation",
+        "assessment_not_found",
     }
 
 

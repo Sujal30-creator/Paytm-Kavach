@@ -11,6 +11,7 @@ from app.core.errors import AppError
 from app.core.logging import session_prefix_var
 from app.repositories.base import session_key as hash_session_key
 from app.services.analysis_service import AnalysisService
+from app.services.payment_service import PaymentService
 
 SESSION_HEADER = "X-Demo-Session-Id"
 _SESSION_PREFIX_LENGTH = 8
@@ -72,3 +73,17 @@ def get_analysis_service(container: ContainerDep) -> AnalysisService:
 
 
 AnalysisServiceDep = Annotated[AnalysisService, Depends(get_analysis_service)]
+
+
+def get_payment_service(container: ContainerDep) -> PaymentService:
+    if container.repository is None or container.payment_repository is None:
+        raise AppError("internal_error")
+    return PaymentService(
+        analysis_repository=container.repository,  # type: ignore[arg-type]
+        payment_repository=container.payment_repository,
+        settings=container.settings,
+        clock=container.clock,
+    )
+
+
+PaymentServiceDep = Annotated[PaymentService, Depends(get_payment_service)]

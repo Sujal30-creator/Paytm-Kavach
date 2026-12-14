@@ -114,7 +114,9 @@ def test_ungrounded_and_unclear_amounts_need_confirmation_with_precise_reasons()
         requested="499.00",
         grounding="not_grounded",
     )
-    assert ctx(ungrounded).reason == "amount_not_grounded"
+    # An unsupported amount is never a candidate, so nothing can be confirmed (design section 5).
+    assert ctx(ungrounded).kind is ContextKind.INSUFFICIENT
+    assert ctx(ungrounded).reason == "unsupported_amount_only"
     unclear_only = make_result(amounts=[amount("750.00", "unclear")])
     c = ctx(unclear_only)
     assert c.reason == "no_requested_amount" and c.candidates[0].role.value == "unclear"
@@ -165,3 +167,69 @@ def test_building_a_context_never_modifies_the_analysis():
 def test_urgency_is_carried_as_a_fact_only():
     c = context_for(mock_text("urgent_electricity_bill_499"))
     assert c.urgency_present is True and c.expected is not None
+
+
+# ---- candidate eligibility (refinement B) ---------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("grounding", "selectable"),
+    [("grounded", True), ("not_checkable", True), ("not_grounded", False)],
+)
+@pytest.mark.parametrize("role", ["requested", "unclear"])
+def test_only_supported_amounts_are_selectable_candidates(role, grounding, selectable):
+    result = make_result(
+        amounts=[amount("500.00", role, grounding=grounding), amount("700.00", "requested")],
+        requested=None,
+        grounding=None,
+        ambiguity=True,
+    )
+    c = ctx(result, IMAGE if grounding == "not_checkable" else TEXT)
+    assert [str(x.amount) for x in c.candidates] == (
+        ["500.00", "700.00"] if selectable else ["700.00"]
+    )
+
+
+def test_a_not_grounded_amount_takes_no_candidate_id_and_is_never_promoted():
+    result = make_result(
+        amounts=[
+            amount("999.00", "requested", grounding="not_grounded"),
+            amount("500.00", "requested"),
+            amount("800.00", "unclear"),
+        ],
+        ambiguity=True,
+    )
+    c = ctx(result)
+    assert [(x.candidate_id, str(x.amount)) for x in c.candidates] == [
+        ("c1", "500.00"),
+        ("c2", "800.00"),
+    ]
+    assert c.expected is None and c.confirmation_state is ConfirmationState.REQUIRED
+
+
+def test_the_five_grounding_situations_are_distinguished():
+    grounded = ctx(
+        make_result(
+            amounts=[amount("499.00", "requested")], requested="499.00", grounding="grounded"
+        )
+    )
+    image = ctx(mock_image("hi_electricity_1200")[0], IMAGE)
+    words = context_for(mock_text("words_only_amount"))
+    competing = context_for(mock_text("multiple_amounts_ambiguous"))
+    unsupported = ctx(
+        make_result(
+            amounts=[amount("499.00", "requested", grounding="not_grounded")],
+            requested="499.00",
+            grounding="not_grounded",
+        )
+    )
+    assert grounded.confirmation_state is ConfirmationState.NOT_NEEDED
+    assert (image.reason, words.reason, competing.reason) == (
+        "image_amount",
+        "words_only_amount",
+        "competing_requested_amounts",
+    )
+    assert all(
+        c.confirmation_state is ConfirmationState.REQUIRED for c in (image, words, competing)
+    )
+    assert unsupported.kind is ContextKind.INSUFFICIENT and unsupported.candidates == ()

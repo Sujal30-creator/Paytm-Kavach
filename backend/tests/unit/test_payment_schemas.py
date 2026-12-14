@@ -164,6 +164,7 @@ def test_vocabulary_matches_the_approved_design():
         "amount_mismatch",
         "significant_overpayment",
         "significant_underpayment",
+        "significant_customer_correction",
         "recipient_mismatch",
         "recipient_unknown",
         "recipient_not_comparable",

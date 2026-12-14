@@ -39,6 +39,7 @@ class SignalCode(StrEnum):
     AMOUNT_MISMATCH = "amount_mismatch"
     SIGNIFICANT_OVERPAYMENT = "significant_overpayment"
     SIGNIFICANT_UNDERPAYMENT = "significant_underpayment"
+    SIGNIFICANT_CUSTOMER_CORRECTION = "significant_customer_correction"
     RECIPIENT_MISMATCH = "recipient_mismatch"
     RECIPIENT_UNKNOWN = "recipient_unknown"
     RECIPIENT_NOT_COMPARABLE = "recipient_not_comparable"
@@ -385,9 +386,24 @@ class ConfirmationResponse(BaseModel):
     analysis_id: UUID
     state: Literal[ConfirmationState.CUSTOMER_CONFIRMED, ConfirmationState.CUSTOMER_CORRECTED]
     revision: int
+    candidate_id: str | None = None
     expected_amount: ExpectedAmountView
     differs_from_extracted: bool
     created_at: datetime
     expires_at: datetime
     notice: str = "Recorded as your confirmation. It is not verification by the merchant or Paytm."
     meta: dict[str, Any]
+
+
+class MerchantView(BaseModel):
+    merchant_id: str
+    display_name: str
+    category: str
+    synthetic_payment_handle: str
+
+
+class MerchantDirectoryResponse(BaseModel):
+    directory_version: str
+    synthetic: Literal[True] = True
+    notice: str
+    merchants: list[MerchantView]

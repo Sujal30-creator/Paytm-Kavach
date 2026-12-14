@@ -135,3 +135,11 @@ def pytest_report_header(config: pytest.Config) -> str | None:
         return evaluation_header(load_settings(ai_provider="gemini"))
     except ConfigurationError:
         return "live evaluation: credentials are not configured, so the live tests will be skipped"
+
+
+@pytest.fixture
+def analysis_id():
+    """A fresh analysis identifier (used by the payment repository contract tests)."""
+    from uuid import uuid4
+
+    return uuid4()

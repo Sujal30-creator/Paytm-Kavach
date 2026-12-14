@@ -666,3 +666,135 @@ def test_the_engine_has_no_runtime_dependency_on_ai_web_or_database_code():
                 names = [node.module]
             for name in names:
                 assert not name.startswith(forbidden), (path.name, name)
+
+
+# ---- significant customer correction (refinement A) ---------------------------------------------
+
+
+def correction_context(original, corrected, *, input_type=InputType.IMAGE, ambiguity=False):
+    """A screenshot analysis whose single extracted amount ``original`` the customer corrected."""
+    result = make_result(
+        amounts=[amount(original, "requested", grounding="not_checkable")],
+        requested=None if ambiguity else original,
+        grounding=None if ambiguity else "not_checkable",
+    )
+    from uuid import uuid4
+
+    from app.services.payments.context import TrustedConfirmation
+
+    trusted = TrustedConfirmation(
+        confirmation_id=uuid4(),
+        kind=ConfirmationState.CUSTOMER_CORRECTED,
+        amount=D(corrected),
+        currency="INR",
+        extracted_amount=D(original),
+        differs_from_extracted=True,
+    )
+    return build_context(
+        result, input_type=input_type, status=AnalysisStatus.COMPLETED, confirmation=trusted
+    )
+
+
+@pytest.mark.parametrize(
+    ("original", "corrected", "significant"),
+    [
+        ("499.00", "4999.00", True),  # 901.80 percent, INR 4500
+        ("499.00", "500.00", False),  # INR 1
+        ("1200.00", "1250.00", False),  # INR 50 but only 4.17 percent
+        ("1200.00", "12000.00", True),
+        ("100.00", "110.00", True),  # exactly on both thresholds
+        ("100.00", "109.99", False),
+        ("50.00", "56.00", False),  # percent reached, minimum not
+        ("1200.00", "900.00", True),  # downwards corrections count too
+    ],
+)
+def test_a_large_customer_correction_is_a_review_signal_when_the_proposed_amount_matches(
+    original, corrected, significant
+):
+    detail = run(correction_context(original, corrected), corrected)
+    assert detail.amounts.comparison.exact_match  # the correction stays the comparison baseline
+    assert detail.amounts.expected.source is AmountSource.CUSTOMER_CORRECTED
+    assert str(detail.amounts.expected.original_extracted_amount) == original
+    present = "significant_customer_correction" in codes(detail)
+    assert present is significant
+    if significant:
+        signal = next(
+            s for s in detail.signals if s.code is SignalCode.SIGNIFICANT_CUSTOMER_CORRECTION
+        )
+        assert signal.severity is REVIEW and detail.outcome is O.REVIEW_REQUIRED  # never strong
+        assert signal.details["original_extracted_amount"] == original
+        assert signal.details["corrected_amount"] == corrected
+        assert RecommendedAction.REVIEW_AMOUNT in detail.recommended_actions
+        body = detail.warning.body
+        assert (
+            f"You corrected the amount from {templates_inr(original)} (as read from the screenshot)"
+            in body
+        )
+        assert "large change from the original reading" in body
+        assert FORBIDDEN_RE.search(body) is None  # no fraud claim, no "verified"
+    else:
+        assert detail.outcome is O.NO_DETECTED_MISMATCH
+
+
+def templates_inr(value):
+    from app.services.payments.templates import format_inr
+
+    return format_inr(D(value))
+
+
+FORBIDDEN_RE = __import__("re").compile(
+    r"\b(fraud|scam|verified|genuine|safe)\b", __import__("re").I
+)
+
+
+def test_the_correction_signal_uses_the_configured_thresholds():
+    loose = AssessConfig(significant_percent=D("1"), significant_min_amount=D("1.00"))
+    detail = run(correction_context("1200.00", "1250.00"), "1250.00", config=loose)
+    assert "significant_customer_correction" in codes(detail)
+
+
+def test_there_is_no_correction_signal_without_a_unique_original_reading():
+    result = make_result(
+        amounts=[amount("500.00", "requested"), amount("1000.00", "requested")], ambiguity=True
+    )
+    from uuid import uuid4
+
+    from app.services.payments.context import TrustedConfirmation
+
+    trusted = TrustedConfirmation(
+        confirmation_id=uuid4(),
+        kind=ConfirmationState.CUSTOMER_CORRECTED,
+        amount=D("9000.00"),
+        currency="INR",
+        extracted_amount=None,
+        differs_from_extracted=True,
+    )
+    ctx = build_context(
+        result, input_type=InputType.TEXT, status=AnalysisStatus.COMPLETED, confirmation=trusted
+    )
+    detail = run(ctx, "9000.00")
+    assert "significant_customer_correction" not in codes(detail)
+    assert (
+        detail.amounts.expected.original_extracted_amount is None
+    )  # no arbitrary candidate chosen
+
+
+def test_a_significant_correction_never_hides_or_inflates_a_stronger_signal():
+    ctx = correction_context("499.00", "4999.00")
+    view = recipient(RecipientStatus.MISMATCH, "identifier_conflict", expected="a", proposed="b")
+    detail = run(ctx, "49999.00", recipient=view)
+    assert detail.outcome is O.STRONG_WARNING
+    assert {
+        "significant_overpayment",
+        "recipient_mismatch",
+        "significant_customer_correction",
+    } <= set(codes(detail))
+    assert len(codes(detail)) == len(set(codes(detail)))
+    only = run(ctx, "49999.00")
+    assert only.outcome is O.STRONG_WARNING  # still strong without the recipient signal
+
+
+def test_the_original_reading_is_described_as_read_never_verified():
+    detail = run(correction_context("499.00", "4999.00"), "4999.00")
+    assert "as read from the screenshot" in detail.warning.body
+    assert "verified" not in detail.warning.body

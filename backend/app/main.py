@@ -7,7 +7,7 @@ import sys
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from datetime import datetime
-from typing import IO
+from typing import IO, Any
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -26,7 +26,9 @@ from app.core.logging import configure_logging, get_logger, log_event
 from app.core.middleware import BodyLimitMiddleware, RequestContextMiddleware
 from app.db.engine import build_engine
 from app.repositories.memory import InMemoryRepository
+from app.repositories.payments import InMemoryPaymentRepository
 from app.repositories.postgres import PostgresRepository
+from app.repositories.postgres_payments import PostgresPaymentRepository
 from app.services.image_input import MULTIPART_OVERHEAD_BYTES, ImageProcessor
 
 API_DESCRIPTION = """\
@@ -64,6 +66,7 @@ def create_app(
     *,
     provider: ProviderLike | None = None,
     repository: RepositoryLike | None = None,
+    payment_repository: Any | None = None,
     log_stream: IO[str] | None = None,
     clock: Callable[[], datetime] = utc_now,
 ) -> FastAPI:
@@ -88,6 +91,15 @@ def create_app(
             # Lazy: no connection is opened here, so an unreachable database does not stop
             # startup. Readiness reports it. There is no fallback to memory.
             repository = PostgresRepository(build_engine(settings))
+        if payment_repository is None:
+            if settings.persistence_mode == "postgres":
+                # Shares the analysis repository's pool when it has one. Still lazy, no fallback.
+                engine = getattr(repository, "engine", None) or build_engine(settings)
+                payment_repository = PostgresPaymentRepository(engine)
+            else:
+                payment_repository = InMemoryPaymentRepository(
+                    max_records=settings.memory_max_records
+                )
         admission = retry_policy = None
         if provider is not None and provider.execution_mode == "live":
             # Live (billable) requests get a shared retry budget and process-local limits.
@@ -103,6 +115,7 @@ def create_app(
             clock=clock,
             admission=admission,
             retry_policy=retry_policy,
+            payment_repository=payment_repository,
         )
     except ConfigurationError as exc:
         if not from_environment:

@@ -342,3 +342,15 @@ Tasks: 18.
 6. Frontend handoff and examples are complete.
 7. One manual run (tasks 15 and 16) on Supabase and Gemini is recorded, with the security review.
 8. No payment execution, AI call in payment code, new dependency or Phase 3 or 4 feature exists.
+
+## Amendments from Milestone 2.4
+- PV-03.11 A candidate SHALL have role `requested` or `unclear` and grounding `grounded` or `not_checkable`. A
+  `not_grounded` amount SHALL NOT be selectable, and a payment request with only such amounts SHALL be
+  `insufficient` (`unsupported_amount_only`).
+- PV-08.7 A significant difference (10 percent and INR 10.00, exact `Decimal`) between a customer correction and
+  its unique original reading SHALL raise the review-level signal `significant_customer_correction`. It SHALL NOT
+  change the comparison baseline or raise the outcome above `review_required`.
+- PV-12.5 Replacing a confirmation SHALL NOT alter, delete or invalidate an earlier assessment. A saved
+  assessment SHALL be returned as stored and SHALL NOT be recomputed.
+- PV-12.6 Concurrent confirmation writes SHALL be serialised by compare-and-swap so that one current confirmation
+  exists per analysis and no revision repeats.

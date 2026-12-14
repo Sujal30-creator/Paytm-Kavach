@@ -20,12 +20,12 @@ which pass ``analysis_id`` and ``now`` into these functions.
 """
 
 from collections.abc import Callable
-from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
 from uuid import UUID, uuid4
 
 from app.core.errors import AppError
+from app.repositories.payments import ConfirmationRecord
 from app.schemas.analysis import AnalysisResult, AnalysisStatus, InputType
 from app.schemas.payment import (
     SUPPORTED_CURRENCY,
@@ -34,24 +34,6 @@ from app.schemas.payment import (
 )
 from app.services.payments.compare import InvalidAmount, require_valid_amount
 from app.services.payments.context import ContextKind, TrustedConfirmation, build_context
-
-
-@dataclass(frozen=True)
-class ConfirmationRecord:
-    """A stored confirmation, as the server keeps it. One current record per analysis."""
-
-    confirmation_id: UUID
-    analysis_id: UUID
-    kind: ConfirmationState  # CUSTOMER_CONFIRMED or CUSTOMER_CORRECTED
-    amount: Decimal
-    currency: str
-    revision: int
-    candidate_id: str | None  # set for a confirmed candidate
-    extracted_amount: Decimal | None  # the original reading (single candidate), if there was one
-    differs_from_extracted: bool
-    created_at: datetime
-    updated_at: datetime
-    expires_at: datetime  # always the analysis expiry
 
 
 def _same_choice(record: ConfirmationRecord, kind, amount, currency, candidate_id) -> bool:
@@ -69,6 +51,7 @@ def apply_confirmation(
     input_type: InputType,
     status: AnalysisStatus,
     analysis_id: UUID,
+    session_key: str,
     analysis_expires_at: datetime,
     request: ConfirmRequest,
     current: ConfirmationRecord | None,
@@ -125,6 +108,7 @@ def apply_confirmation(
     return ConfirmationRecord(
         confirmation_id=new_id(),
         analysis_id=analysis_id,
+        session_key=session_key,
         kind=kind,
         amount=amount,
         currency=SUPPORTED_CURRENCY,

@@ -5,17 +5,19 @@ from uuid import UUID
 
 from fastapi import APIRouter, File, Request, Response, UploadFile
 
-from app.api.deps import AnalysisServiceDep, SessionKeyDep, SettingsDep
+from app.api.deps import AnalysisServiceDep, PaymentServiceDep, SessionKeyDep, SettingsDep
 from app.core.error_handlers import request_id_of
 from app.core.errors import AppError
 from app.schemas.analysis import AnalysisResponse, TextAnalysisRequest
 from app.schemas.errors import ErrorResponse
+from app.schemas.payment import ConfirmationResponse, ConfirmRequest
 from app.services.image_input import ALLOWED_MIME_TYPES, normalise_mime, read_upload
 
 router = APIRouter(prefix="/analysis", tags=["analysis"])
 
 _ERRORS = {
     404: "analysis_not_found: missing, expired, or owned by another session (identical body).",
+    409: "stale_confirmation: the confirmation was replaced by another request.",
     413: "payload_too_large: the request body or the image file is too large.",
     415: "unsupported_media_type: only JPEG, PNG and WebP images (checked by content).",
     422: "validation_error, invalid_session, invalid_image or ai_input_rejected.",
@@ -122,3 +124,26 @@ async def get_analysis(
     A missing, expired or other-session analysis returns the same 404 body.
     """
     return await service.get_analysis(analysis_id, session_key, request_id_of(request))
+
+
+@router.post(
+    "/{analysis_id}/confirm",
+    response_model=ConfirmationResponse,
+    summary="Confirm or correct the amount from a saved analysis",
+    responses=_errors(404, 409, 422, 503),
+)
+async def confirm_amount(
+    analysis_id: UUID,
+    body: ConfirmRequest,
+    request: Request,
+    session_key: SessionKeyDep,
+    payments: PaymentServiceDep,
+) -> ConfirmationResponse:
+    """Record which amount the customer says the message asked for.
+
+    Send `{"action": "confirm", "candidate_id": "c1"}` to pick an amount found in the analysis, or
+    `{"action": "correct", "amount": "499.00", "currency": "INR"}` to type one. This is the
+    customer's own confirmation. It is not verification by a merchant or Paytm, and no payment is
+    made. Repeating the same request changes nothing. Requires `X-Demo-Session-Id`.
+    """
+    return await payments.confirm(analysis_id, session_key, body, request_id_of(request))

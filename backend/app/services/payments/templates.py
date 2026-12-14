@@ -46,6 +46,9 @@ HEADLINES = {
     SignalCode.SIGNIFICANT_OVERPAYMENT: "The amount is different from the one in your {source}",
     SignalCode.SIGNIFICANT_UNDERPAYMENT: "The amount is different from the one in your {source}",
     SignalCode.AMOUNT_MISMATCH: "The amount is different from the one in your {source}",
+    SignalCode.SIGNIFICANT_CUSTOMER_CORRECTION: (
+        "The amount you corrected is very different from what was read"
+    ),
     SignalCode.RECIPIENT_MISMATCH: "The recipient is different from the one in your {source}",
     SignalCode.RECIPIENT_UNKNOWN: "The recipient could not be fully compared",
     SignalCode.RECIPIENT_NOT_COMPARABLE: "The recipient could not be fully compared",
@@ -63,6 +66,9 @@ INSUFFICIENT_SENTENCES = {
     ),
     "no_payment_request": "The {source} does not appear to ask for a payment.",
     "no_amount_stated": "The {source} does not state an amount to pay.",
+    "unsupported_amount_only": (
+        "The {source} does not clearly support the amount that was read, so it was not used."
+    ),
 }
 
 
@@ -278,6 +284,11 @@ def render_warning(
         ):
             sentences.append(
                 "Please confirm which amount you were asked to pay before we compare it."
+            )
+        elif code is SignalCode.SIGNIFICANT_CUSTOMER_CORRECTION:
+            sentences.append(
+                "That is a large change from the original reading, so check the amount against "
+                f"your original {source} or bill before paying."
             )
         elif code is SignalCode.COMPLETED_PAYMENT_CONTEXT:
             sentences.append(

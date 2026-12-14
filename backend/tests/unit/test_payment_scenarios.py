@@ -35,6 +35,7 @@ from tests.payment_helpers import mock_image, mock_text
 T0 = datetime(2026, 12, 14, 10, 0, tzinfo=UTC)
 EXPIRES = T0 + timedelta(hours=24)
 ANALYSIS_ID = uuid4()
+SESSION = "session-a"
 MAX = Decimal("10000000")
 
 
@@ -45,6 +46,7 @@ def confirm(analysis, body, current=None, new_id=uuid4, now=T0):
         input_type=input_type,
         status=status,
         analysis_id=ANALYSIS_ID,
+        session_key=SESSION,
         analysis_expires_at=EXPIRES,
         request=ConfirmRequest(**body),
         current=current,

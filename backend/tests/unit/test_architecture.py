@@ -48,7 +48,12 @@ def test_only_the_gemini_module_imports_the_google_sdk():
 
 
 def test_only_database_modules_import_sqlalchemy_and_asyncpg():
-    allowed = {"app/db/engine.py", "app/db/models.py", "app/repositories/postgres.py"}
+    allowed = {
+        "app/db/engine.py",
+        "app/db/models.py",
+        "app/repositories/postgres.py",
+        "app/repositories/postgres_payments.py",
+    }
     assert importers(("sqlalchemy", "asyncpg")) == allowed
 
 
@@ -57,6 +62,7 @@ def test_alembic_is_confined_to_the_migration_environment():
     assert importers(("alembic",), BACKEND / "alembic") <= {
         "alembic/env.py",
         "alembic/versions/0001_create_analysis_records.py",
+        "alembic/versions/0002_create_payment_tables.py",
     }
 
 
@@ -145,6 +151,8 @@ def test_no_float_annotation_on_a_money_field():
         "app/repositories/base.py",
         "app/repositories/memory.py",
         "app/repositories/postgres.py",
+        "app/repositories/postgres_payments.py",
+        "app/repositories/payments.py",
         "app/ai/wire.py",
     ],
 )

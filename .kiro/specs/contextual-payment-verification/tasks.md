@@ -152,70 +152,79 @@ Acceptance: scenarios C (confirmation part), E, F, I produce the expected result
 ---
 ## Milestone 2.4: API endpoints, repository integration and persistence
 Dependencies: Milestone 2.3. Files: `app/repositories/{payments,postgres_payments}.py`, `app/db/models.py`,
-`alembic/versions/0002_create_payment_tables.py`, `app/services/payments/service.py`,
+`alembic/versions/0002_create_payment_tables.py`, `app/services/payment_service.py`,
 `app/api/v1/{payments,demo,analysis}.py`, `app/api/deps.py`, `app/core/{container,logging}.py`, `app/main.py`,
 `tests/unit/test_payment_repository.py`, `tests/db/test_payment_repository.py`, `tests/api/test_payments_*.py`.
 Deliverables: four endpoints, in-memory and PostgreSQL storage, migration `0002` verified on the local test
 database. Acceptance: scenarios A to J pass through the API in mock mode. Verify: `uv run pytest`,
 `TEST_DATABASE_URL=<local kavach_test> uv run pytest -m db`. Complexity: L.
 
-- [ ] 9. PaymentRepository contract and in-memory implementation
+- [x] 9. PaymentRepository contract and in-memory implementation
   - Objective: The storage interface with one shared contract suite.
   - Depends on: 1.
   - Files: `app/repositories/payments.py`, `tests/payment_repository_contract.py`, `tests/unit/test_payment_repository.py`.
   - Requirements: PV-11.3, PV-12, PV-14.2.
   - Verification: `uv run pytest tests/unit/test_payment_repository.py`.
   - Done when: the contract passes for memory and is ready to run for PostgreSQL.
-  - [ ] 9.1 Define `ConfirmationRecord`, `AssessmentRecord` (frozen Pydantic, session-key scoped, `expires_at`), the `PaymentRepository` protocol and `ParentRecordMissing`.
-  - [ ] 9.2 Implement `InMemoryPaymentRepository` (bounded, logical expiry, replace per analysis, deep copies).
-  - [ ] 9.3 Write the shared contract: round trip with `Decimal`, replace on save, other session gets `None`, expiry boundary, bounded `delete_expired`, concurrent saves, returned records cannot mutate stored data.
+  - [x] 9.1 Define `ConfirmationRecord`, `AssessmentRecord` (frozen Pydantic, session-key scoped, `expires_at`), the `PaymentRepository` protocol and `ParentRecordMissing`.
+  - [x] 9.2 Implement `InMemoryPaymentRepository` (bounded, logical expiry, replace per analysis, deep copies).
+  - [x] 9.3 Write the shared contract: round trip with `Decimal`, replace on save, other session gets `None`, expiry boundary, bounded `delete_expired`, concurrent saves, returned records cannot mutate stored data.
 
-- [ ] 10. Database tables, migration 0002 and PostgreSQL repository
+- [x] 10. Database tables, migration 0002 and PostgreSQL repository
   - Objective: Durable storage with cascade, verified locally.
   - Depends on: 9.
   - Files: `app/db/models.py`, `alembic/versions/0002_create_payment_tables.py`, `app/repositories/postgres_payments.py`, `tests/db/test_payment_migration.py`, `tests/db/test_payment_repository.py`.
   - Requirements: PV-11, PV-12, PV-14.
   - Verification: `TEST_DATABASE_URL=<local kavach_test> uv run pytest -m db`.
   - Done when: migration `0002` upgrades, downgrades and re-upgrades on `kavach_test`, the shared contract passes for PostgreSQL, and deleting an analysis cascades.
-  - [ ] 10.1 Add `PaymentConfirmationRow` and `PaymentAssessmentRow` (design section 14: numeric(12,2), checks, unique `analysis_id`, FK `ON DELETE CASCADE`, expiry indexes).
-  - [ ] 10.2 Write migration `0002` by hand with `op.f` names, `ENABLE ROW LEVEL SECURITY` on both tables, and a symmetric downgrade. Do not run it on any remote database.
-  - [ ] 10.3 Implement `PostgresPaymentRepository` (short sessions, `ON CONFLICT (analysis_id) DO UPDATE`, SQL-level session and expiry checks, error mapping as Phase 1, FK failure to `ParentRecordMissing`).
-  - [ ] 10.4 `db` tests: migration up and down and the real schema, the shared contract, exact `Decimal` round trip, cascade on analysis deletion and on `purge-expired`, FK failure, no row holds a handle or message text, other session isolation, unreachable database gives `RepositoryUnavailable`.
-  - [ ] 10.5 Update the architecture test importer allow-list (design section 19, item 3).
+  - [x] 10.1 Add `PaymentConfirmationRow` and `PaymentAssessmentRow` (design section 14: numeric(12,2), checks, unique `analysis_id`, FK `ON DELETE CASCADE`, expiry indexes).
+  - [x] 10.2 Write migration `0002` by hand with `op.f` names, `ENABLE ROW LEVEL SECURITY` on both tables, and a symmetric downgrade. Do not run it on any remote database.
+  - [x] 10.3 Implement `PostgresPaymentRepository` (short sessions, compare-and-swap (`INSERT`, or `UPDATE ... WHERE id = <expected>`; unique violation and zero rows give `ConfirmationConflict`), SQL-level session and expiry checks, error mapping as Phase 1, FK failure to `ParentRecordMissing`).
+  - [x] 10.4 `db` tests: migration up and down and the real schema, the shared contract, exact `Decimal` round trip, cascade on analysis deletion and on `purge-expired`, FK failure, no row holds a handle or message text, other session isolation, unreachable database gives `RepositoryUnavailable`.
+  - [x] 10.5 Update the architecture test importer allow-list (design section 19, item 3).
 
-- [ ] 11. PaymentService, dependency injection and endpoints
+- [x] 11. PaymentService, dependency injection and endpoints
   - Objective: The four endpoints, mock and PostgreSQL modes.
   - Depends on: 4, 6, 7, 9, 10.
-  - Files: `app/services/payments/service.py`, `app/api/v1/payments.py`, `app/api/v1/demo.py`, `app/api/v1/analysis.py`, `app/api/v1/router.py`, `app/api/deps.py`, `app/core/container.py`, `app/core/logging.py`, `app/main.py`, `tests/unit/test_payment_service.py`.
+  - Files: `app/services/payment_service.py`, `app/api/v1/payments.py`, `app/api/v1/demo.py`, `app/api/v1/analysis.py`, `app/api/v1/router.py`, `app/api/deps.py`, `app/core/container.py`, `app/core/logging.py`, `app/main.py`, `tests/unit/test_payment_service.py`.
   - Requirements: PV-01, PV-03, PV-06.4, PV-10, PV-12, PV-13, PV-14.
   - Verification: `uv run pytest tests/unit/test_payment_service.py tests/api -k payment`.
   - Done when: all four endpoints work in all four AI by persistence modes, and no AI object is reachable from the payment service.
-  - [ ] 11.1 `PaymentService.confirm(analysis_id, request, session_key, request_id)` and `.assess(...)` and `.get_assessment(...)`: load analysis, load confirmation, pure computation, write. Map `RepositoryUnavailable` to `database_unavailable` and `ParentRecordMissing` to `analysis_not_found`. Honour a pinned `confirmation_id` (`stale_confirmation`).
-  - [ ] 11.2 Wire a `payment_repository` into `AppContainer` and `create_app(payment_repository=...)`: memory by default, PostgreSQL when `PERSISTENCE_MODE=postgres`, disposed at shutdown, never a fallback.
-  - [ ] 11.3 Routes: `POST /analysis/{id}/confirm` (200), `POST /payments/assess` (201 and `Location`), `GET /payments/assessments/{id}` (200, P0), `GET /demo/merchants` (200, no session header). OpenAPI summaries, descriptions, error responses and the "no payment is executed, nothing is verified" notice.
-  - [ ] 11.4 Extend the log allow-list (`assessment_id`, `outcome`, `confirmation_state`) and log `payment.assessed` and `payment.confirmed` only.
-  - [ ] 11.5 Unit tests with stub repositories: failures map to 503 or 404, writes only after computation, no session or provider call before the pure step, deterministic repeat.
+  - [x] 11.1 `PaymentService.confirm(analysis_id, request, session_key, request_id)` and `.assess(...)` and `.get_assessment(...)`: load analysis, load confirmation, pure computation, write. Map `RepositoryUnavailable` to `database_unavailable` and `ParentRecordMissing` to `analysis_not_found`. Honour a pinned `confirmation_id` (`stale_confirmation`).
+  - [x] 11.2 Wire a `payment_repository` into `AppContainer` and `create_app(payment_repository=...)`: memory by default, PostgreSQL when `PERSISTENCE_MODE=postgres`, disposed at shutdown, never a fallback.
+  - [x] 11.3 Routes: `POST /analysis/{id}/confirm` (200), `POST /payments/assess` (201 and `Location`), `GET /payments/assessments/{id}` (200, P0), `GET /demo/merchants` (200, no session header). OpenAPI summaries, descriptions, error responses and the "no payment is executed, nothing is verified" notice.
+  - [x] 11.4 Extend the log allow-list (`assessment_id`, `outcome`, `confirmation_state`) and log `payment.assessed` and `payment.confirmed` only.
+  - [x] 11.5 Unit tests with stub repositories: failures map to 503 or 404, writes only after computation, no session or provider call before the pure step, deterministic repeat.
 
-- [ ] 12. API scenario, error and isolation tests
+- [x] 12. API scenario, error and isolation tests
   - Objective: Demonstration scenarios A to J through HTTP, plus the failure paths.
   - Depends on: 11, 8.
   - Files: `tests/api/test_payments_scenarios.py`, `tests/api/test_payments_confirmation.py`, `tests/api/test_payments_errors.py`, `tests/api/test_retrieval.py`.
   - Requirements: PV-03, PV-10, PV-12, PV-13, PV-16.
   - Verification: `uv run pytest tests/api -k payment`.
   - Done when: scenarios A to J match design section 20 and the standard envelope is used everywhere.
-  - [ ] 12.1 Scenario tests A to J on the mock app (use real fixtures and the screenshot files). Assert amounts, difference, outcome, signals, actions, `payment_executed: false`.
-  - [ ] 12.2 Confirmation API tests: confirm then assess (scenario C), correct, repeat, replace, stale pin 409, invalid candidate, wrong currency, not applicable, extra field rejected, other session and expired give the same 404 as Phase 1.
-  - [ ] 12.3 Error tests: every new code returns the envelope with `request_id`, validation errors (zero, negative, three decimals, float, unknown merchant, two recipient fields), 503 when storage is down, no `analysis_id` leak.
-  - [ ] 12.4 Safety tests: the mock provider call counter and a fake Gemini call counter stay at zero during confirm and assess, response flags `ai_used`, `payment_executed`, `verification_performed` are false, no forbidden phrase in any response.
-  - [ ] 12.5 Amend `test_retrieval.py` (design section 19, item 1). Run the Phase 1 API tests unchanged to prove backward compatibility.
+  - [x] 12.1 Scenario tests A to J on the mock app (use real fixtures and the screenshot files). Assert amounts, difference, outcome, signals, actions, `payment_executed: false`.
+  - [x] 12.2 Confirmation API tests: confirm then assess (scenario C), correct, repeat, replace, stale pin 409, invalid candidate, wrong currency, not applicable, extra field rejected, other session and expired give the same 404 as Phase 1.
+  - [x] 12.3 Error tests: every new code returns the envelope with `request_id`, validation errors (zero, negative, three decimals, float, unknown merchant, two recipient fields), 503 when storage is down, no `analysis_id` leak.
+  - [x] 12.4 Safety tests: the mock provider call counter and a fake Gemini call counter stay at zero during confirm and assess, response flags `ai_used`, `payment_executed`, `verification_performed` are false, no forbidden phrase in any response.
+  - [x] 12.5 Amend `test_retrieval.py` (design section 19, item 1). Run the Phase 1 API tests unchanged to prove backward compatibility.
 
-- Checkpoint 2.4
+- [x] Checkpoint 2.4
   - Completed: repositories, migration `0002` (local only), endpoints.
   - Verification: `uv sync --locked`, `uv run ruff check .`, `uv run ruff format --check .`, `uv run pytest`, and `TEST_DATABASE_URL=<local kavach_test> uv run pytest -m db`.
   - Expected: all pass. A local smoke run in mock plus memory and in mock plus local PostgreSQL passes scenarios A, C, E.
   - Proceed when: scenarios A to J pass and the developer approves the API shape.
 
 ---
+
+Implementation notes (Milestone 2.4): tests are `tests/api/test_payments.py` (one module, parameterised, instead of the three
+planned modules), `tests/db/test_payment_{migration,repository,app_postgres}.py` and the shared
+`tests/payment_repository_contract.py`. There is no separate `test_payment_service.py`: the service is exercised
+through the API with injected failing stores. The smoke run covered mock plus memory only. A local PostgreSQL
+smoke run was replaced by the `db` app-level tests (restart durability, concurrency). Scenario letters A to J are
+covered by the API tests and the earlier twelve offline walkthroughs. Developer approval of the API shape remains
+open and is the gate for Milestone 2.5.
+
 ## Milestone 2.5: Consolidated tests, documentation and frontend handoff
 Dependencies: Milestone 2.4. Files: `tests/unit/test_architecture.py`, `tests/api/test_openapi.py`,
 `tests/api/test_logging_privacy.py`, `docs/frontend-handoff.md`, `backend/README.md`, `docs/database-setup.md`,

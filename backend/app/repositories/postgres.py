@@ -46,6 +46,11 @@ class PostgresRepository:
         self._engine = engine
         self._sessions = build_sessionmaker(engine)
 
+    @property
+    def engine(self) -> AsyncEngine:
+        """The shared engine (the payment repository reuses its pool)."""
+        return self._engine
+
     @staticmethod
     def _translate(operation: str, exc: BaseException) -> Exception:
         """Map a driver failure to a typed, text-free exception, and log only its type."""

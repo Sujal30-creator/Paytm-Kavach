@@ -37,7 +37,12 @@ async def test_upgrade_downgrade_and_reupgrade(engine, test_database_url):
 
     await run_alembic(test_database_url, "upgrade", "head")
     found = await schema(engine)
-    assert found is not None and found["tables"] <= {"analysis_records", "alembic_version"}
+    assert found is not None and found["tables"] <= {
+        "analysis_records",
+        "payment_confirmations",
+        "payment_assessments",
+        "alembic_version",
+    }
 
     await run_alembic(test_database_url, "downgrade", "base")
     assert await schema(engine) is None  # the downgrade removes the table and its index

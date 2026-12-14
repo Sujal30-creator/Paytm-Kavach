@@ -77,12 +77,25 @@ def _candidate_source(amount: ExtractedAmount) -> AmountSource:
     return AmountSource.GROUNDED_TEXT if grounded else AmountSource.AI_EXTRACTED
 
 
+def is_selectable(amount: ExtractedAmount) -> bool:
+    """Whether an extracted amount may be offered to the customer as a candidate.
+
+    Eligibility (the single rule for candidates, confirmation and corrections):
+    * role ``requested`` or ``unclear``;
+    * grounding ``grounded`` (found in the text), or ``not_checkable`` (read from an image or
+      written in words, so it cannot be checked but is supported by the input);
+    * never ``not_grounded``: a value the model produced that the text does not support is not a
+      candidate and is never promoted to a comparison baseline. The customer cannot confirm it.
+    """
+    return amount.role in CANDIDATE_ROLES and amount.grounding is not Grounding.NOT_GROUNDED
+
+
 def candidates_of(result: AnalysisResult) -> tuple[Candidate, ...]:
     """Server-made candidates, in stored order. Ids (``c1``, ``c2``) are stable because the stored
-    analysis is immutable."""
+    analysis is immutable. Unsupported (``not_grounded``) amounts are skipped and take no id."""
     found: list[Candidate] = []
     for amount in result.amounts:
-        if amount.role in CANDIDATE_ROLES:
+        if is_selectable(amount):
             found.append(
                 Candidate(
                     candidate_id=f"c{len(found) + 1}",
@@ -139,6 +152,9 @@ def build_context(
     is_payment_request = result.financial_intent is FinancialIntent.PAYMENT_REQUEST
     paid_exists = any(a.role is AmountRole.ALREADY_PAID for a in result.amounts)
 
+    unsupported_only = not candidates and any(
+        a.role in CANDIDATE_ROLES and a.grounding is Grounding.NOT_GROUNDED for a in result.amounts
+    )
     if not candidates and paid_exists and not is_payment_request:
         return PaymentContext(
             kind=ContextKind.COMPLETED_PAYMENT,
@@ -149,7 +165,13 @@ def build_context(
     if not is_payment_request or not candidates:
         return PaymentContext(
             kind=ContextKind.INSUFFICIENT,
-            reason="no_payment_request" if not is_payment_request else "no_amount_stated",
+            reason=(
+                "no_payment_request"
+                if not is_payment_request
+                else "unsupported_amount_only"
+                if unsupported_only
+                else "no_amount_stated"
+            ),
             confirmation_state=ConfirmationState.NOT_APPLICABLE,
             **base,
         )

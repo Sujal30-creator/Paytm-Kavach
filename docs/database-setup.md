@@ -58,7 +58,9 @@ uv run pytest                          # the default suite never touches Postgre
 ```
 
 ## 4. Migrations (Alembic)
-One migration exists: `0001_create_analysis_records` (the single `analysis_records` table). The app
+Two migrations exist: `0001_create_analysis_records` and `0002_create_payment_tables` (Phase 2:
+`payment_confirmations` and `payment_assessments`, both with row level security enabled and no policies).
+The app
 **never** runs migrations. Run them yourself, from `backend/`:
 ```bash
 uv run alembic upgrade head      # apply
@@ -68,6 +70,17 @@ uv run alembic current           # show the revision
 The URL comes from `DATABASE_URL` through the application settings, never from `alembic.ini`.
 To run against a local database (no TLS), set `APP_ENV=local DB_SSL_MODE=disable` as well. **Alembic
 uses whatever `DATABASE_URL` your environment or `.env` holds**, so check it before running.
+
+### Applying 0002 to the local test database only
+Your shell may export a hosted `DATABASE_URL`, and Alembic reads it. Bind the process to the local database
+explicitly, and check the target first:
+```bash
+cd backend
+echo "$TEST_DATABASE_URL" | sed -E 's#//[^@]*@#//***@#'     # must be 127.0.0.1 ... /kavach_test
+DATABASE_URL="$TEST_DATABASE_URL" APP_ENV=local DB_SSL_MODE=disable uv run alembic upgrade head
+```
+`downgrade 0001` removes both payment tables and keeps `analysis_records`. **Do not run 0002 against Supabase**
+until the Task 15 review is done (RLS, the connection role, a backup).
 
 ## 5. Running the app against PostgreSQL
 ```bash

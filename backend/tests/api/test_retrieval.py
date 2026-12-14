@@ -116,4 +116,5 @@ async def test_there_is_no_endpoint_that_lists_or_searches_analyses(client):
         "/api/v1/analysis/image",
         "/api/v1/analysis/text",
         "/api/v1/analysis/{analysis_id}",
+        "/api/v1/analysis/{analysis_id}/confirm",  # Milestone 2.4: confirm one analysis
     ]

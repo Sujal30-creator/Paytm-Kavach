@@ -20,6 +20,7 @@ from app.core.config import Settings
 from app.schemas.analysis import MAX_SCHEMA_AMOUNT, AmountRole
 from app.schemas.payment import (
     SUPPORTED_CURRENCY,
+    AmountSource,
     AmountsView,
     AssessmentDetail,
     AssessmentOutcome,
@@ -154,6 +155,7 @@ def actions_for(outcome: AssessmentOutcome, signals: list[Signal]) -> list[Recom
         SignalCode.AMOUNT_MISMATCH,
         SignalCode.SIGNIFICANT_OVERPAYMENT,
         SignalCode.SIGNIFICANT_UNDERPAYMENT,
+        SignalCode.SIGNIFICANT_CUSTOMER_CORRECTION,
         SignalCode.COMPLETED_PAYMENT_CONTEXT,
         SignalCode.CURRENCY_MISMATCH,
     }:
@@ -218,6 +220,45 @@ def _amount_signals(comparison: AmountComparison, related_reason: str | None) ->
     return signals
 
 
+def _correction_signal(context: PaymentContext, config: "AssessConfig") -> Signal | None:
+    """A large customer correction stays visible as its own review-level signal.
+
+    Applies only when the customer corrected the amount and a single original reading exists (the
+    context never picks one candidate among several). It reuses the payment thresholds: both the
+    relative and the absolute difference must be reached, with exact ``Decimal`` arithmetic. The
+    correction stays the comparison baseline. This signal never raises the outcome above review.
+    """
+    expected = context.expected
+    if (
+        expected is None
+        or expected.source is not AmountSource.CUSTOMER_CORRECTED
+        or expected.original_extracted_amount is None
+        or expected.currency not in (None, SUPPORTED_CURRENCY)
+    ):
+        return None
+    change = compare_amounts(
+        expected.original_extracted_amount,
+        expected.amount,
+        percent=config.significant_percent,
+        min_amount=config.significant_min_amount,
+        max_amount=config.max_amount,
+    )
+    if not change.significant:
+        return None
+    return Signal(
+        code=SignalCode.SIGNIFICANT_CUSTOMER_CORRECTION,
+        severity=SignalSeverity.REVIEW,
+        reason="correction_over_threshold",
+        details={
+            "original_extracted_amount": str(change.expected),
+            "corrected_amount": str(change.proposed),
+            "difference": str(change.difference),
+            "direction": change.direction.value,
+            "relative_percent": str(change.relative_percent),
+        },
+    )
+
+
 def assess_payment(
     context: PaymentContext,
     *,
@@ -271,6 +312,9 @@ def assess_payment(
         )
     else:
         expected = context.expected
+        correction = _correction_signal(context, config)
+        if correction is not None:
+            _merge(signals, correction)
         if proposed_currency != SUPPORTED_CURRENCY or expected.currency not in (
             None,
             SUPPORTED_CURRENCY,

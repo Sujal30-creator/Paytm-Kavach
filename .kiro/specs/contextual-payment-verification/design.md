@@ -755,4 +755,43 @@ demonstration heuristics, not validated fraud thresholds.
   12000) is kept visible by the sentence "You corrected the amount from ₹1,200 (as read from the screenshot)
   to ₹12,000." plus the `customer_corrected_amount` limitation and the structured
   `original_extracted_amount`. It does not add a new signal. Treating large corrections as a review reason
-  is an open question for the reviewer.
+  was an open question. It was resolved in Milestone 2.4 (section 27).
+
+## 27. Milestone 2.4 implementation notes
+- **Thirteenth signal, `significant_customer_correction`** (review severity, reason `correction_over_threshold`).
+  Raised when the expected amount is `customer_corrected`, a unique original reading exists
+  (`original_extracted_amount`), and `compare_amounts(original, corrected)` is significant under the same
+  thresholds (10 percent and INR 10.00, both required). The corrected amount stays the baseline. The signal
+  never lifts the outcome above `review_required` and never hides a stronger signal. It adds `review_amount`.
+  Competing candidates give no unique original, so no signal.
+- **Candidate eligibility (`context.is_selectable`).** A candidate has role `requested` or `unclear` and grounding
+  `grounded` or `not_checkable` (image reading, words-only). `not_grounded` amounts are never candidates, so a
+  customer cannot confirm or correct onto an unsupported amount. When only `not_grounded` requested or unclear
+  amounts exist for a payment request, the context is `insufficient` with reason `unsupported_amount_only`.
+- **Storage.** `repositories/payments.py` holds `ConfirmationRecord`, `AssessmentRecord`, `AssessmentSnapshot`, the
+  `PaymentRepository` protocol, typed `ParentRecordMissing` and `ConfirmationConflict`, and the in-memory
+  implementation. `postgres_payments.py` is the PostgreSQL implementation. `ConfirmationRecord` moved out of
+  `confirmation.py` (a repository cannot import a service) and gained `session_key`.
+- **Concurrency.** `save_confirmation(record, expected_current_id=...)` is compare-and-swap. Create is an `INSERT`
+  (unique `analysis_id` gives SQLSTATE 23505). Replace is `UPDATE ... WHERE id = <expected> AND session_key = <key>`
+  (zero rows means a conflict). The service re-reads and decides again, at most three times, then `service_busy`.
+  No locks, Redis or distributed state. Two identical concurrent first confirmations both return the same
+  record. A repeat never writes.
+- **Historical consistency.** An assessment row stores the complete snapshot (`result` JSONB with the detail,
+  thresholds, directory version and schema version) plus `confirmation_id` and `confirmation_revision` as plain
+  columns with no foreign key to the confirmation. Replacing a confirmation never touches an assessment.
+  Retrieval rebuilds the response from the snapshot and never recomputes. Both tables cascade from
+  `analysis_records`, and every row inherits the analysis expiry.
+- **Migration `0002`.** `payment_confirmations`: `id` (the confirmation id), `analysis_id` unique with
+  `ON DELETE CASCADE`, `session_key` (hash only), `kind`, `candidate_id`, `amount` and `extracted_amount`
+  `NUMERIC(12,2)`, `currency` fixed to `INR`, `differs_from_extracted`, `revision >= 1`, timestamps and an
+  `expires_at` index. `payment_assessments`: `id`, `analysis_id` (cascade, indexed), `session_key`,
+  `confirmation_id` and `confirmation_revision` (nullable, no FK), `outcome` (five values), `proposed_amount`
+  `NUMERIC(12,2)`, `result` JSONB, timestamps and an `expires_at` index. Row level security is enabled on both
+  tables with no policy. Local tests check only the flag and the absence of policies, which proves nothing
+  about hosted behaviour: the table owner bypasses RLS. Restricted-role behaviour is for task 15.
+- **Service and API.** `services/payment_service.py` (`PaymentService.confirm`, `assess`, `get_assessment`,
+  `merchants`). `POST /analysis/{id}/confirm` 200, `POST /payments/assess` 201 with `Location`,
+  `GET /payments/assessments/{id}` 200, `GET /demo/merchants` 200 with no session header. An unknown
+  `merchant_id` is `422 validation_error` with `details.fields[0].location`. A proposed currency other than
+  INR is `422 unsupported_currency`. A stale pin is checked before any computation.

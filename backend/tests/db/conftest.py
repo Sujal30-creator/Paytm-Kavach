@@ -22,6 +22,7 @@ from alembic import command
 from app.core.config import Settings
 from app.db.engine import build_engine
 from app.repositories.postgres import PostgresRepository
+from app.repositories.postgres_payments import PostgresPaymentRepository
 
 REQUIRED_DATABASE = "kavach_test"
 LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}
@@ -124,10 +125,15 @@ async def migrated(engine: AsyncEngine, test_database_url: str) -> AsyncEngine:
     await assert_disposable(engine)
     await run_alembic(test_database_url, "upgrade", "head")
     async with engine.begin() as connection:
-        await connection.execute(text("TRUNCATE TABLE analysis_records"))
+        await connection.execute(text("TRUNCATE TABLE analysis_records CASCADE"))
     return engine
 
 
 @pytest.fixture
 async def repository(migrated: AsyncEngine) -> PostgresRepository:
     return PostgresRepository(migrated)
+
+
+@pytest.fixture
+async def payment_repository(migrated: AsyncEngine) -> PostgresPaymentRepository:
+    return PostgresPaymentRepository(migrated)

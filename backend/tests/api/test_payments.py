@@ -108,6 +108,13 @@ async def assess(api, analysis_id, amount, merchant=None, session=SESSION_A, **e
     )
 
 
+def customer_text(body) -> str:
+    """Everything the customer reads (codes excluded, since a code may contain a forbidden word)."""
+    warning = body["warning"]
+    notes = [n["text"] for n in warning["limitation_notes"] + warning["action_labels"]]
+    return " ".join([warning["headline"], warning["body"], *notes]).lower()
+
+
 def codes(body) -> list[str]:
     return [s["code"] for s in body["signals"]]
 
@@ -176,7 +183,7 @@ async def test_an_unlisted_recipient_is_unknown_and_never_called_verified(api):
     body = response.json()
     assert body["recipient"]["status"] == "unknown"
     assert "someone@upi" not in response.text  # a typed handle is never echoed or stored
-    text = json.dumps(body["warning"]).lower()
+    text = customer_text(body)
     assert "verified" not in text and "safe" not in text
 
 
@@ -390,7 +397,7 @@ async def test_invalid_confirm_bodies_are_rejected(api, body):
         lambda b: b.update(risk_level="low"),
         lambda b: b.update(expected_amount="4999.00"),
         lambda b: b.update(merchant_verified=True),
-        lambda b: b.update(language="hi"),
+        lambda b: b.update(language="fr"),
         lambda b: b.update(analysis_id="not-a-uuid"),
         lambda b: b["proposed_payment"].update(
             recipient={"merchant_id": "mch_sunrise_power", "handle": "x@y"}
@@ -690,7 +697,7 @@ async def test_no_response_claims_a_payment_was_made_or_a_recipient_verified(api
     response = await assess(api, analysis, "4999.00", "mch_sunrise_power")
     body = response.json()
     assert body["meta"]["payment_executed"] is False
-    text = json.dumps(body["warning"]).lower()
+    text = customer_text(body)
     for word in ("verified", "authenticated", "genuine", "guaranteed", "scam", "fraud"):
         assert word not in text
     assert not any(k in body for k in ("balance", "approved", "blocked", "transaction_id"))
@@ -816,3 +823,116 @@ async def test_a_pruned_store_removes_expired_payment_records(make_settings, clo
         removed = await store.delete_expired(now=clock.now, limit=10)
     assert removed == 2
     assert len(store) == 0
+
+
+# ---- request body limits (Milestone 2.5) ---------------------------------------------------
+LIMIT = 16_384
+
+
+def padded(payload: dict, size: int) -> bytes:
+    """A valid JSON document of exactly ``size`` bytes (trailing spaces are legal JSON)."""
+    raw = json.dumps(payload).encode()
+    return raw + b" " * (size - len(raw))
+
+
+async def stream(payload: bytes, chunk: int = 1000):
+    for start in range(0, len(payload), chunk):
+        yield payload[start : start + chunk]
+
+
+JSON = {"Content-Type": "application/json"}
+
+
+async def test_payment_bodies_exactly_at_the_limit_are_accepted_and_one_byte_more_is_not(api):
+    analysis = await analyse_image(api)
+    confirm_body = {"action": "confirm", "candidate_id": "c1"}
+    assess_body = proposal(analysis, "12000.00", "mch_ujala_vidyut")
+    cases = [
+        (confirm_url(analysis), confirm_body, 200),
+        (ASSESS, assess_body, 201),
+    ]
+    for path, payload, ok_status in cases:
+        at_limit = await api.post(
+            path, content=padded(payload, LIMIT), headers={**session_headers(), **JSON}
+        )
+        over = await api.post(
+            path, content=padded(payload, LIMIT + 1), headers={**session_headers(), **JSON}
+        )
+        assert at_limit.status_code == ok_status, path
+        assert over.status_code == 413, path
+        error = over.json()["error"]
+        assert error["code"] == "payload_too_large"
+        assert error["request_id"] == over.headers["X-Request-ID"]
+
+
+async def test_streamed_payment_bodies_without_a_content_length_are_counted(api):
+    analysis = await analyse_image(api)
+    headers = {**session_headers(), **JSON}
+    for path, payload in (
+        (confirm_url(analysis), {"action": "confirm", "candidate_id": "c1"}),
+        (ASSESS, proposal(analysis, "1200.00")),
+    ):
+        over = await api.post(path, content=stream(padded(payload, LIMIT + 2000)), headers=headers)
+        within = await api.post(path, content=stream(padded(payload, 3000)), headers=headers)
+        assert over.status_code == 413 and over.json()["error"]["code"] == "payload_too_large"
+        assert within.status_code in (200, 201)
+
+
+async def test_the_limit_applies_to_every_analysis_id_and_only_to_the_confirm_path(api):
+    big = b'{"x":"' + b"a" * (LIMIT + 10) + b'"}'
+    headers = {**session_headers(), **JSON}
+    for analysis in (uuid.uuid4(), "anything"):  # the body is rejected before routing to a handler
+        response = await api.post(confirm_url(analysis), content=big, headers=headers)
+        assert response.status_code == 413
+    # unrelated routes keep their own limits: the text route accepts a larger body
+    text = "x" * 3000
+    assert (await api.post(TEXT, json={"text": text}, headers=session_headers())).status_code == 201
+    assert (await api.post(ASSESS + "/x", content=big, headers=headers)).status_code != 413
+
+
+async def test_validation_errors_below_the_limit_stay_422(api):
+    analysis = await analyse_image(api)
+    bad = await confirm(api, analysis, {"action": "confirm"})
+    assert bad.status_code == 422 and bad.json()["error"]["code"] == "validation_error"
+    garbage = await api.post(ASSESS, content=b"{not json", headers={**session_headers(), **JSON})
+    assert garbage.status_code == 422
+
+
+async def test_the_image_route_keeps_its_own_larger_limit(api):
+    analysis = await analyse_image(api)  # the PNG fixture is far above 16 KiB
+    assert len(fixture_bytes("hi_electricity_1200.png")) > LIMIT
+    assert analysis
+
+
+# ---- language selection (Milestone 2.5) ----------------------------------------------------
+async def test_hindi_is_selected_with_the_language_field_and_english_stays_the_default(api):
+    analysis = await analyse_text(api, "pay_electricity_499_pending")
+    en = await assess(api, analysis, "4999.00", "mch_sunrise_power")
+    hi = await assess(api, analysis, "4999.00", "mch_sunrise_power", language="hi")
+    assert en.status_code == hi.status_code == 201
+    en_body, hi_body = en.json(), hi.json()
+    assert en_body["warning"]["language"] == "en" and hi_body["warning"]["language"] == "hi"
+    assert hi_body["warning"]["body"].startswith(
+        "आपके संदेश में ₹499 का उल्लेख है, लेकिन आप ₹4,999 का भुगतान करने वाले हैं।"
+    )
+    # only wording differs: codes, outcome, amounts and signals are identical
+    for key in ("outcome", "signals", "amounts", "recipient", "confirmation", "limitations"):
+        assert en_body[key] == hi_body[key], key
+    assert en_body["recommended_actions"] == hi_body["recommended_actions"]
+    assert [n["code"] for n in hi_body["warning"]["action_labels"]] == hi_body[
+        "recommended_actions"
+    ]
+    assert [n["code"] for n in hi_body["warning"]["limitation_notes"]] == hi_body["limitations"]
+    # the response is UTF-8 JSON and the saved assessment keeps its language
+    assert "आप ₹4,500 अतिरिक्त भुगतान कर सकते हैं।" in hi.content.decode("utf-8")
+    again = (await api.get(hi.headers["Location"], headers=session_headers())).json()
+    assert again["warning"] == hi_body["warning"]
+
+
+async def test_hindi_works_for_an_english_screenshot_and_for_confirmation_required(api):
+    analysis = await analyse_image(api)
+    body = (await assess(api, analysis, "12000.00", "mch_ujala_vidyut", language="hi")).json()
+    assert body["outcome"] == "confirmation_required"
+    assert body["warning"]["headline"] == "पहले कृपया राशि की पुष्टि करें"
+    assert body["confirmation"]["candidates"][0]["amount"] == "1200.00"  # codes and money unchanged
+    assert {n["code"] for n in body["warning"]["limitation_notes"]} >= {"amount_read_from_image"}

@@ -1,4 +1,4 @@
-# Frontend handoff: Paytm Kavach backend (Milestone 1.4)
+# Frontend handoff: Paytm Kavach backend (Phase 1 and the Phase 2 pointer)
 
 This is everything needed to build against the backend **without a Gemini key or a Supabase
 project**. The backend runs in **mock mode**: it is offline and deterministic. It recognises
@@ -6,6 +6,11 @@ only the sample messages listed below. All data is synthetic.
 
 What is available in this milestone: text analysis (`POST`), retrieval (`GET`), health.
 Live Gemini text analysis now exists behind `AI_PROVIDER=gemini`; it returns the same response shape with `meta.provider = "gemini"`, `meta.execution_mode = "live"` and `meta.model` set. Screenshot upload (`POST /api/v1/analysis/image`, section 9a) is available in the same two modes. Durable storage arrives in a later milestone. The response shape described here does not change when they arrive.
+
+**Phase 2 (payment verification, confirmation, English and Hindi warnings) has its own guide:
+[`payment-api-integration.md`](payment-api-integration.md)**, with TypeScript types, a client, examples under
+[`examples/payments/`](examples/payments/) and the stale-confirmation behaviour. Read this document first
+for the session header, CORS and analysis, then that one.
 
 Related files:
 - [`docs/mock-fixture-catalogue.md`](mock-fixture-catalogue.md): each sample message with its expected result.
@@ -387,6 +392,23 @@ result (`insufficient_input`).
   and uncertainty. It never says a message, sender, recipient or payment is verified or safe, and the
   UI must not say so either.
 - There are no accuracy figures. The live checks were small synthetic smoke tests.
+
+## 9c. Phase 2 summary (payment verification)
+
+Four endpoints are added. Everything about them is in [`payment-api-integration.md`](payment-api-integration.md).
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /api/v1/demo/merchants` | The eight synthetic merchants (no session header) |
+| `POST /api/v1/analysis/{analysis_id}/confirm` | The customer confirms or corrects the amount (200) |
+| `POST /api/v1/payments/assess` | Compare a simulated payment with the analysis (201 and `Location`) |
+| `GET /api/v1/payments/assessments/{assessment_id}` | A saved assessment, never recomputed (200) |
+
+Rules that matter for the UI: send money as decimal strings, never calculate the outcome in the browser,
+choose English or Hindi warnings with `language`, never describe a recipient as verified or a payment as safe,
+and remember the backend executes no payment. New error codes: `confirmation_not_applicable`,
+`invalid_candidate`, `unsupported_currency`, `stale_confirmation` (409) and `assessment_not_found`.
+`confirm` and `assess` bodies are limited to 16 KiB (`413 payload_too_large`).
 
 ## 10. Privacy and AI notice
 

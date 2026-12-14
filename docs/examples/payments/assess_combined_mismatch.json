@@ -1,0 +1,173 @@
+{
+  "description": "Wrong amount and wrong payee together.",
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/payments/assess",
+    "headers": [
+      "X-Demo-Session-Id"
+    ],
+    "body": {
+      "analysis_id": "00000000-0000-4000-8000-000000000001",
+      "proposed_payment": {
+        "amount": "4999.00",
+        "currency": "INR",
+        "recipient": {
+          "merchant_id": "mch_greenfield_water"
+        }
+      }
+    }
+  },
+  "response": {
+    "status": 201,
+    "location": "/api/v1/payments/assessments/00000000-0000-4000-8000-000000000008",
+    "body": {
+      "outcome": "strong_warning",
+      "analysis": {
+        "input_type": "text",
+        "financial_intent": "payment_request",
+        "message_category": "utility_bill",
+        "claimed_organisation": null,
+        "deadlines": [
+          "before 20 December"
+        ]
+      },
+      "amounts": {
+        "expected": {
+          "amount": "499.00",
+          "currency": "INR",
+          "source": "grounded_text",
+          "original_extracted_amount": null
+        },
+        "proposed": {
+          "amount": "4999.00",
+          "currency": "INR"
+        },
+        "comparison": {
+          "difference": "4500.00",
+          "direction": "over",
+          "relative_percent": "901.80",
+          "exact_match": false,
+          "significant": true,
+          "related_amount": null
+        }
+      },
+      "recipient": {
+        "status": "mismatch",
+        "reason": "identifier_conflict",
+        "expected": {
+          "kind": "merchant",
+          "merchant_id": "mch_sunrise_power",
+          "display_name": "Sunrise Power Ltd"
+        },
+        "proposed": {
+          "kind": "merchant",
+          "merchant_id": "mch_greenfield_water",
+          "display_name": "Greenfield Water Board"
+        }
+      },
+      "confirmation": {
+        "state": "not_needed",
+        "confirmation_id": null,
+        "revision": null,
+        "candidates": []
+      },
+      "signals": [
+        {
+          "code": "significant_overpayment",
+          "severity": "strong",
+          "reason": "over_threshold",
+          "details": {
+            "difference": "4500.00",
+            "relative_percent": "901.80"
+          }
+        },
+        {
+          "code": "recipient_mismatch",
+          "severity": "strong",
+          "reason": "identifier_conflict",
+          "details": {
+            "expected_merchant_id": "mch_sunrise_power",
+            "proposed_merchant_id": "mch_greenfield_water"
+          }
+        },
+        {
+          "code": "amount_mismatch",
+          "severity": "review",
+          "reason": "amounts_differ",
+          "details": {
+            "expected": "499.00",
+            "proposed": "4999.00",
+            "difference": "4500.00",
+            "direction": "over"
+          }
+        }
+      ],
+      "warning": {
+        "headline": "The amount is different from the one in your message",
+        "body": "Your message mentions ₹499, but you are about to pay ₹4,999. You may be paying ₹4,500 extra. Review the amount before continuing. The message points to Sunrise Power Ltd, but the payee you chose is Greenfield Water Board. Check who you are paying. This check uses only the details provided. It does not verify the recipient or approve or block any payment.",
+        "language": "en",
+        "template_version": "1",
+        "limitation_notes": [
+          {
+            "code": "recipient_not_verified",
+            "text": "The recipient was not independently checked. A directory match means only that it matches a synthetic demo entry."
+          },
+          {
+            "code": "directory_is_synthetic",
+            "text": "The demo directory is synthetic. It contains fictional merchants only."
+          },
+          {
+            "code": "thresholds_not_validated",
+            "text": "What counts as a significant difference is a demonstration setting, not a tested measure of risk."
+          }
+        ],
+        "action_labels": [
+          {
+            "code": "review_amount",
+            "text": "Review the amount"
+          },
+          {
+            "code": "review_recipient",
+            "text": "Review the recipient"
+          },
+          {
+            "code": "check_official_source",
+            "text": "Check with the official source"
+          },
+          {
+            "code": "cancel_payment",
+            "text": "Consider cancelling this payment"
+          }
+        ]
+      },
+      "recommended_actions": [
+        "review_amount",
+        "review_recipient",
+        "check_official_source",
+        "cancel_payment"
+      ],
+      "limitations": [
+        "recipient_not_verified",
+        "directory_is_synthetic",
+        "thresholds_not_validated"
+      ],
+      "assessment_id": "00000000-0000-4000-8000-000000000008",
+      "analysis_id": "00000000-0000-4000-8000-000000000001",
+      "created_at": "2026-12-14T10:00:00Z",
+      "expires_at": "2026-12-15T10:00:00Z",
+      "meta": {
+        "directory_version": "1",
+        "directory_synthetic": true,
+        "thresholds": {
+          "significant_percent": "10",
+          "significant_min_amount": "10.00"
+        },
+        "schema_version": "1",
+        "ai_used": false,
+        "payment_executed": false,
+        "verification_performed": false,
+        "request_id": "0123456789abcdef"
+      }
+    }
+  }
+}

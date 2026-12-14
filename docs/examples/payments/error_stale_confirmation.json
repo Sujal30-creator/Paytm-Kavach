@@ -1,0 +1,33 @@
+{
+  "description": "A pinned confirmation_id that has been replaced (the first confirmation).",
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/payments/assess",
+    "headers": [
+      "X-Demo-Session-Id"
+    ],
+    "body": {
+      "analysis_id": "00000000-0000-4000-8000-000000000009",
+      "proposed_payment": {
+        "amount": "12000.00",
+        "currency": "INR",
+        "recipient": {
+          "merchant_id": "mch_ujala_vidyut"
+        }
+      },
+      "confirmation_id": "00000000-0000-4000-8000-000000000011"
+    }
+  },
+  "response": {
+    "status": 409,
+    "location": null,
+    "body": {
+      "error": {
+        "code": "stale_confirmation",
+        "message": "That confirmation has been replaced. Please confirm the amount again.",
+        "details": null,
+        "request_id": "0123456789abcdef"
+      }
+    }
+  }
+}

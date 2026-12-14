@@ -1,0 +1,29 @@
+{
+  "description": "Only INR can be assessed.",
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/payments/assess",
+    "headers": [
+      "X-Demo-Session-Id"
+    ],
+    "body": {
+      "analysis_id": "00000000-0000-4000-8000-000000000001",
+      "proposed_payment": {
+        "amount": "499.00",
+        "currency": "USD"
+      }
+    }
+  },
+  "response": {
+    "status": 422,
+    "location": null,
+    "body": {
+      "error": {
+        "code": "unsupported_currency",
+        "message": "Only INR amounts are supported.",
+        "details": null,
+        "request_id": "0123456789abcdef"
+      }
+    }
+  }
+}

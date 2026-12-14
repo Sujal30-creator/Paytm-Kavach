@@ -60,7 +60,7 @@ def test_the_demonstration_warning_is_exact():
     assert detail.warning.language == "en" and detail.warning.template_version == "1"
 
 
-def test_unsupported_languages_are_refused_until_they_are_added():
+def test_unsupported_languages_are_refused():
     detail = assess_payment(
         text_context("499.00"), proposed_amount=Decimal("4999.00"), proposed_currency="INR"
     )
@@ -71,7 +71,7 @@ def test_unsupported_languages_are_refused_until_they_are_added():
             context=text_context("499.00"),
             amounts=detail.amounts,
             recipient=detail.recipient,
-            language="hi",
+            language="fr",
         )
 
 
@@ -131,13 +131,7 @@ def test_no_rendered_text_makes_a_forbidden_claim():
 
 
 def test_every_template_constant_is_free_of_forbidden_wording():
-    constants = [
-        templates.CLOSING,
-        templates.NO_MISMATCH_HEADLINE,
-        *templates.HEADLINES.values(),
-        *templates.INSUFFICIENT_SENTENCES.values(),
-        *templates.ROLE_LABELS.values(),
-    ]
+    constants = list(templates.EN.values())  # the English catalogue holds every constant
     for text in constants:
         assert not FORBIDDEN.search(text), text
 

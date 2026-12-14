@@ -1,0 +1,151 @@
+{
+  "description": "Hindi text when confirmation is required.",
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/payments/assess",
+    "headers": [
+      "X-Demo-Session-Id"
+    ],
+    "body": {
+      "analysis_id": "00000000-0000-4000-8000-000000000022",
+      "proposed_payment": {
+        "amount": "12000.00",
+        "currency": "INR",
+        "recipient": {
+          "merchant_id": "mch_ujala_vidyut"
+        }
+      },
+      "language": "hi"
+    }
+  },
+  "response": {
+    "status": 201,
+    "location": "/api/v1/payments/assessments/00000000-0000-4000-8000-000000000023",
+    "body": {
+      "outcome": "confirmation_required",
+      "analysis": {
+        "input_type": "image",
+        "financial_intent": "payment_request",
+        "message_category": "utility_bill",
+        "claimed_organisation": "उजाला विद्युत निगम",
+        "deadlines": [
+          "20 तारीख तक"
+        ]
+      },
+      "amounts": {
+        "expected": null,
+        "proposed": {
+          "amount": "12000.00",
+          "currency": "INR"
+        },
+        "comparison": null
+      },
+      "recipient": {
+        "status": "name_only_match",
+        "reason": "name_only_match",
+        "expected": {
+          "kind": "merchant",
+          "merchant_id": "mch_ujala_vidyut",
+          "display_name": "उजाला विद्युत निगम"
+        },
+        "proposed": {
+          "kind": "merchant",
+          "merchant_id": "mch_ujala_vidyut",
+          "display_name": "उजाला विद्युत निगम"
+        }
+      },
+      "confirmation": {
+        "state": "required",
+        "confirmation_id": null,
+        "revision": null,
+        "candidates": [
+          {
+            "candidate_id": "c1",
+            "amount": "1200.00",
+            "currency": "INR",
+            "role": "requested",
+            "source": "ai_extracted"
+          }
+        ]
+      },
+      "signals": [
+        {
+          "code": "amount_confirmation_required",
+          "severity": "review",
+          "reason": "image_amount",
+          "details": {}
+        },
+        {
+          "code": "recipient_not_comparable",
+          "severity": "info",
+          "reason": "name_only_match",
+          "details": {
+            "expected_merchant_id": "mch_ujala_vidyut",
+            "proposed_merchant_id": "mch_ujala_vidyut"
+          }
+        }
+      ],
+      "warning": {
+        "headline": "पहले कृपया राशि की पुष्टि करें",
+        "body": "तुलना से पहले कृपया बताएँ कि आपसे किस राशि का भुगतान माँगा गया था। प्राप्तकर्ता का नाम मेल खाता है, लेकिन केवल नाम से यह पता नहीं चलता कि भुगतान किसे मिलेगा। इस जाँच में केवल दी गई जानकारी का उपयोग हुआ है। यह प्राप्तकर्ता की पुष्टि नहीं करती और किसी भुगतान को मंज़ूर या रोकती नहीं है।",
+        "language": "hi",
+        "template_version": "1",
+        "limitation_notes": [
+          {
+            "code": "recipient_not_verified",
+            "text": "प्राप्तकर्ता की स्वतंत्र रूप से जाँच नहीं की गई है। निर्देशिका से मेल का मतलब केवल इतना है कि वह एक सिंथेटिक डेमो प्रविष्टि से मिलता है।"
+          },
+          {
+            "code": "directory_is_synthetic",
+            "text": "डेमो निर्देशिका सिंथेटिक है और उसमें केवल काल्पनिक व्यापारी हैं।"
+          },
+          {
+            "code": "amount_read_from_image",
+            "text": "यह राशि स्क्रीनशॉट से पढ़ी गई है, इसलिए पढ़ने में गलती हो सकती है।"
+          }
+        ],
+        "action_labels": [
+          {
+            "code": "review_recipient",
+            "text": "प्राप्तकर्ता जाँचें"
+          },
+          {
+            "code": "confirm_amount",
+            "text": "राशि की पुष्टि करें"
+          },
+          {
+            "code": "check_official_source",
+            "text": "आधिकारिक स्रोत से जाँच करें"
+          }
+        ]
+      },
+      "recommended_actions": [
+        "review_recipient",
+        "confirm_amount",
+        "check_official_source"
+      ],
+      "limitations": [
+        "recipient_not_verified",
+        "directory_is_synthetic",
+        "amount_read_from_image"
+      ],
+      "assessment_id": "00000000-0000-4000-8000-000000000023",
+      "analysis_id": "00000000-0000-4000-8000-000000000022",
+      "created_at": "2026-12-14T10:00:00Z",
+      "expires_at": "2026-12-15T10:00:00Z",
+      "meta": {
+        "directory_version": "1",
+        "directory_synthetic": true,
+        "thresholds": {
+          "significant_percent": "10",
+          "significant_min_amount": "10.00"
+        },
+        "schema_version": "1",
+        "ai_used": false,
+        "payment_executed": false,
+        "verification_performed": false,
+        "request_id": "0123456789abcdef"
+      }
+    }
+  }
+}

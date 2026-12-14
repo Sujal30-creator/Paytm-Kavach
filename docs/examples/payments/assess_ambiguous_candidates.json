@@ -1,0 +1,131 @@
+{
+  "description": "Two competing amounts: the customer must choose.",
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/payments/assess",
+    "headers": [
+      "X-Demo-Session-Id"
+    ],
+    "body": {
+      "analysis_id": "00000000-0000-4000-8000-000000000015",
+      "proposed_payment": {
+        "amount": "500.00",
+        "currency": "INR"
+      }
+    }
+  },
+  "response": {
+    "status": 201,
+    "location": "/api/v1/payments/assessments/00000000-0000-4000-8000-000000000016",
+    "body": {
+      "outcome": "confirmation_required",
+      "analysis": {
+        "input_type": "text",
+        "financial_intent": "payment_request",
+        "message_category": "personal_payment_request",
+        "claimed_organisation": null,
+        "deadlines": []
+      },
+      "amounts": {
+        "expected": null,
+        "proposed": {
+          "amount": "500.00",
+          "currency": "INR"
+        },
+        "comparison": null
+      },
+      "recipient": {
+        "status": "not_comparable",
+        "reason": "expected_missing",
+        "expected": null,
+        "proposed": null
+      },
+      "confirmation": {
+        "state": "required",
+        "confirmation_id": null,
+        "revision": null,
+        "candidates": [
+          {
+            "candidate_id": "c1",
+            "amount": "500.00",
+            "currency": "INR",
+            "role": "requested",
+            "source": "grounded_text"
+          },
+          {
+            "candidate_id": "c2",
+            "amount": "1000.00",
+            "currency": "INR",
+            "role": "requested",
+            "source": "grounded_text"
+          }
+        ]
+      },
+      "signals": [
+        {
+          "code": "ambiguous_requested_amount",
+          "severity": "review",
+          "reason": "competing_requested_amounts",
+          "details": {}
+        },
+        {
+          "code": "recipient_not_comparable",
+          "severity": "info",
+          "reason": "expected_missing",
+          "details": {}
+        }
+      ],
+      "warning": {
+        "headline": "Please confirm the amount first",
+        "body": "Please confirm which amount you were asked to pay before we compare it. The message does not name a recipient, so the payee you chose could not be compared. This check uses only the details provided. It does not verify the recipient or approve or block any payment.",
+        "language": "en",
+        "template_version": "1",
+        "limitation_notes": [
+          {
+            "code": "recipient_not_verified",
+            "text": "The recipient was not independently checked. A directory match means only that it matches a synthetic demo entry."
+          },
+          {
+            "code": "directory_is_synthetic",
+            "text": "The demo directory is synthetic. It contains fictional merchants only."
+          }
+        ],
+        "action_labels": [
+          {
+            "code": "confirm_amount",
+            "text": "Confirm the amount"
+          },
+          {
+            "code": "check_official_source",
+            "text": "Check with the official source"
+          }
+        ]
+      },
+      "recommended_actions": [
+        "confirm_amount",
+        "check_official_source"
+      ],
+      "limitations": [
+        "recipient_not_verified",
+        "directory_is_synthetic"
+      ],
+      "assessment_id": "00000000-0000-4000-8000-000000000016",
+      "analysis_id": "00000000-0000-4000-8000-000000000015",
+      "created_at": "2026-12-14T10:00:00Z",
+      "expires_at": "2026-12-15T10:00:00Z",
+      "meta": {
+        "directory_version": "1",
+        "directory_synthetic": true,
+        "thresholds": {
+          "significant_percent": "10",
+          "significant_min_amount": "10.00"
+        },
+        "schema_version": "1",
+        "ai_used": false,
+        "payment_executed": false,
+        "verification_performed": false,
+        "request_id": "0123456789abcdef"
+      }
+    }
+  }
+}

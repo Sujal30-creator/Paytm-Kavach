@@ -13,7 +13,14 @@ from enum import StrEnum
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    WithJsonSchema,
+    field_validator,
+    model_validator,
+)
 
 from app.schemas.analysis import MAX_SCHEMA_AMOUNT, TWO_PLACES, AmountRole, InputType
 
@@ -165,6 +172,21 @@ def _currency_code(value: Any) -> Any:
     return code
 
 
+# Request amounts are documented as decimal strings in OpenAPI. The validators below already reject
+# JSON numbers (floats), so the schema says what the API actually accepts.
+MoneyString = Annotated[
+    Decimal,
+    WithJsonSchema(
+        {
+            "type": "string",
+            "pattern": r"^\d{1,12}(\.\d{1,2})?$",
+            "examples": ["499.00"],
+            "description": "A decimal string with at most two decimals. Never a JSON number.",
+        }
+    ),
+]
+
+
 # ---- requests ----------------------------------------------------------------------------------
 
 
@@ -188,7 +210,7 @@ class RecipientInput(BaseModel):
 class ProposedPayment(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    amount: Decimal
+    amount: MoneyString
     currency: str
     recipient: RecipientInput | None = None
 
@@ -212,7 +234,7 @@ class AssessRequest(BaseModel):
     analysis_id: UUID
     proposed_payment: ProposedPayment
     confirmation_id: UUID | None = None
-    language: Literal["en"] = "en"
+    language: Literal["en", "hi"] = "en"
 
 
 class ConfirmRequest(BaseModel):
@@ -222,7 +244,7 @@ class ConfirmRequest(BaseModel):
 
     action: Literal["confirm", "correct"]
     candidate_id: Annotated[str, Field(pattern=CANDIDATE_ID_PATTERN)] | None = None
-    amount: Decimal | None = None
+    amount: MoneyString | None = None
     currency: str | None = None
 
     @field_validator("amount", mode="before")
@@ -328,11 +350,23 @@ class Signal(BaseModel):
     details: dict[str, str | list[str]] = Field(default_factory=dict)
 
 
+class LocalisedNote(BaseModel):
+    """Customer-facing text for a code that appears elsewhere in the response. ``code`` is stable
+    in every language and is what the frontend should key on."""
+
+    code: str
+    text: str
+
+
 class WarningMessage(BaseModel):
     headline: str
     body: str
-    language: Literal["en"] = "en"
+    language: Literal["en", "hi"] = "en"
     template_version: str = "1"
+    # Text for the entries of `limitations` and `recommended_actions`, in the same order. The codes
+    # never change with the language. Empty on assessments saved before localisation.
+    limitation_notes: list[LocalisedNote] = Field(default_factory=list)
+    action_labels: list[LocalisedNote] = Field(default_factory=list)
 
 
 class AnalysisSummary(BaseModel):

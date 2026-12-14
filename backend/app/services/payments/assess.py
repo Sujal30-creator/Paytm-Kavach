@@ -403,6 +403,8 @@ def assess_payment(
         ),
     )
     limitations.update({"recipient_not_verified", "directory_is_synthetic"})
+    actions = actions_for(outcome, ordered)
+    limitation_list = [item for item in LIMITATION_ORDER if item in limitations]
     return AssessmentDetail(
         outcome=outcome,
         analysis=context.summary,
@@ -417,7 +419,9 @@ def assess_payment(
             amounts=amounts,
             recipient=recipient_view,
             language=language,
+            limitations=limitation_list,
+            actions=actions,
         ),
-        recommended_actions=actions_for(outcome, ordered),
-        limitations=[item for item in LIMITATION_ORDER if item in limitations],
+        recommended_actions=actions,
+        limitations=limitation_list,
     )

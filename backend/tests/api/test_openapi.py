@@ -123,3 +123,62 @@ async def test_the_openapi_document_holds_no_secret_values(make_settings, monkey
     async with make_client(app) as c:
         text = (await c.get("/openapi.json")).text + (await c.get("/docs")).text
     assert SYNTHETIC_KEY not in text and "s3cret-db-pass" not in text and "h.test" not in text
+
+
+# ---- Phase 2 endpoints (Milestone 2.5) ---------------------------------------------------------
+PHASE2 = [
+    ("post", "/api/v1/analysis/{analysis_id}/confirm", "200", "ConfirmationResponse"),
+    ("post", "/api/v1/payments/assess", "201", "AssessmentResponse"),
+    ("get", "/api/v1/payments/assessments/{assessment_id}", "200", "AssessmentResponse"),
+    ("get", "/api/v1/demo/merchants", "200", "MerchantDirectoryResponse"),
+]
+
+
+@pytest.mark.parametrize(("method", "path", "status", "model"), PHASE2)
+async def test_phase_2_endpoints_are_documented_with_their_response_models(
+    schema, method, path, status, model
+):
+    operation = schema["paths"][path][method]
+    ref = operation["responses"][status]["content"]["application/json"]["schema"]["$ref"]
+    assert ref.endswith(f"/{model}")
+    assert operation["summary"] and operation["description"] if method == "post" else True
+
+
+@pytest.mark.parametrize(
+    ("method", "path", "codes"),
+    [
+        ("post", "/api/v1/analysis/{analysis_id}/confirm", {"404", "409", "422", "503"}),
+        ("post", "/api/v1/payments/assess", {"404", "409", "422", "503"}),
+        ("get", "/api/v1/payments/assessments/{assessment_id}", {"404", "422", "503"}),
+    ],
+)
+async def test_phase_2_error_responses_use_the_envelope(schema, method, path, codes):
+    responses = schema["paths"][path][method]["responses"]
+    assert codes <= set(responses)
+    for code in codes:
+        ref = responses[code]["content"]["application/json"]["schema"]["$ref"]
+        assert ref.endswith("/ErrorResponse")
+
+
+async def test_request_money_is_documented_as_a_decimal_string_not_a_number(schema):
+    schemas = schema["components"]["schemas"]
+    amount = schemas["ProposedPayment"]["properties"]["amount"]
+    assert amount["type"] == "string" and "anyOf" not in amount
+    corrected = schemas["ConfirmRequest"]["properties"]["amount"]
+    assert {a.get("type") for a in corrected["anyOf"]} == {"string", "null"}
+
+
+async def test_the_language_choices_and_the_no_execution_notice_are_documented(schema):
+    languages = schema["components"]["schemas"]["AssessRequest"]["properties"]["language"]
+    assert languages["enum"] == ["en", "hi"] and languages["default"] == "en"
+    warning = schema["components"]["schemas"]["WarningMessage"]["properties"]
+    assert {"limitation_notes", "action_labels"} <= set(warning)
+    text = schema["paths"]["/api/v1/payments/assess"]["post"]["description"]
+    assert "No payment is" in text and "synthetic demo directory entry" in text
+    confirm = schema["paths"]["/api/v1/analysis/{analysis_id}/confirm"]["post"]["description"]
+    assert "not verification" in confirm and "no payment is" in confirm.lower()
+
+
+async def test_the_merchant_directory_needs_no_session_header(schema):
+    operation = schema["paths"]["/api/v1/demo/merchants"]["get"]
+    assert not any(p.get("name") == "X-Demo-Session-Id" for p in operation.get("parameters", []))

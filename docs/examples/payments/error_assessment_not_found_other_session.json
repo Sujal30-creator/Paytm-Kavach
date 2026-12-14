@@ -1,0 +1,23 @@
+{
+  "description": "Another session gets the same 404 as a missing assessment.",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/payments/assessments/00000000-0000-4000-8000-000000000003",
+    "headers": [
+      "X-Demo-Session-Id"
+    ],
+    "body": null
+  },
+  "response": {
+    "status": 404,
+    "location": null,
+    "body": {
+      "error": {
+        "code": "assessment_not_found",
+        "message": "No assessment was found with this identifier.",
+        "details": null,
+        "request_id": "0123456789abcdef"
+      }
+    }
+  }
+}

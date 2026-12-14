@@ -3,6 +3,7 @@
 Run locally with:  uv run uvicorn app.main:create_app --factory --reload
 """
 
+import re
 import sys
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
@@ -166,7 +167,15 @@ def create_app(
             ("POST", f"{settings.api_v1_prefix}/analysis/image"): (
                 settings.max_image_bytes + MULTIPART_OVERHEAD_BYTES
             ),
+            ("POST", f"{settings.api_v1_prefix}/payments/assess"): settings.max_json_body_bytes,
         },
+        pattern_limits=[
+            (
+                "POST",
+                re.compile(rf"{re.escape(settings.api_v1_prefix)}/analysis/[^/]+/confirm"),
+                settings.max_json_body_bytes,
+            )
+        ],
     )
     app.add_middleware(RequestContextMiddleware)
     app.add_middleware(

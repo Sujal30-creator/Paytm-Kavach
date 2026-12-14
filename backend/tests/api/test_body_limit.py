@@ -96,3 +96,49 @@ async def test_malformed_content_length_does_not_bypass_counting(header):
         request.headers["content-length"] = header
         response = await c.send(request)
     assert response.status_code == 413
+
+
+# ---- Milestone 2.5: pattern limits for routes with a path parameter -----------------------------
+import re  # noqa: E402
+
+
+def pattern_app() -> FastAPI:
+    app = FastAPI()
+    register_exception_handlers(app)
+
+    @app.post("/items/{item_id}/confirm")
+    async def confirm(item_id: str, request: Request) -> dict:
+        return {"received": len(await request.body())}
+
+    @app.post("/items/{item_id}/other")
+    async def other(item_id: str, request: Request) -> dict:
+        return {"received": len(await request.body())}
+
+    app.add_middleware(
+        BodyLimitMiddleware,
+        limits={},
+        pattern_limits=[("POST", re.compile(r"/items/[^/]+/confirm"), LIMIT)],
+    )
+    app.add_middleware(RequestContextMiddleware)
+    return app
+
+
+async def test_a_pattern_limit_matches_a_dynamic_path_and_only_that_path():
+    async with client(pattern_app()) as c:
+        ok = await c.post("/items/abc/confirm", content=b"x" * LIMIT)
+        big = await c.post("/items/abc/confirm", content=b"x" * (LIMIT + 1))
+        elsewhere = await c.post("/items/abc/other", content=b"x" * (LIMIT * 5))
+        deeper = await c.post("/items/abc/confirm/extra", content=b"x" * 10)
+    assert ok.status_code == 200
+    assert big.status_code == 413 and big.json()["error"]["code"] == "payload_too_large"
+    assert big.json()["error"]["request_id"] == big.headers["X-Request-ID"]
+    assert elsewhere.status_code == 200  # unrelated routes are unaffected
+    assert deeper.status_code == 404
+
+
+async def test_a_pattern_limit_counts_streamed_bodies_without_a_content_length():
+    async with client(pattern_app()) as c:
+        over = await c.post("/items/abc/confirm", content=chunks(LIMIT + CHUNK))
+        exact = await c.post("/items/abc/confirm", content=chunks(LIMIT))
+    assert over.status_code == 413
+    assert exact.status_code == 200

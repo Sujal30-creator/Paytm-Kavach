@@ -104,15 +104,31 @@ class BodyLimitMiddleware:
     stops JSON and multipart parsing early, including for chunked requests with no length.
     """
 
-    def __init__(self, app: ASGIApp, limits: dict[tuple[str, str], int]) -> None:
+    def __init__(
+        self,
+        app: ASGIApp,
+        limits: dict[tuple[str, str], int],
+        pattern_limits: list[tuple[str, re.Pattern[str], int]] | None = None,
+    ) -> None:
         self.app = app
         self.limits = limits
+        # (METHOD, compiled full-match pattern, bytes) for routes with a path parameter.
+        self.pattern_limits = pattern_limits or []
+
+    def _limit_for(self, method: str, path: str) -> int | None:
+        exact = self.limits.get((method, path))
+        if exact is not None:
+            return exact
+        for pattern_method, pattern, size in self.pattern_limits:
+            if pattern_method == method and pattern.fullmatch(path):
+                return size
+        return None
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
             await self.app(scope, receive, send)
             return
-        limit = self.limits.get((scope["method"], scope["path"]))
+        limit = self._limit_for(scope["method"], scope["path"])
         if limit is None:
             await self.app(scope, receive, send)
             return

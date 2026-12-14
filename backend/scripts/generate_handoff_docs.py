@@ -7,6 +7,8 @@ Usage (from ``backend/``):
 
     # Catalogue and example files from a RUNNING mock backend:
     uv run python scripts/generate_handoff_docs.py --base-url http://127.0.0.1:8000
+    # Only the Phase 2 payment examples (docs/examples/payments/) from a RUNNING mock backend:
+    uv run python scripts/generate_handoff_docs.py --base-url http://127.0.0.1:8000 --payments
 
 Everything is synthetic. The script only talks to the URL it is given.
 """
@@ -15,6 +17,7 @@ import argparse
 import asyncio
 import hashlib
 import json
+import re
 import sys
 import uuid
 from decimal import Decimal
@@ -289,6 +292,311 @@ def run_http(base_url: str) -> list[tuple[object, str, dict]]:
     return rows
 
 
+# ---- Phase 2 payment examples -------------------------------------------------------------------
+PAYMENT_EXAMPLES = EXAMPLES / "payments"
+SESSION_A = "3f2b6c1e-8f1a-4d0e-9a52-6a0c0d6f2b11"  # synthetic demo sessions
+SESSION_B = "9c1d2e3f-0a1b-4c2d-8e3f-4a5b6c7d8e9f"
+_UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
+_TIME = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]00:00)")
+EXAMPLE_NAMES = [
+    "merchant_directory",
+    "assess_exact_match",
+    "assess_significant_overpayment",
+    "assess_underpayment",
+    "assess_recipient_mismatch",
+    "assess_unknown_recipient",
+    "assess_confirmation_required",
+    "confirm_success",
+    "confirm_correction",
+    "assess_after_confirmation",
+    "assess_significant_correction",
+    "assess_ambiguous_candidates",
+    "assess_completed_payment",
+    "assess_combined_mismatch",
+    "assess_insufficient_information",
+    "assess_hindi_overpayment",
+    "assess_hindi_confirmation_required",
+    "get_saved_assessment",
+    "error_stale_confirmation",
+    "error_invalid_candidate",
+    "error_unsupported_currency",
+    "error_assessment_not_found_other_session",
+]
+
+
+class Deterministic:
+    """Makes captured bodies stable: UUIDs by first appearance, fixed times, a fixed request id."""
+
+    def __init__(self) -> None:
+        self.ids: dict[str, str] = {}
+
+    def text(self, value: str, key: str | None = None) -> str:
+        if key in ("expires_at",) and _TIME.fullmatch(value):
+            return "2026-12-15T10:00:00Z"
+        value = _TIME.sub("2026-12-14T10:00:00Z", value)
+        return _UUID.sub(
+            lambda m: self.ids.setdefault(
+                m.group(), f"00000000-0000-4000-8000-{len(self.ids) + 1:012d}"
+            ),
+            value,
+        )
+
+    def __call__(self, value, key: str | None = None):
+        if isinstance(value, dict):
+            return {
+                k: "0123456789abcdef" if k == "request_id" else self(v, k) for k, v in value.items()
+            }
+        if isinstance(value, list):
+            return [self(v) for v in value]
+        if isinstance(value, str):
+            return self.text(value, key)
+        return value
+
+
+async def build_payment_examples(client) -> dict[str, dict]:
+    """Run the demonstration scenarios against a mock backend through ``client`` (an async httpx
+    client) and return the captured request and response of each, keyed by example name."""
+    fixtures = {f.id: f for f in load_fixtures()}
+    det = Deterministic()
+    out: dict[str, dict] = {}
+    headers_a = {SESSION_HEADER: SESSION_A}
+
+    def keep(name: str, description: str, method: str, path: str, body, response) -> dict:
+        payload = response.json()
+        out[name] = {
+            "description": description,
+            "request": {
+                "method": method,
+                "path": det.text(path),
+                "headers": ["X-Demo-Session-Id"] if name != "merchant_directory" else [],
+                "body": det(body) if body is not None else None,
+            },
+            "response": {
+                "status": response.status_code,
+                "location": det.text(response.headers["location"])
+                if "location" in response.headers
+                else None,
+                "body": det(payload),
+            },
+        }
+        return payload
+
+    async def text_analysis(fixture_id: str, session: str = SESSION_A) -> str:
+        sample = fixtures[fixture_id].samples[0]
+        response = await client.post(
+            "/api/v1/analysis/text", json={"text": sample}, headers={SESSION_HEADER: session}
+        )
+        assert response.status_code == 201, response.text
+        return response.json()["analysis_id"]
+
+    async def screenshot(name: str) -> str:
+        data = (IMAGES_DIR / name).read_bytes()
+        response = await client.post(
+            "/api/v1/analysis/image",
+            files={"file": (name, data, "image/png")},
+            headers=headers_a,
+        )
+        assert response.status_code == 201, response.text
+        return response.json()["analysis_id"]
+
+    def proposal(analysis_id, amount, merchant=None, handle=None, currency="INR", **extra) -> dict:
+        payment: dict = {"amount": amount, "currency": currency}
+        if merchant:
+            payment["recipient"] = {"merchant_id": merchant}
+        if handle:
+            payment["recipient"] = {"handle": handle}
+        return {"analysis_id": analysis_id, "proposed_payment": payment, **extra}
+
+    async def assess(name, description, body, expect=201, session=SESSION_A) -> dict:
+        response = await client.post(
+            "/api/v1/payments/assess", json=body, headers={SESSION_HEADER: session}
+        )
+        assert response.status_code == expect, (name, response.text)
+        return keep(name, description, "POST", "/api/v1/payments/assess", body, response)
+
+    response = await client.get("/api/v1/demo/merchants")
+    assert response.status_code == 200
+    keep(
+        "merchant_directory",
+        "The synthetic demo merchants (no session header).",
+        "GET",
+        "/api/v1/demo/merchants",
+        None,
+        response,
+    )
+
+    electricity = await text_analysis("pay_electricity_499_pending")
+    await assess(
+        "assess_exact_match",
+        "Exact amount to the matching synthetic payee.",
+        proposal(electricity, "499.00", "mch_sunrise_power"),
+    )
+    saved = await assess(
+        "assess_significant_overpayment",
+        "INR 499 requested, INR 4999 entered.",
+        proposal(electricity, "4999.00", "mch_sunrise_power"),
+    )
+    await assess(
+        "assess_underpayment",
+        "INR 499 requested, INR 200 entered.",
+        proposal(electricity, "200.00", "mch_sunrise_power"),
+    )
+    gas = await text_analysis("pay_gas_799_to_handle")
+    await assess(
+        "assess_recipient_mismatch",
+        "Right amount, but a different synthetic payee.",
+        proposal(gas, "799.00", "mch_greenfield_water"),
+    )
+    await assess(
+        "assess_unknown_recipient",
+        "A typed handle that is not in the demo directory.",
+        proposal(electricity, "499.00", handle="someone@example"),
+    )
+    await assess(
+        "assess_combined_mismatch",
+        "Wrong amount and wrong payee together.",
+        proposal(electricity, "4999.00", "mch_greenfield_water"),
+    )
+
+    image = await screenshot("hi_electricity_1200.png")
+    required = await assess(
+        "assess_confirmation_required",
+        "A screenshot amount must be confirmed before it is compared.",
+        proposal(image, "12000.00", "mch_ujala_vidyut"),
+    )
+    candidate = required["confirmation"]["candidates"][0]["candidate_id"]
+    confirm_path = f"/api/v1/analysis/{image}/confirm"
+    body = {"action": "confirm", "candidate_id": candidate}
+    response = await client.post(confirm_path, json=body, headers=headers_a)
+    assert response.status_code == 200, response.text
+    confirmed = keep(
+        "confirm_success",
+        "Confirm the amount read from the screenshot.",
+        "POST",
+        confirm_path,
+        body,
+        response,
+    )
+    await assess(
+        "assess_after_confirmation",
+        "The same payment, now compared with the confirmed amount.",
+        proposal(image, "12000.00", "mch_ujala_vidyut"),
+    )
+    body = {"action": "correct", "amount": "12000.00", "currency": "INR"}
+    response = await client.post(confirm_path, json=body, headers=headers_a)
+    assert response.status_code == 200, response.text
+    keep(
+        "confirm_correction",
+        "Correct the amount by typing it. The original reading is kept.",
+        "POST",
+        confirm_path,
+        body,
+        response,
+    )
+    await assess(
+        "assess_significant_correction",
+        "A large correction stays visible as a review signal.",
+        proposal(image, "12000.00", "mch_ujala_vidyut"),
+    )
+    stale = proposal(
+        image, "12000.00", "mch_ujala_vidyut", confirmation_id=confirmed["confirmation_id"]
+    )
+    await assess(
+        "error_stale_confirmation",
+        "A pinned confirmation_id that has been replaced (the first confirmation).",
+        stale,
+        expect=409,
+    )
+    body = {"action": "confirm", "candidate_id": "c9"}
+    response = await client.post(confirm_path, json=body, headers=headers_a)
+    assert response.status_code == 422
+    keep(
+        "error_invalid_candidate",
+        "A candidate_id that the analysis does not contain.",
+        "POST",
+        confirm_path,
+        body,
+        response,
+    )
+
+    ambiguous = await text_analysis("multiple_amounts_ambiguous")
+    await assess(
+        "assess_ambiguous_candidates",
+        "Two competing amounts: the customer must choose.",
+        proposal(ambiguous, "500.00"),
+    )
+    water = await text_analysis("pay_confirmation_water")
+    await assess(
+        "assess_completed_payment",
+        "The message says the payment was already received.",
+        proposal(water, "1250.00", "mch_greenfield_water"),
+    )
+    nothing = await text_analysis("not_financial")
+    await assess(
+        "assess_insufficient_information",
+        "The message does not ask for a payment.",
+        proposal(nothing, "100.00"),
+    )
+    await assess(
+        "assess_hindi_overpayment",
+        "Hindi warning text (language: hi).",
+        proposal(electricity, "4999.00", "mch_sunrise_power", language="hi"),
+    )
+    hindi_image = await screenshot("hi_electricity_1200.png")
+    await assess(
+        "assess_hindi_confirmation_required",
+        "Hindi text when confirmation is required.",
+        proposal(hindi_image, "12000.00", "mch_ujala_vidyut", language="hi"),
+    )
+    await assess(
+        "error_unsupported_currency",
+        "Only INR can be assessed.",
+        proposal(electricity, "499.00", currency="USD"),
+        expect=422,
+    )
+
+    path = f"/api/v1/payments/assessments/{saved['assessment_id']}"
+    response = await client.get(path, headers=headers_a)
+    assert response.status_code == 200
+    keep(
+        "get_saved_assessment",
+        "Retrieve an assessment exactly as it was saved.",
+        "GET",
+        path,
+        None,
+        response,
+    )
+    response = await client.get(path, headers={SESSION_HEADER: SESSION_B})
+    assert response.status_code == 404
+    keep(
+        "error_assessment_not_found_other_session",
+        "Another session gets the same 404 as a missing assessment.",
+        "GET",
+        path,
+        None,
+        response,
+    )
+    assert set(out) == set(EXAMPLE_NAMES)
+    return out
+
+
+def write_payment_examples(examples: dict[str, dict]) -> None:
+    for name in EXAMPLE_NAMES:
+        write_json(PAYMENT_EXAMPLES / f"{name}.json", examples[name])
+
+
+def run_payments_http(base_url: str) -> int:
+    import httpx
+
+    async def go() -> dict[str, dict]:
+        async with httpx.AsyncClient(base_url=base_url, timeout=10) as client:
+            return await build_payment_examples(client)
+
+    examples = asyncio.run(go())
+    write_payment_examples(examples)
+    return len(examples)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawTextHelpFormatter
@@ -297,9 +605,18 @@ def main() -> None:
         "--catalogue", action="store_true", help="write only the catalogue, in process"
     )
     parser.add_argument("--base-url", help="URL of a running mock backend")
+    parser.add_argument(
+        "--payments", action="store_true", help="with --base-url: only the payment examples"
+    )
     args = parser.parse_args()
+    if args.base_url and args.payments:
+        count = run_payments_http(args.base_url)
+        print(f"wrote {count} payment examples to docs/examples/payments/")
+        return
     if args.base_url:
         rows = run_http(args.base_url)
+        count = run_payments_http(args.base_url)
+        print(f"wrote {count} payment examples to docs/examples/payments/")
     elif args.catalogue:
         rows = catalogue_rows_in_process()
     else:

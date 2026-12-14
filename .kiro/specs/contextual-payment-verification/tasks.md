@@ -220,10 +220,10 @@ database. Acceptance: scenarios A to J pass through the API in mock mode. Verify
 Implementation notes (Milestone 2.4): tests are `tests/api/test_payments.py` (one module, parameterised, instead of the three
 planned modules), `tests/db/test_payment_{migration,repository,app_postgres}.py` and the shared
 `tests/payment_repository_contract.py`. There is no separate `test_payment_service.py`: the service is exercised
-through the API with injected failing stores. The smoke run covered mock plus memory only. A local PostgreSQL
-smoke run was replaced by the `db` app-level tests (restart durability, concurrency). Scenario letters A to J are
-covered by the API tests and the earlier twelve offline walkthroughs. Developer approval of the API shape remains
-open and is the gate for Milestone 2.5.
+through the API with injected failing stores. The mock plus memory smoke run passed in Milestone 2.4. The mock plus local PostgreSQL HTTP smoke run (including a
+server restart on the same database) was completed in Milestone 2.5 and passed. The `db` app-level tests also cover
+restart durability and concurrency. Scenario letters A to J are
+covered by the API tests and the earlier twelve offline walkthroughs. The developer approved the API shape before Milestone 2.5.
 
 ## Milestone 2.5: Consolidated tests, documentation and frontend handoff
 Dependencies: Milestone 2.4. Files: `tests/unit/test_architecture.py`, `tests/api/test_openapi.py`,
@@ -232,38 +232,56 @@ Dependencies: Milestone 2.4. Files: `tests/unit/test_architecture.py`, `tests/ap
 Phase 2 screens from the documents alone. Acceptance: tests pass, examples captured from the running mock
 backend. Verify: `uv run pytest`. Complexity: S to M.
 
-- [ ] 13. Consolidated Phase 2 verification
+- [x] 13. Consolidated Phase 2 verification
   - Objective: Cross-cutting rules enforced by tests.
   - Depends on: 12.
   - Files: `tests/unit/test_architecture.py`, `tests/api/test_openapi.py`, `tests/api/test_logging_privacy.py`, `tests/api/test_contract_consistency.py`.
   - Requirements: PV-13, PV-14, PV-16.
   - Verification: `uv run pytest`.
   - Done when: the architecture, OpenAPI and privacy tests cover the new endpoints and pass.
-  - [ ] 13.1 AST tests: `services/payments` imports no `app.ai` and no FastAPI, no `float` in payment modules (isinstance guards only), only database modules import SQLAlchemy.
-  - [ ] 13.2 OpenAPI: the four new paths, request and response schemas, error responses, the no-execution notice, money documented as strings.
-  - [ ] 13.3 Logging privacy at DEBUG over confirm and assess flows with sentinel handle, name, amount text and session UUID: absent from logs, errors and stored rows.
-  - [ ] 13.4 Contract consistency: memory and stub-PostgreSQL payment repositories give identical API bodies. Both repository test modules subclass the shared contract.
+  - [x] 13.1 AST tests: `services/payments` imports no `app.ai` and no FastAPI, no `float` in payment modules (isinstance guards only), only database modules import SQLAlchemy.
+  - [x] 13.2 OpenAPI: the four new paths, request and response schemas, error responses, the no-execution notice, money documented as strings.
+  - [x] 13.3 Logging privacy at DEBUG over confirm and assess flows with sentinel handle, name, amount text and session UUID: absent from logs, errors and stored rows.
+  - [x] 13.4 Contract consistency: memory and stub-PostgreSQL payment repositories give identical API bodies. Both repository test modules subclass the shared contract.
 
-- [ ] 14. Documentation and frontend handoff
+- [x] 14. Documentation and frontend handoff
   - Objective: Everything a Next.js developer needs.
   - Depends on: 13.
   - Files: `docs/frontend-handoff.md`, `backend/README.md`, `docs/database-setup.md`, `docs/mock-fixture-catalogue.md`, `docs/examples/payments/`, `backend/.env.example`, `scripts/generate_handoff_docs.py`.
   - Requirements: PV-17.
   - Verification: `uv run pytest tests/api/test_handoff_examples.py`.
   - Done when: the handoff has a Phase 2 section with flow, schemas, errors, wording rules and examples for scenarios A to J.
-  - [ ] 14.1 Extend `scripts/generate_handoff_docs.py` to capture payment and confirmation examples from a running mock backend into `docs/examples/payments/`.
-  - [ ] 14.2 Handoff Phase 2 section: the screen flow (analyse, enter payment, assess, confirm if required, reassess), the confirmation UX, wording rules (never "safe" or "verified"), provenance labels, `recommended_actions` are suggestions, error table, curl examples, TypeScript types.
-  - [ ] 14.3 README endpoints, settings table, limitations (synthetic directory, thresholds not validated, advisory only). `database-setup.md`: migration `0002` command and cascade note.
-  - [ ] 14.4 Add a test that every example JSON validates against the response models.
-  - [ ] 14.5 Basic Hindi templates for the main warning and related-amount sentences, selected by `language: "hi"` (English stays the default). Tests assert the same forbidden-phrase and number-consistency rules. No translation service, no AI call.
+  - [x] 14.1 Extend `scripts/generate_handoff_docs.py` to capture payment and confirmation examples from a running mock backend into `docs/examples/payments/`.
+  - [x] 14.2 Handoff Phase 2 section: the screen flow (analyse, enter payment, assess, confirm if required, reassess), the confirmation UX, wording rules (never "safe" or "verified"), provenance labels, `recommended_actions` are suggestions, error table, curl examples, TypeScript types.
+  - [x] 14.3 README endpoints, settings table, limitations (synthetic directory, thresholds not validated, advisory only). `database-setup.md`: migration `0002` command and cascade note.
+  - [x] 14.4 Add a test that every example JSON validates against the response models.
+  - [x] 14.5 Basic Hindi templates for the main warning and related-amount sentences, selected by `language: "hi"` (English stays the default). Tests assert the same forbidden-phrase and number-consistency rules. No translation service, no AI call.
 
-- Checkpoint 2.5
+- [x] Checkpoint 2.5
   - Completed: consolidated tests and documentation.
   - Verification: `uv sync --locked`, `uv run ruff check .`, `uv run ruff format --check .`, `uv run pytest`.
   - Expected: all pass. Frontend developer confirms the handoff is enough to start.
   - Proceed when: both developers approve the contract. Contract changes after this point need agreement.
 
 ---
+
+Implementation notes (Milestone 2.5):
+- Added tests: `tests/api/test_payment_journeys.py` (journeys, privacy, isolation), `tests/api/test_payment_examples.py`
+  (examples validate and match the backend, guide coverage), `tests/unit/test_payment_templates_hi.py`,
+  `tests/unit/test_demo_script.py`, `tests/db/test_payment_consistency.py` (memory and PostgreSQL give identical
+  bodies), and extensions of `test_openapi.py` and `test_body_limit.py`. Architecture, no-`float` and AST checks for
+  the payment modules already existed from 2.2 to 2.4 and were kept.
+- Language: `language` (`en` default, `hi`) on `POST /payments/assess` is the only selector. The response gains
+  `warning.limitation_notes[]` and `warning.action_labels[]` (`{code, text}`), additive and empty on older snapshots.
+- Request bodies: `MAX_JSON_BODY_BYTES` (16384) for `confirm` (a path pattern) and `assess`.
+- Request money is documented in OpenAPI as a decimal string (documentation only, validation is unchanged).
+- Task 14.1 captures 22 examples with `generate_handoff_docs.py --base-url ... --payments`. Identifiers, times and the
+  request id are normalised so the files are stable, and a drift test regenerates them in process.
+- Guides: `docs/payment-api-integration.md` (new), `docs/frontend-handoff.md` (pointer), `backend/README.md`,
+  `docs/phase2-completion-checklist.md`.
+- Milestone 2.4 follow-up: the mock plus local PostgreSQL HTTP smoke run (restart included) passed. Phase 2 is not
+  complete until Milestone 2.6.
+
 ## Milestone 2.6: Live verification and final checkpoint
 Dependencies: Milestone 2.5. Files: `docs/supabase-security-review.md`, `docs/phase2-live-integration.md`,
 `docs/phase2-completion-checklist.md`. Deliverables: recorded Supabase review and one consolidated live run.

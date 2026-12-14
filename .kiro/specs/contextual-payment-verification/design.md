@@ -795,3 +795,25 @@ demonstration heuristics, not validated fraud thresholds.
   `GET /payments/assessments/{id}` 200, `GET /demo/merchants` 200 with no session header. An unknown
   `merchant_id` is `422 validation_error` with `details.fields[0].location`. A proposed currency other than
   INR is `422 unsupported_currency`. A stale pin is checked before any computation.
+
+## 28. Milestone 2.5 implementation notes
+- **Languages.** `templates.py` holds one catalogue per language (`EN`, `HI`) with identical keys and placeholders (a
+  test enforces it). `render_warning(..., language=, limitations=, actions=)` picks the catalogue. Wording is the only
+  thing that changes: signals, outcome, reasons, amounts and actions are identical. Digits stay ASCII, the rupee sign
+  and Indian grouping are shared. Merchant names are never translated. The language is requested per assessment and
+  stored with it. It is independent of the language of the analysed message.
+- **Additive contract change.** `AssessRequest.language` accepts `en` or `hi`. `WarningMessage.language` accepts the
+  same. `WarningMessage` gains `limitation_notes` and `action_labels` (lists of `{code, text}`, empty on snapshots saved
+  before this change). The codes remain the keys for frontend logic.
+- **Frontend localises:** `signal.code`, `signal.reason`, `signal.details`, `outcome`, `recipient.status`,
+  `confirmation.state`, `amounts.expected.source`, `candidates[].role` and the analysis category and intent.
+- **Body limits.** `MAX_JSON_BODY_BYTES` (default 16384, from 1024 to 1048576). `BodyLimitMiddleware` accepts exact
+  `(method, path)` limits and now also `(method, compiled full-match pattern, bytes)` for routes with a path
+  parameter. The largest legitimate body is under 1 KiB, so 16 KiB leaves wide margin.
+- **Stale pin.** The optional-pin contract is unchanged. Because there is no read-only endpoint for the current
+  confirmation, the guide has the customer review and confirm again, then assess with the new id. A read-only
+  endpoint is a possible later addition and was not added speculatively.
+- **OpenAPI money.** Request amounts are documented as decimal strings (`WithJsonSchema`).
+- **Hindi quality.** Not reviewed by native speakers. The tests check structure, numbers, wording rules and Unicode
+  normalisation, not naturalness.
+

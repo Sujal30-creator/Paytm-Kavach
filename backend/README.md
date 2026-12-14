@@ -3,8 +3,10 @@
 FastAPI backend for Paytm Kavach, an AI-assisted financial trust tool. It reads a message or a
 screenshot, extracts the amounts, roles and signals in it as structured data, and stores the
 result for 24 hours. It is a hackathon prototype on **synthetic data only**. It moves no money,
-approves nothing and never says a payment, sender or recipient is verified or safe. Phase 1 (this
-backend) covers analysis and storage. Payment simulation and comparison come in Phase 2.
+approves nothing and never says a payment, sender or recipient is verified or safe. Phase 1 covers
+analysis and storage. Phase 2 adds contextual payment verification: it compares what the customer
+was told with the simulated payment they enter (see "Payment verification" below). Phase 2 is not
+complete until the live verification milestone has been run.
 
 ## Architecture
 
@@ -20,7 +22,7 @@ app/
   ai/             provider interface, mock provider, Gemini provider, wire schema, prompts, retry
   core/           settings, logging, errors, middleware, limits, redaction
   maintenance.py  `purge-expired` command
-alembic/          migration 0001 (analysis_records)
+alembic/          migrations 0001 (analysis_records) and 0002 (payment_confirmations, payment_assessments)
 tests/            unit, api, ai, db (mirrors app/)
 ```
 
@@ -104,6 +106,38 @@ intentional exception is a `503` from readiness, which returns the readiness rep
 | AI failures | 504 `ai_timeout`, 429 `ai_rate_limited`, 503 `ai_provider_unavailable`, 503 `ai_provider_misconfigured`, 422 `ai_input_rejected`, 502 `ai_output_invalid`, 502 `ai_provider_error` | live mode only |
 | Anything unexpected | 500 `internal_error` | |
 
+## Payment verification (Phase 2)
+The customer is told something (a message or a screenshot), then enters a payment in a simulated
+screen. These endpoints compare the two. **No payment is executed, approved or blocked, no
+recipient is verified, and no AI is called** during confirmation or assessment.
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /api/v1/demo/merchants` | The eight synthetic merchants (no session header) |
+| `POST /api/v1/analysis/{analysis_id}/confirm` | The customer confirms a candidate amount or types a correction |
+| `POST /api/v1/payments/assess` | Compare a proposed payment with the analysis (English or Hindi warning with `language`) |
+| `GET /api/v1/payments/assessments/{assessment_id}` | A saved assessment, as saved |
+
+The frontend guide, with types, a client and 22 example payloads, is
+[`../docs/payment-api-integration.md`](../docs/payment-api-integration.md).
+
+### Run the demonstration journeys
+Start the backend (mock mode is the default), then in a second terminal, from `backend/`:
+```bash
+uv run uvicorn app.main:create_app --factory                      # terminal 1
+uv run python -m scripts.demo_payment_journey                      # terminal 2: ten journeys
+uv run python -m scripts.demo_payment_journey --language hi        # Hindi warnings
+uv run python -m scripts.demo_payment_journey --scenario overpayment
+uv run python -m scripts.demo_payment_journey --base-url http://127.0.0.1:8765
+```
+Scenarios: `matching`, `overpayment`, `recipient-mismatch`, `screenshot-confirmation`, `total-due`,
+`competing-amounts`, `completed-payment`, `significant-correction`, `saved-retrieval`,
+`session-isolation`. The script generates a fresh session id, uses finite timeouts and prints
+amounts, outcome, difference, recipient status, the warning and PASS or FAIL. It exits 0 when every
+check passes, 1 when one fails and 2 when it refuses to run. It refuses any non-loopback address and
+any backend that is not in mock AI mode, so it cannot make a paid AI call. It uses the standard
+library only.
+
 ## Configuration
 
 All settings are environment variables (or `backend/.env`, which is ignored by Git). Copy
@@ -129,7 +163,9 @@ empty value counts as unset.
 | `READINESS_DB_TIMEOUT_SECONDS` | 2 | bound for the readiness check |
 | `MAX_TEXT_CHARS` | 4000 | |
 | `MAX_IMAGE_BYTES`, `MAX_IMAGE_WIDTH`, `MAX_IMAGE_HEIGHT`, `MAX_IMAGE_PIXELS` | 5 MiB, 4096, 4096, 12,000,000 | |
-| `MAX_MONEY_AMOUNT` | 10000000 | largest amount accepted from AI output |
+| `MAX_JSON_BODY_BYTES` | 16384 | raw size limit of `confirm` and `assess` request bodies (413 above it) |
+| `MAX_MONEY_AMOUNT` | 10000000 | largest amount accepted from AI output and from a payment |
+| `PAYMENT_SIGNIFICANT_PERCENT`, `PAYMENT_SIGNIFICANT_MIN_AMOUNT` | 10, 10.00 | a difference is significant only if it is at least this percent AND at least this many rupees. Demonstration values, not validated |
 | `ANALYSIS_RETENTION_HOURS`, `MEMORY_MAX_RECORDS`, `CLEANUP_BATCH_SIZE` | 24, 1000, 100 | |
 
 Invalid settings stop startup with a message that never contains a secret value.
@@ -216,4 +252,16 @@ as an explicit deploy step. Use one worker while `PERSISTENCE_MODE=memory`.
   Data API exposure and Row Level Security were not verified.
 - **Framework temporary files.** Starlette may spool a large multipart upload to a temporary file
   until the request ends. The application stores no upload.
-- **Direct database connections and transaction pooling are untested.** One table only.
+- **Direct database connections and transaction pooling are untested.**
+- **Phase 2 limitations.**
+  - The merchant directory is synthetic. A match means only "matches a synthetic demo directory
+    entry". It is not verification.
+  - A customer confirmation records what the customer says. It is not verification by a merchant
+    or Paytm, and a screenshot amount is only a reading until the customer confirms it.
+  - The significance thresholds are demonstration values. Nothing here has a measured accuracy or
+    fraud-detection performance.
+  - Hindi warning text is a first draft and has not been reviewed by native speakers.
+  - Migration `0002` has been run only against a disposable local database. It has not been applied
+    to Supabase, and Row Level Security on the new tables has not been reviewed there.
+  - No endpoint reads the current confirmation on its own (a stale pin is fixed by confirming again).
+  - Rate and concurrency limits are in-process, and `purge-expired` is still manual.

@@ -1,0 +1,26 @@
+{
+  "description": "A candidate_id that the analysis does not contain.",
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/analysis/00000000-0000-4000-8000-000000000009/confirm",
+    "headers": [
+      "X-Demo-Session-Id"
+    ],
+    "body": {
+      "action": "confirm",
+      "candidate_id": "c9"
+    }
+  },
+  "response": {
+    "status": 422,
+    "location": null,
+    "body": {
+      "error": {
+        "code": "invalid_candidate",
+        "message": "The selected amount is not one of the amounts found in this analysis.",
+        "details": null,
+        "request_id": "0123456789abcdef"
+      }
+    }
+  }
+}

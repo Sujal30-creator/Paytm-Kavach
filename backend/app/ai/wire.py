@@ -5,7 +5,7 @@ objects), because structured-output support differs between providers. It contai
 server-controlled fields: unknown fields supplied by a provider are ignored.
 """
 
-from typing import Annotated
+from typing import Annotated, Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -17,13 +17,26 @@ from app.schemas.analysis import (
     MessageCategory,
 )
 
+
+def _require_all_fields(schema: dict[str, Any], model: type[BaseModel]) -> None:
+    """Mark every property as required in the schema sent to the provider.
+
+    Optional fields may legally be omitted by a model. Omitting ``amounts`` would silently turn
+    a message with a payment amount into one with none. Python validation stays lenient (lists
+    default to empty and nullable fields to ``None``), and the Gemini provider additionally
+    rejects a response that omits ``amounts``. Nullable fields stay nullable: required here
+    means "must be present", not "must have a value".
+    """
+    schema["required"] = list(schema.get("properties", {}))
+
+
 Short = Annotated[str, Field(max_length=100)]
 Medium = Annotated[str, Field(max_length=200)]
 Long = Annotated[str, Field(max_length=400)]
 
 
 class WireAmount(BaseModel):
-    model_config = ConfigDict(extra="ignore")
+    model_config = ConfigDict(extra="ignore", json_schema_extra=_require_all_fields)
 
     value: Annotated[str, Field(min_length=1, max_length=40)]
     currency: str | None = None
@@ -32,7 +45,7 @@ class WireAmount(BaseModel):
 
 
 class ModelExtraction(BaseModel):
-    model_config = ConfigDict(extra="ignore")
+    model_config = ConfigDict(extra="ignore", json_schema_extra=_require_all_fields)
 
     sufficient_input: bool
     detected_language: DetectedLanguage

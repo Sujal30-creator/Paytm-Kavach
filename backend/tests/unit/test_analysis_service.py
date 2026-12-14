@@ -6,8 +6,10 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from app.ai.errors import ProviderOutputInvalid, ProviderTimeout
+from app.ai.retry import RetryPolicy, RetryRuntime
 from app.ai.wire import ModelExtraction
 from app.core.errors import AppError
+from app.core.limits import ConcurrencyGuard, LiveAdmission, SlidingWindowRateLimiter
 from app.repositories.base import RepositoryUnavailable, session_key
 from app.repositories.memory import InMemoryRepository
 from app.schemas.analysis import AnalysisStatus, ExecutionMode, Persistence
@@ -55,12 +57,20 @@ class StubProvider:
         return None
 
 
+async def _instant_sleep(seconds: float) -> None:
+    return None
+
+
 def service(make_settings, provider, repository=None, **settings):
+    cfg = make_settings(**settings)
     return AnalysisService(
         provider=provider,
         repository=repository if repository is not None else InMemoryRepository(),
-        settings=make_settings(**settings),
+        settings=cfg,
         clock=lambda: NOW,
+        admission=LiveAdmission(SlidingWindowRateLimiter(0), ConcurrencyGuard(4)),
+        retry_policy=RetryPolicy.from_settings(cfg),
+        retry_runtime=RetryRuntime(sleep=_instant_sleep),
     )
 
 

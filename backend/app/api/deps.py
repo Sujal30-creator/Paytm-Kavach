@@ -56,11 +56,17 @@ SessionKeyDep = Annotated[str, Depends(get_session_key)]
 def get_analysis_service(container: ContainerDep) -> AnalysisService:
     if container.provider is None or container.repository is None:
         raise AppError("internal_error")
+    live = container.provider.execution_mode == "live"
+    if live and (container.admission is None or container.retry_policy is None):
+        raise AppError("internal_error")  # a live provider must never run without its limits
     return AnalysisService(
         provider=container.provider,  # type: ignore[arg-type]
         repository=container.repository,  # type: ignore[arg-type]
         settings=container.settings,
         clock=container.clock,
+        admission=container.admission,
+        retry_policy=container.retry_policy,
+        retry_runtime=container.retry_runtime,
     )
 
 

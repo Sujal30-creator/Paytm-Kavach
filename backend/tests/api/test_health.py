@@ -8,9 +8,14 @@ from tests.conftest import make_client
 
 
 class ExplodingResource:
-    """Fails the test on any use. Proves liveness touches no provider or repository."""
+    """Fails the test on any use once armed. Proves liveness touches no provider or repository."""
 
-    def __getattr__(self, name: str):
+    def __init__(self) -> None:
+        object.__setattr__(self, "armed", False)
+
+    def __getattribute__(self, name: str):
+        if name == "armed" or not object.__getattribute__(self, "armed"):
+            return "live" if name == "execution_mode" else object.__getattribute__(self, name)
         raise AssertionError(f"liveness must not use the provider or repository ({name})")
 
 
@@ -52,6 +57,7 @@ async def test_liveness_needs_no_session_header_and_makes_no_external_calls(make
         provider=exploding,
         repository=exploding,
     )
+    object.__setattr__(exploding, "armed", True)  # any use from here on fails the test
     async with make_client(app) as c:
         response = await c.get("/health")
     assert response.status_code == 200

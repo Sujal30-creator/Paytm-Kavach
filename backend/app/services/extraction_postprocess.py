@@ -28,7 +28,13 @@ from app.schemas.analysis import (
     MessageCategory,
     Money,
 )
-from app.services.money import AmountError, check_currency, ground_amount, parse_amount
+from app.services.money import (
+    AmountError,
+    check_currency,
+    count_amount_mentions,
+    ground_amount,
+    parse_amount,
+)
 
 MAX_AMOUNTS = 10
 MAX_EVIDENCE = 8
@@ -109,6 +115,57 @@ def _convert_amount(
         evidence_text=_clean(snippet, MAX_EVIDENCE_CHARS),
         grounding=grounding,
     )
+
+
+def _same_mention_evidence(group: list[ExtractedAmount], source_key: str | None) -> bool:
+    """True if every entry cites the same verbatim quote and that quote occurs only once."""
+    if source_key is None:
+        return False
+    quotes = {match_key(a.evidence_text) for a in group if a.evidence_text}
+    if len(quotes) != 1 or any(not a.evidence_text for a in group):
+        return False
+    return source_key.count(next(iter(quotes))) == 1
+
+
+def _mention_capacity(
+    group: list[ExtractedAmount], source_text: str | None, source_key: str | None
+) -> int:
+    """How many separate mentions the evidence can support for a group of identical entries."""
+    first = group[0]
+    if first.grounding == Grounding.NOT_GROUNDED:
+        return 1  # the number is not in the text, so there is no mention to count
+    if _same_mention_evidence(group, source_key):
+        return 1  # every entry points at one located quote
+    if first.grounding == Grounding.GROUNDED and source_text is not None:
+        return max(1, count_amount_mentions(source_text, first.amount))
+    return len(group)  # images, amounts in words, missing quotes: the evidence cannot tell
+
+
+def _dedupe(amounts: list[ExtractedAmount], source_text: str | None) -> list[ExtractedAmount]:
+    """Collapse repeated extractions of ONE mention, never separate mentions.
+
+    Entries are only candidates for collapsing when amount, currency and role are identical. Then
+    the original evidence decides how many real mentions there can be:
+
+    * the entries cite one quote that occurs once in the text, or the number occurs once in the
+      text: they are one mention extracted twice, and are collapsed;
+    * the number occurs several times and the quotes do not settle it ("pay INR 500 for rent and
+      INR 500 for water"): the entries are kept as separate obligations. Several requested entries
+      are then reported as an ambiguous amount, and amounts are never added together;
+    * images, amounts written in words and missing quotes cannot be counted: the entries are kept
+      and the uncertainty is preserved.
+
+    Different amounts, different currencies and different roles are never merged.
+    """
+    source_key = match_key(source_text) if source_text is not None else None
+    groups: dict[tuple[object, ...], list[ExtractedAmount]] = {}
+    for amount in amounts:
+        groups.setdefault((amount.amount, amount.currency, amount.role), []).append(amount)
+    keep: set[int] = set()
+    for group in groups.values():
+        capacity = _mention_capacity(group, source_text, source_key)
+        keep.update(id(entry) for entry in group[:capacity])
+    return [amount for amount in amounts if id(amount) in keep]
 
 
 def _derive_amounts(
@@ -205,6 +262,7 @@ def postprocess(
         )
         for wire_amount in wire.amounts[:MAX_AMOUNTS]
     ]
+    amounts = _dedupe(amounts, source_text)
     requested, ambiguous, demoted = _derive_amounts(amounts)
 
     indicators = list(model_indicators)

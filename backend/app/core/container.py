@@ -30,6 +30,9 @@ class AppContainer:
     clock: Callable[[], datetime] = utc_now
     provider: ProviderLike | None = None
     repository: RepositoryLike | None = None
+    admission: Any | None = None  # LiveAdmission, only for live providers
+    retry_policy: Any | None = None  # RetryPolicy, only for live providers
+    retry_runtime: Any | None = None  # RetryRuntime, replaceable in tests
 
     async def aclose(self) -> None:
         for resource in (self.provider, self.repository):
@@ -44,17 +47,18 @@ def build_container(
     provider: ProviderLike | None = None,
     repository: RepositoryLike | None = None,
     clock: Callable[[], datetime] = utc_now,
+    admission: Any | None = None,
+    retry_policy: Any | None = None,
 ) -> AppContainer:
     """Build the container, refusing capabilities that do not exist in this build.
 
-    A valid Gemini or PostgreSQL configuration passes settings validation, but startup
-    reports that the capability is unavailable. There is never a silent substitute.
+    A valid PostgreSQL configuration passes settings validation, but startup reports that the
+    capability is unavailable until its milestone. There is never a silent substitute.
     """
     problems: list[str] = []
-    if settings.ai_provider == "gemini" and provider is None:
+    if provider is None:
         problems.append(
-            "AI_PROVIDER=gemini is configured, but the Gemini provider is not available in "
-            "this build."
+            f"AI_PROVIDER={settings.ai_provider} is configured, but no provider was created."
         )
     if settings.persistence_mode == "postgres" and repository is None:
         problems.append(
@@ -63,4 +67,11 @@ def build_container(
         )
     if problems:
         raise ConfigurationError(problems)
-    return AppContainer(settings=settings, clock=clock, provider=provider, repository=repository)
+    return AppContainer(
+        settings=settings,
+        clock=clock,
+        provider=provider,
+        repository=repository,
+        admission=admission,
+        retry_policy=retry_policy,
+    )

@@ -451,6 +451,7 @@ All settings are environment variables read by one `Settings` class. Empty value
 | `AI_PROVIDER` | enum `mock`, `gemini` | `mock` | never | `openai` and others rejected with the supported list | no |
 | `GEMINI_API_KEY` | secret str | none | `AI_PROVIDER=gemini` | non-blank | yes |
 | `GEMINI_MODEL` | str | none | `AI_PROVIDER=gemini` | non-blank, no whitespace | no |
+| `GEMINI_TEMPERATURE` | float | none | never | 0 to 2; unset means the model default | no |
 | `PROMPT_VERSION` | str | `v1` | never | directory exists under `app/ai/prompts/` (checked when the prompt registry loads, from milestone 1.5) | no |
 | `AI_REQUEST_TIMEOUT_SECONDS` | float | 45 | never | 5 to 120; total budget for all attempts | no |
 | `AI_ATTEMPT_TIMEOUT_SECONDS` | float | 25 | never | 2 to 60; not above the total budget | no |
@@ -554,6 +555,8 @@ The model never sees or fills server-controlled fields.
 
 The wire limits are deliberately looser than the public limits. The server truncates to the public limits (section 5.5) instead of rejecting a response that is slightly too long, so a verbose model does not cause a failed request. Violating a wire limit by a large margin, a missing required field, an unknown enum value, or invalid JSON is malformed output.
 
+Required fields in the provider schema: `_require_all_fields` marks every property of `ModelExtraction` and `WireAmount` as required in the schema sent to the provider (nullable fields stay nullable). Without it `amounts` is optional in the converted schema, so a model could omit it and a message with a payment amount would silently become one with none. Python validation stays lenient for in-process construction, and the Gemini provider additionally treats a response that omits `amounts` (when `sufficient_input` is true) as malformed output, which uses the single retry.
+
 Compatibility with the provider's schema support:
 - The Gemini provider passes `ModelExtraction` to the SDK as the response schema and then validates the returned JSON with `ModelExtraction.model_validate_json`. It does not rely on the SDK's parsed object.
 - A unit test builds the SDK configuration object offline from `ModelExtraction` (no network), which catches schema constructs the SDK cannot convert. A `live_ai` smoke test confirms the model accepts it.
@@ -648,7 +651,7 @@ Applied by `extraction_postprocess.py` after grounding:
 5. If a demoted amount had role `requested`, add `requested_amount_ungrounded`. If `amount_ambiguity` is true, add `amount_ambiguous`.
 6. Set `requested_amount_grounding` to the grounding of the requested amount (`grounded` or `not_checkable`), or null when `requested_amount` is null.
 
-No step compares amounts by size or position. The roles come from the model, and the grounding and derivation come from Python. Worked examples:
+Repeated extractions of one mention are collapsed before step 4, because a model can list one mention twice. Entries are candidates only when amount, currency and role are identical, and the evidence then decides how many real mentions exist: one quote that occurs once, or a number that occurs once in the text, means one mention (collapse); a number that occurs several times with quotes that do not settle it, or an image or an amount in words that cannot be counted, means the entries may be separate obligations (keep them, and report several requested entries as an ambiguous amount). Example: "Please pay INR 500 towards maintenance and INR 500 towards the electricity bill" keeps two requested entries and has no single requested amount. Amounts are never added together. Different amounts, currencies and roles are never merged. Commas count as thousands separators only in valid Western or Indian grouping, so `4,99` is never read as 499. No step compares amounts by size or position. The roles come from the model, and the grounding and derivation come from Python. Worked examples:
 
 | Message | Amounts after processing | `requested_amount` | `amount_ambiguity` |
 |---|---|---|---|
@@ -1142,20 +1145,23 @@ Error objects hold a stable code and a safe message only. They never carry the v
 
 ### 7.4 Gemini adapter (`ai/gemini.py`)
 
-Facts verified against `google-genai` 3.9.0:
-- `google.genai.Client(...)` exposes an async interface under `client.aio` (`client.aio.models.generate_content(...)`) and `await client.aio.aclose()` closes it.
-- `types.GenerateContentConfig` accepts `system_instruction`, `temperature`, `response_mime_type`, `response_schema` (a Pydantic class or schema), `response_json_schema`, `tools`, `safety_settings` and a per-call `http_options`.
-- `types.HttpOptions` accepts `timeout` (milliseconds) and `retry_options` (`types.HttpRetryOptions(attempts=...)`; "0 or 1 means no retries").
-- Without `retry_options`, the SDK retries some aiohttp connection errors itself, sleeping 1 to 10 seconds. Setting `retry_options` makes that path re-raise. The provider therefore always sets `HttpRetryOptions(attempts=1)` so that the application retry helper is the only retry layer.
-- Errors derive from `google.genai.errors.APIError` (`code`, `status`, `message`), with `ClientError` for 4xx and `ServerError` for 5xx.
-- Blocked prompts expose `prompt_feedback.block_reason` on the response.
+Facts verified in milestone 1.5 against the installed `google-genai` 3.9.0 (read from the package source and exercised through an offline httpx mock transport, with no network):
+- The SDK depends on `httpx2`, not `httpx`. Application code therefore never imports an HTTP library. Transport failures are classified by exception module and name.
+- `google.genai.Client(...)` exposes an async interface under `client.aio` (`client.aio.models.generate_content(...)`). `await client.aio.aclose()` closes it.
+- `types.GenerateContentConfig` accepts `system_instruction`, `temperature`, `response_mime_type`, `response_schema` (a Pydantic class), `response_json_schema`, `tools`, `safety_settings` and a per-call `http_options`.
+- `HttpOptions.timeout` is in milliseconds. A value of 12500 reaches the HTTP request as 12.5 seconds and adds an `X-Server-Timeout: 13` header.
+- With no `retry_options` the SDK already makes exactly one attempt (`stop_after_attempt(1)`). Setting `HttpRetryOptions(attempts=1)` states it explicitly and also stops the implicit aiohttp connection retry. A control test shows that `attempts=3` would send three requests, which is the multiplication this design prevents.
+- Errors derive from `google.genai.errors.APIError` (`code`, `status`, `message`, `details`): `ClientError` for 4xx and `ServerError` for 5xx. A 504 is a `ServerError`, so the mapping tests 504 and 408 before the generic 5xx rule.
+- A blocked prompt returns no candidates and `prompt_feedback.block_reason` (for example `SAFETY`). A blocked response has a candidate with a blocking `finish_reason` and no text. `response.text` is `None` in both cases.
+- `response_schema=ModelExtraction` converts offline to an `OBJECT` schema with 18 properties. Optional fields become `nullable`, enums become `enum` lists, and the output contains no `$ref`, `$defs`, `anyOf` or `additionalProperties`. Length limits appear as snake_case keys (`max_length`). Protocol Buffers JSON accepts both spellings, but acceptance by the live service is confirmed by the opt-in smoke test (task 20.2), not assumed.
+- The request body contains no `tools` entry.
 
-Construction (in lifespan): `GeminiProvider(client, model, prompts)`. The SDK client is created from `GEMINI_API_KEY` and wrapped with the no-retry option. Tests pass a fake object with the same `aio.models.generate_content` and `aio.aclose` shape.
+Construction (in `create_app`, before the lifespan starts): `build_gemini_provider(settings)` loads the prompts (a missing template stops startup), creates the SDK client from `GEMINI_API_KEY` with `HttpRetryOptions(attempts=1)`, and returns `GeminiProvider(client, model, prompts, temperature)`. No network call is made. The module is imported only in Gemini mode. Tests pass a fake object with the same `aio.models.generate_content` and `aio.aclose` shape.
 
 One call (`analyse_text` or `analyse_image`):
 1. Build the system instruction from `system.md` of the active prompt version.
 2. Build the user content: for text, `text_task.md` followed by the untrusted block; for images, `image_task.md` plus the image as an inline part with its MIME type.
-3. Call `generate_content` with `temperature=0`, JSON response MIME type, the wire schema as response schema, `candidate_count=1`, no tools, and a per-call timeout equal to the attempt timeout.
+3. Call `generate_content` with the JSON response MIME type, the wire schema as response schema, no tools, and a per-call timeout equal to the attempt timeout. `temperature` is sent only when `GEMINI_TEMPERATURE` is set, because supported values differ between models. `max_output_tokens`, thinking options and `candidate_count` are not sent.
 4. Wrap the call in an `asyncio` timeout equal to the same value.
 5. Read the response text. If it is empty and `prompt_feedback.block_reason` is set, raise `ProviderInputRejected`. If it is empty otherwise, raise `ProviderOutputInvalid`.
 6. Validate with `ModelExtraction.model_validate_json`. A validation error raises `ProviderOutputInvalid` (logs the count of errors only).
@@ -1185,6 +1191,9 @@ Prompt composition and trust boundary:
 - A released version is not edited. A behavioural change creates `v2/` and a changed default.
 - The loader reads and caches the files at startup and fails startup if a file is missing.
 - The prompt version is stored in the record and returned in `meta.prompt_version`.
+- Versions: `v1` is preserved unchanged for comparison. `v2` differs only in the amount-role rules (and three neutral field examples). Its `requested` and `total_due` definitions no longer overlap: a bill or balance that the message also asks the reader to pay is `requested`, and `total_due` is for an amount that is only stated. It states the precedence rules explicitly (an instruction to pay may sit in another sentence, a future deadline still counts, informational notices create no request, already-paid stays `already_paid`, one role per mention, never calculate an unstated balance, never decide by position or size, `unclear` when in doubt) with generalised examples in English, Hindi and Hinglish.
+- `v2` is the recommended version for live Gemini: the live smoke suite passed 10 of 10 with it (`docs/gemini-text-evaluation.md`). That evaluation also included other changes made at the same time, so it does not show that `v2` alone caused the improvement. The default stays `v1` for mock-example and reproducibility reasons; changing it is a later decision.
+- (Earlier plan, now resolved:) the default stays `v1` until a live evaluation shows `v2` is better. Select a version with `PROMPT_VERSION`. The chosen version is stored and returned as `meta.prompt_version`. Offline tests check the prompt text and how Python handles simulated role outputs. Only the opt-in live evaluation can show how well the model assigns roles.
 
 ### 7.6 Lifecycle and testing
 
@@ -1201,7 +1210,7 @@ Orchestrated by `AnalysisService`. Steps and failure behaviour:
 |---|---|---|
 | 1 | Validate request: session header (dependency), body model, image checks | 422 `invalid_session` or `validation_error`, 413, 415, 422 `invalid_image`. Nothing else runs. |
 | 2 | Normalise input: text NFC, control characters, whitespace; image process and re-encode | 422 `validation_error` for empty or too long text. 422 `invalid_image` for bad images. |
-| 3 | Select configured provider (from the container). For live providers pass admission control: the rate limit first, then a concurrency slot. Mock requests never consume live quota. | 429 `rate_limit_exceeded` or 503 `service_busy`. |
+| 3 | Select configured provider (from the container). For live providers pass admission control: a concurrency slot first, then one rate-limit token. A request turned away as busy consumes no token. Mock requests never consume live quota. | 429 `rate_limit_exceeded` or 503 `service_busy`. |
 | 4 | Invoke the provider through the retry helper | Mapped provider error (section 11). Nothing persisted. No mock substitution. |
 | 5 | Validate structured output against `ModelExtraction` and convert to internal types (Decimal parsing, ranges) | `ProviderOutputInvalid`, retried at most once inside step 4's budget, then 502 `ai_output_invalid`. |
 | 6 | Check monetary grounding (text input only; images are `not_checkable`) | Never fails the request. Ungrounded amounts are demoted to `unclear`. |
@@ -1398,6 +1407,8 @@ Worst case with defaults: two attempts of at most 25 seconds each plus a backoff
 - A test asserts that, when a Gemini provider fake raises each error type, the response is the mapped error, the repository is empty, and no response has `provider: "mock"`.
 
 ### 11.4 Rate and concurrency errors
+
+Accounting (milestone 1.5): the rate limiter counts incoming analysis requests that are about to call the live provider, one token each. Retries and individual provider attempts take no extra tokens, because the retry budget already bounds them. A request that fails validation, is turned away as busy, or is served by the mock provider takes no token. The concurrency slot is held for the whole request, including backoff waits, and is released in a `finally` block on success, failure and cancellation. Both limits are process-local and global, and neither is keyed on the demo-session identifier.
 
 `rate_limit_exceeded` (our limiter, 429) and `ai_rate_limited` (the provider's throttle, 429) are separate codes so the frontend and operators can tell which limit was hit. `service_busy` (503) means the concurrency cap was reached and no provider call was made.
 

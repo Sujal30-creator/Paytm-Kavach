@@ -11,14 +11,18 @@ from uuid import UUID, uuid4
 
 from app.ai.errors import ProviderError
 from app.ai.provider import AIProvider, TextInput
+from app.ai.retry import RetryPolicy, RetryRuntime, call_with_budget
 from app.core.config import Settings
 from app.core.errors import AppError
+from app.core.limits import LiveAdmission
 from app.core.logging import get_logger, log_event
 from app.repositories.base import AnalysisRecord, AnalysisRepository, RepositoryUnavailable
 from app.schemas.analysis import (
     SCHEMA_VERSION,
     AnalysisMeta,
     AnalysisResponse,
+    AnalysisResult,
+    AnalysisStatus,
     ExecutionMode,
     InputType,
     Persistence,
@@ -48,11 +52,17 @@ class AnalysisService:
         repository: AnalysisRepository,
         settings: Settings,
         clock: Callable[[], datetime],
+        admission: LiveAdmission | None = None,
+        retry_policy: RetryPolicy | None = None,
+        retry_runtime: RetryRuntime | None = None,
     ) -> None:
         self._provider = provider
         self._repository = repository
         self._settings = settings
         self._clock = clock
+        self._admission = admission
+        self._retry_policy = retry_policy
+        self._retry_runtime = retry_runtime or RetryRuntime()
 
     def _response(self, record: AnalysisRecord, request_id: str) -> AnalysisResponse:
         return AnalysisResponse(
@@ -78,6 +88,42 @@ class AnalysisService:
             ),
         )
 
+    async def _extract(self, normalised: str) -> tuple[AnalysisResult, AnalysisStatus]:
+        """One extraction: provider call, then deterministic post-processing.
+
+        Live providers run under admission control and the shared retry budget. Each attempt
+        includes post-processing, so malformed output (including an unacceptable amount) can use
+        the single allowed retry. Mock providers make one direct call and use no live quota.
+        """
+        settings = self._settings
+
+        async def attempt(timeout_seconds: float) -> tuple[AnalysisResult, AnalysisStatus]:
+            wire = await self._provider.analyse_text(
+                TextInput(text=normalised, prompt_version=settings.prompt_version),
+                timeout_seconds=timeout_seconds,
+            )
+            return postprocess(
+                wire,
+                input_type=InputType.TEXT,
+                source_text=normalised,
+                max_money_amount=settings.max_money_amount,
+            )
+
+        if self._provider.execution_mode != ExecutionMode.LIVE:
+            return await attempt(settings.ai_attempt_timeout_seconds)
+        if self._admission is None or self._retry_policy is None:
+            raise AppError("internal_error")
+        runtime = self._retry_runtime
+        async with self._admission.admit():
+            return await call_with_budget(
+                attempt,
+                self._retry_policy,
+                monotonic=runtime.monotonic,
+                sleep=runtime.sleep,
+                uniform=runtime.uniform,
+                provider=self._provider.name,
+            )
+
     async def analyse_text(self, text: str, session_key: str, request_id: str) -> AnalysisResponse:
         settings = self._settings
         normalised = normalise_text(text)
@@ -87,16 +133,7 @@ class AnalysisService:
             raise _validation_error(f"Text must be at most {settings.max_text_chars} characters.")
 
         try:
-            wire = await self._provider.analyse_text(
-                TextInput(text=normalised, prompt_version=settings.prompt_version),
-                timeout_seconds=settings.ai_attempt_timeout_seconds,
-            )
-            result, status = postprocess(
-                wire,
-                input_type=InputType.TEXT,
-                source_text=normalised,
-                max_money_amount=settings.max_money_amount,
-            )
+            result, status = await self._extract(normalised)
         except ProviderError as exc:
             log_event(
                 logger, "analysis.failed", error_code=exc.app_code, provider=self._provider.name

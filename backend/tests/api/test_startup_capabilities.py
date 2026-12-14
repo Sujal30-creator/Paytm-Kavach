@@ -18,13 +18,18 @@ POSTGRES = dict(
 )
 
 
-def test_valid_gemini_configuration_passes_settings_but_fails_startup(make_settings):
-    settings = make_settings(**GEMINI)  # settings validation succeeds
-    with pytest.raises(ConfigurationError) as info:
-        create_app(settings)
-    message = str(info.value)
-    assert "AI_PROVIDER=gemini" in message and "not available in this build" in message
-    assert "AIzaSyFAKEKEYVALUE" not in message
+def test_valid_gemini_configuration_starts_with_a_live_provider_and_its_limits(make_settings):
+    app = create_app(make_settings(**GEMINI))  # builds the SDK client, makes no network call
+    container = app.state.container
+    assert container.provider.name == "gemini" and container.provider.model == "m"
+    assert container.admission is not None and container.retry_policy is not None
+    assert container.retry_policy.total_timeout == 45 and container.retry_policy.max_retries == 1
+
+
+def test_mock_mode_has_no_live_limits(make_settings):
+    container = create_app(make_settings()).state.container
+    assert container.provider.name == "mock"
+    assert container.admission is None and container.retry_policy is None
 
 
 def test_valid_postgres_configuration_passes_settings_but_fails_startup(make_settings):
@@ -36,10 +41,10 @@ def test_valid_postgres_configuration_passes_settings_but_fails_startup(make_set
     assert "fake-pass-word-123" not in message
 
 
-def test_all_unavailable_capabilities_are_reported_together(make_settings):
+def test_gemini_with_postgres_reports_only_the_capability_that_is_still_missing(make_settings):
     with pytest.raises(ConfigurationError) as info:
         create_app(make_settings(**GEMINI, **POSTGRES))
-    assert len(info.value.problems) == 2
+    assert len(info.value.problems) == 1 and "PERSISTENCE_MODE=postgres" in info.value.problems[0]
 
 
 def test_an_injected_implementation_satisfies_the_capability(make_settings):

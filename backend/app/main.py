@@ -14,11 +14,14 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app import APP_VERSION
 from app.ai.mock.provider import MockProvider
+from app.ai.prompts.loader import PromptError
+from app.ai.retry import RetryPolicy
 from app.api import health as liveness_api
 from app.api.v1.router import router as v1_router
 from app.core.config import ConfigurationError, Settings, load_settings
 from app.core.container import ProviderLike, RepositoryLike, build_container, utc_now
 from app.core.error_handlers import register_exception_handlers
+from app.core.limits import ConcurrencyGuard, LiveAdmission, SlidingWindowRateLimiter
 from app.core.logging import configure_logging, get_logger, log_event
 from app.core.middleware import BodyLimitMiddleware, RequestContextMiddleware
 from app.repositories.memory import InMemoryRepository
@@ -40,6 +43,19 @@ EXPOSED_HEADERS = ["X-Request-ID", "Location", "Retry-After"]
 CORS_MAX_AGE_SECONDS = 600
 
 
+def _build_provider(settings: Settings) -> ProviderLike:
+    """Create the configured provider. There is exactly one, and no fallback between them."""
+    if settings.ai_provider == "mock":
+        return MockProvider()
+    # Imported lazily so mock mode never loads the SDK.
+    from app.ai.gemini import build_gemini_provider
+
+    try:
+        return build_gemini_provider(settings)
+    except PromptError as exc:
+        raise ConfigurationError([f"PROMPT_VERSION: {exc}"]) from None
+
+
 def create_app(
     settings: Settings | None = None,
     *,
@@ -58,14 +74,29 @@ def create_app(
     try:
         if settings is None:
             settings = load_settings()
-        if provider is None and settings.ai_provider == "mock":
-            provider = MockProvider()
+        if provider is None:
+            provider = _build_provider(settings)
         if repository is None and settings.persistence_mode == "memory":
             repository = InMemoryRepository(
                 max_records=settings.memory_max_records,
                 cleanup_batch_size=settings.cleanup_batch_size,
             )
-        container = build_container(settings, provider=provider, repository=repository, clock=clock)
+        admission = retry_policy = None
+        if provider is not None and provider.execution_mode == "live":
+            # Live (billable) requests get a shared retry budget and process-local limits.
+            retry_policy = RetryPolicy.from_settings(settings)
+            admission = LiveAdmission(
+                SlidingWindowRateLimiter(settings.ai_rate_limit_per_minute),
+                ConcurrencyGuard(settings.ai_max_concurrency),
+            )
+        container = build_container(
+            settings,
+            provider=provider,
+            repository=repository,
+            clock=clock,
+            admission=admission,
+            retry_policy=retry_policy,
+        )
     except ConfigurationError as exc:
         if not from_environment:
             raise

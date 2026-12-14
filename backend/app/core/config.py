@@ -7,6 +7,7 @@ Validation collects every problem and reports setting names and rules, never sec
 import re
 from decimal import Decimal
 from functools import lru_cache
+from pathlib import Path
 from typing import Any, Literal
 from urllib.parse import urlparse
 
@@ -14,6 +15,8 @@ from pydantic import Field, SecretStr, ValidationError, field_validator, model_v
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from pydantic_settings.exceptions import SettingsError
 
+PROMPTS_DIR = Path(__file__).resolve().parents[1] / "ai" / "prompts"
+_PROMPT_VERSION_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,31}$")
 _ORIGIN_RE = re.compile(r"^https?://[A-Za-z0-9.\-]+(:\d{1,5})?$")
 _FIELD_RE = re.compile(r'field "([A-Za-z0-9_]+)"')
 _CORS_FORMAT_HINT = 'expected a JSON array of origins, for example ["http://localhost:3000"]'
@@ -65,6 +68,7 @@ class Settings(BaseSettings):
     ai_provider: Literal["mock", "gemini"] = "mock"
     gemini_api_key: SecretStr | None = None
     gemini_model: str | None = None
+    gemini_temperature: float | None = Field(default=None, ge=0, le=2)
     prompt_version: str = Field(default="v1", min_length=1, max_length=32)
     ai_request_timeout_seconds: float = Field(default=45, ge=5, le=120)
     ai_attempt_timeout_seconds: float = Field(default=25, ge=2, le=60)
@@ -97,11 +101,27 @@ class Settings(BaseSettings):
     def _upper(cls, value: Any) -> Any:
         return value.strip().upper() if isinstance(value, str) else value
 
-    @field_validator("gemini_api_key", "database_url", "gemini_model", mode="before")
+    @field_validator(
+        "gemini_api_key", "database_url", "gemini_model", "gemini_temperature", mode="before"
+    )
     @classmethod
     def _blank(cls, value: Any) -> Any:
         value = _blank_to_none(value)
         return value.strip() if isinstance(value, str) else value
+
+    @field_validator("prompt_version")
+    @classmethod
+    def _prompt_version_exists(cls, value: str) -> str:
+        directory = PROMPTS_DIR / value
+        if not _PROMPT_VERSION_RE.match(value) or not directory.is_dir():
+            available = sorted(
+                p.name for p in PROMPTS_DIR.iterdir() if p.is_dir() and p.name[0] != "_"
+            )
+            raise ValueError(
+                f"no prompt directory with this name under app/ai/prompts (available: "
+                f"{', '.join(available) or 'none'})"
+            )
+        return value
 
     @field_validator("gemini_model")
     @classmethod

@@ -5,8 +5,7 @@ project**. The backend runs in **mock mode**: it is offline and deterministic. I
 only the sample messages listed below. All data is synthetic.
 
 What is available in this milestone: text analysis (`POST`), retrieval (`GET`), health.
-Screenshot upload, live Gemini analysis and durable storage arrive in later milestones. The
-response shape described here does not change when they arrive.
+Live Gemini text analysis now exists behind `AI_PROVIDER=gemini`; it returns the same response shape with `meta.provider = "gemini"`, `meta.execution_mode = "live"` and `meta.model` set. Screenshot upload and durable storage arrive in later milestones. The response shape described here does not change when they arrive.
 
 Related files:
 - [`docs/mock-fixture-catalogue.md`](mock-fixture-catalogue.md): each sample message with its expected result.
@@ -290,8 +289,9 @@ Real captures from the mock backend are in [`examples/errors/`](examples/errors/
 
 The other codes cannot be triggered on purpose in mock mode (there is deliberately no failure
 switch). Their bodies are documented in [`examples/errors/illustrative/`](examples/errors/illustrative/)
-so you can build the screens now. They appear once live AI, image upload and durable storage are
-in use. When `Retry-After` is present, wait that many seconds before retrying.
+so you can build the screens now. The AI codes (`ai_*`, `rate_limit_exceeded`, `service_busy`)
+appear when the backend runs in live Gemini mode. The image and database codes appear once image
+upload and durable storage are in use. When `Retry-After` is present, wait that many seconds before retrying.
 
 ## 10. Privacy and AI notice
 

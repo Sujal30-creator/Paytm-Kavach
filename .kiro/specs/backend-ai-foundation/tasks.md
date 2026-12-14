@@ -202,71 +202,72 @@ Requirement references use `REQ-nn` or `REQ-nn.m` from `requirements.md`, and `N
 
 ## Milestone 1.5: Live Gemini text intelligence
 
-- [ ] 16. Gemini SDK dependency, compatibility check and prompts
+- [x] 16. Gemini SDK dependency, compatibility check and prompts
   - Objective: Confirm the SDK behaves as designed and create versioned prompts.
   - Depends on: 15.
   - Files: `backend/pyproject.toml`, `backend/uv.lock`, `app/ai/prompts/loader.py`, `app/ai/prompts/v1/system.md`, `app/ai/prompts/v1/text_task.md`, `tests/ai/test_sdk_compat.py`, `tests/ai/test_prompts.py`.
   - Requirements: REQ-21, REQ-20.1, REQ-20.6, REQ-44.5, REQ-35.1, REQ-34.1.
   - Verification: `uv run pytest tests/ai/test_sdk_compat.py tests/ai/test_prompts.py`.
   - Done when: `google-genai` is locked, design 7.4 facts are confirmed or corrected against the installed package, and prompts load at startup.
-  - [ ] 16.1 `uv add google-genai` (not `google-generativeai`). Confirm the resolved version supports Python 3.11, then `uv sync --locked`.
-  - [ ] 16.2 Inspect the installed package (no network) and confirm: `client.aio.models.generate_content`, `client.aio.aclose`, `HttpOptions.timeout` in milliseconds, `HttpRetryOptions(attempts=1)` stops SDK retries (including the implicit connection-error retry), `APIError` with `code` and `status`, `prompt_feedback.block_reason`. Record any difference in `design.md` section 7.4.
-  - [ ] 16.3 Offline test that builds the SDK configuration from `ModelExtraction` as the response schema. If conversion fails, adjust the wire model (not the public schemas).
-  - [ ] 16.4 Write `system.md` and `text_task.md` for version `v1`: extract and explain only, null for missing values, never invent recipients, never say verified or safe, amount role definitions with examples (`already_paid`, either/or gives two `requested`), enumerations only, untrusted text described as data inside a nonce-delimited block, JSON only. Implement the loader (cached, fails startup on a missing version or file) and the `PROMPT_VERSION` directory check in settings validation.
-  - [ ] 16.5 Tests: loader and failure on a missing version, nonce delimiter cannot be forged by text that contains delimiter strings, required rule clauses present in the prompts, no model name in any prompt.
+  - [x] 16.1 `uv add google-genai` (not `google-generativeai`). Confirm the resolved version supports Python 3.11, then `uv sync --locked`.
+  - [x] 16.2 Inspect the installed package (no network) and confirm: `client.aio.models.generate_content`, `client.aio.aclose`, `HttpOptions.timeout` in milliseconds, `HttpRetryOptions(attempts=1)` stops SDK retries (including the implicit connection-error retry). Implementation note: verified on google-genai 3.9.0, which depends on `httpx2`; the default with no retry options is already one attempt, and the control test shows `attempts=3` would send three requests, `APIError` with `code` and `status`, `prompt_feedback.block_reason`. Record any difference in `design.md` section 7.4.
+  - [x] 16.3 Offline test that builds the SDK configuration from `ModelExtraction` as the response schema. If conversion fails, adjust the wire model (not the public schemas).
+  - [x] 16.4 Write `system.md` and `text_task.md` for version `v1`: extract and explain only, null for missing values, never invent recipients, never say verified or safe, amount role definitions with examples (`already_paid`, either/or gives two `requested`), enumerations only, untrusted text described as data inside a nonce-delimited block, JSON only. Implement the loader (cached, fails startup on a missing version or file) and the `PROMPT_VERSION` directory check in settings validation.
+  - [x] 16.5 Tests: loader and failure on a missing version, nonce delimiter cannot be forged by text that contains delimiter strings, required rule clauses present in the prompts, no model name in any prompt.
 
-- [ ] 17. Retry budget and live admission controls
+- [x] 17. Retry budget and live admission controls
   - Objective: Bounded time, bounded retries and bounded live concurrency and rate.
   - Depends on: 7.
   - Files: `app/ai/retry.py`, `app/core/limits.py`, `tests/unit/test_retry.py`, `tests/unit/test_limits.py`.
   - Requirements: REQ-32, REQ-47.1 to REQ-47.5, REQ-39.3, NFR-02, NFR-11.
   - Verification: `uv run pytest tests/unit/test_retry.py tests/unit/test_limits.py`.
   - Done when: retry and limiter behaviour matches design 11.2 and section 12 using fake clocks and scripted failures, without real sleeping.
-  - [ ] 17.1 Implement the retry helper: total deadline `AI_REQUEST_TIMEOUT_SECONDS`, attempt timeout `min(AI_ATTEMPT_TIMEOUT_SECONDS, remaining)`, at most `1 + AI_MAX_RETRIES` attempts, malformed output retried at most once inside the same allowance, exponential backoff with jitter, a provider retry-after hint honoured only if it fits, stop when less than the minimum attempt time remains, no retry for misconfigured, input-rejected or unknown errors. Inject clock, sleep and random.
-  - [ ] 17.2 Implement the process-local sliding-window rate limiter (`AI_RATE_LIMIT_PER_MINUTE`, `0` disables) and the concurrency guard (`AI_MAX_CONCURRENCY`, fail fast with `service_busy`, release in `finally`), and a `LiveAdmission` wrapper that is a no-op for the mock provider.
-  - [ ] 17.3 Tests: retry counts and total time with a fake clock, each non-retryable error stops at once, one malformed-output retry, retry-after honoured only when it fits, rate window rolls over and reports `Retry-After`, concurrency cap with parallel tasks, slot released after an exception, mock requests consume no quota, the limiter is not keyed on the session header.
+  - [x] 17.1 Implement the retry helper: total deadline `AI_REQUEST_TIMEOUT_SECONDS`, attempt timeout `min(AI_ATTEMPT_TIMEOUT_SECONDS, remaining)`, at most `1 + AI_MAX_RETRIES` attempts, malformed output retried at most once inside the same allowance, exponential backoff with jitter, a provider retry-after hint honoured only if it fits, stop when less than the minimum attempt time remains, no retry for misconfigured, input-rejected or unknown errors. Inject clock, sleep and random.
+  - [x] 17.2 Implementation note: admission takes a concurrency slot first, then one rate-limit token, so a request turned away as busy consumes no quota. Implement the process-local sliding-window rate limiter (`AI_RATE_LIMIT_PER_MINUTE`, `0` disables) and the concurrency guard (`AI_MAX_CONCURRENCY`, fail fast with `service_busy`, release in `finally`), and a `LiveAdmission` wrapper that is a no-op for the mock provider.
+  - [x] 17.3 Tests: retry counts and total time with a fake clock, each non-retryable error stops at once, one malformed-output retry, retry-after honoured only when it fits, rate window rolls over and reports `Retry-After`, concurrency cap with parallel tasks, slot released after an exception, mock requests consume no quota, the limiter is not keyed on the session header.
 
-- [ ] 18. Gemini provider adapter
+- [x] 18. Gemini provider adapter
   - Objective: A provider that implements the contract with the official async SDK and nothing else.
   - Depends on: 16, 17, 7.
   - Files: `app/ai/gemini.py`, `tests/ai/fakes.py`, `tests/ai/test_gemini_provider.py`.
   - Requirements: REQ-20.1 to REQ-20.6, REQ-18.2 to REQ-18.4, REQ-21.3, REQ-25.1, REQ-25.2, REQ-33.4, REQ-34.1, REQ-34.3, REQ-35.1, REQ-35.4, REQ-36.1, REQ-36.3.
   - Verification: `uv run pytest tests/ai/test_gemini_provider.py`.
   - Done when: every SDK failure maps to a typed error, the API key never appears in errors or logs, and tests use only the fake SDK client.
-  - [ ] 18.1 Implement `GeminiProvider(client, model, prompts)` per design 7.4: system instruction from `system.md`, untrusted text in a nonce-delimited block, temperature 0, JSON response type with the wire schema, no tools, per-call HTTP timeout equal to the attempt timeout plus an `asyncio` timeout, validation with `ModelExtraction.model_validate_json`, empty response and blocked prompt handling.
-  - [ ] 18.2 Implement the SDK error mapping table in design 7.4 (5xx and transport to unavailable, 408/504 and timeouts to timeout, 429 to rate limited, 401/403/404 and invalid-key 400 to misconfigured, other 400 and 413 to input rejected, everything else to unknown). Vendor messages are read only to classify.
-  - [ ] 18.3 Implement `build_gemini_client(settings)` with a lazy import, `HttpRetryOptions(attempts=1)` and `aclose`.
-  - [ ] 18.4 Write the fake SDK client (`aio.models.generate_content`, `aio.aclose`) with scripted responses and call recording.
-  - [ ] 18.5 Tests: success, malformed JSON, schema-invalid JSON, empty response, blocked prompt, each error mapping, API key absent from errors and log output, request contains no tools, untrusted text appears only inside the delimited block and never in the system instruction, the built client's retry option is one attempt, model identifier comes from settings, the injection fixture text does not change the system instruction.
+  - [x] 18.1 Implement `GeminiProvider(client, model, prompts)` per design 7.4: system instruction from `system.md`, untrusted text in a nonce-delimited block, temperature 0, JSON response type with the wire schema, no tools, per-call HTTP timeout equal to the attempt timeout plus an `asyncio` timeout, validation with `ModelExtraction.model_validate_json`, empty response and blocked prompt handling.
+  - [x] 18.2 Implement the SDK error mapping table in design 7.4 (5xx and transport to unavailable, 408/504 and timeouts to timeout, 429 to rate limited, 401/403/404 and invalid-key 400 to misconfigured, other 400 and 413 to input rejected, everything else to unknown). Vendor messages are read only to classify.
+  - [x] 18.3 Implement `build_gemini_client(settings)` with a lazy import, `HttpRetryOptions(attempts=1)` and `aclose`.
+  - [x] 18.4 Write the fake SDK client (`aio.models.generate_content`, `aio.aclose`) with scripted responses and call recording.
+  - [x] 18.5 Tests: success, malformed JSON, schema-invalid JSON, empty response, blocked prompt, each error mapping, API key absent from errors and log output, request contains no tools, untrusted text appears only inside the delimited block and never in the system instruction, the built client's retry option is one attempt, model identifier comes from settings, the injection fixture text does not change the system instruction.
 
-- [ ] 19. Live wiring, no-fallback guarantee and grounding for model formatting
+- [x] 19. Live wiring, no-fallback guarantee and grounding for model formatting
   - Objective: Select Gemini by configuration with the same public API, and prove there is no silent fallback.
   - Depends on: 13, 17, 18.
   - Files: `app/main.py`, `app/services/analysis_service.py`, `app/services/readiness.py`, `app/services/money.py`, `tests/api/test_live_text_fake.py`, `tests/unit/test_no_fallback.py`.
   - Requirements: REQ-02.1, REQ-02.2, REQ-07.2, REQ-10.5, REQ-23 (live variants), REQ-25.2, REQ-32, REQ-33, REQ-39 (AI codes), REQ-47, REQ-41.8, REQ-41.14, REQ-41.15, NFR-02, NFR-11.
   - Verification: `uv run pytest tests/api/test_live_text_fake.py tests/unit/test_no_fallback.py`, then `uv run pytest` in full.
   - Done when: with a fake SDK client the live path returns the same response shape as mock mode, every failure returns its mapped error, and nothing is stored or labelled mock on failure.
-  - [ ] 19.1 Build `GeminiProvider` in the container when `AI_PROVIDER=gemini` (startup fails without key and model), attach `LiveAdmission`, close the SDK client at shutdown, and report Gemini as `configured` in readiness without any call.
-  - [ ] 19.2 Run live provider calls through the retry helper and admission control in `AnalysisService`. Map errors to HTTP codes with `Retry-After` where applicable. Persist only after validation.
-  - [ ] 19.3 Extend `money.py` for live formatting variants (for example `₹1,500`, `1500.0`, `Rs.499`, Devanagari digits in the value) and reject everything else as malformed output, with tests.
-  - [ ] 19.4 Tests: same top-level and nested key set as mock mode for text, each provider failure gives the documented status and code, retry counts and total time under the 45 s and 25 s budget, no response or record ever labelled `mock` under Gemini, repository stays empty on failure, rate limit and concurrency responses, readiness makes zero SDK calls, the SDK client uses one attempt, mock mode still works with no SDK call and no quota use.
+  - [x] 19.1 Build `GeminiProvider` in the container when `AI_PROVIDER=gemini` (startup fails without key and model), attach `LiveAdmission`, close the SDK client at shutdown, and report Gemini as `configured` in readiness without any call.
+  - [x] 19.2 Run live provider calls through the retry helper and admission control in `AnalysisService`. Map errors to HTTP codes with `Retry-After` where applicable. Persist only after validation.
+  - [x] 19.3 Extend `money.py` for live formatting variants (for example `₹1,500`, `1500.0`, `Rs.499`, Devanagari digits in the value) and reject everything else as malformed output, with tests.
+  - [x] 19.4 Tests: same top-level and nested key set as mock mode for text, each provider failure gives the documented status and code, retry counts and total time under the 45 s and 25 s budget, no response or record ever labelled `mock` under Gemini, repository stays empty on failure, rate limit and concurrency responses, readiness makes zero SDK calls, the SDK client uses one attempt, mock mode still works with no SDK call and no quota use.
 
-- [ ] 20. Opt-in live Gemini smoke test and model selection (manual, authorised)
+- [x] 20. Opt-in live Gemini smoke test and model selection (manual, authorised)
   - Objective: Confirm the chosen model works for the required output, Hindi text and cost controls, without affecting normal tests.
   - Depends on: 19.
   - Files: `tests/ai/test_live_gemini.py`, `docs/` note recording the result.
   - Requirements: REQ-20.7, REQ-42.1, REQ-42.3, REQ-43.5, assumption A5.
   - Verification: default `uv run pytest` skips these tests. The live run is `uv run pytest -m live_ai`, started by the developer.
   - Done when: the live tests exist and are excluded by default, and the developer has recorded which model was chosen and what was observed (no accuracy claims).
-  - [ ] 20.1 Write `live_ai` tests that skip unless an explicit `-m live_ai` selection and the `GEMINI_API_KEY` and `GEMINI_MODEL` variables are present. Use only synthetic English, Hindi and Hinglish text and a multi-amount message. Assert schema validity, decimal parsing, status and invariants, never exact wording.
-  - [ ] 20.2 Manual (authorised): the developer sets the key and a candidate model locally, runs the live tests, and checks that the model returns structured output and handles Hindi text. Image support is confirmed in task 25. Record provider, model identifier, date and pass or fail in a short note under `docs/`.
-  - [ ] 20.3 Test that the default collection excludes `live_ai` and `db` tests.
+  - [x] 20.1 Write `live_ai` tests that skip unless an explicit `-m live_ai` selection and the `GEMINI_API_KEY` and `GEMINI_MODEL` variables are present. Use only synthetic English, Hindi and Hinglish text and a multi-amount message. Assert schema validity, decimal parsing, status and invariants, never exact wording.
+  - [x] 20.2 Manual (authorised): the developer set the key and a candidate model locally and ran the live suite. Result on 13 December 2026: 10 of 10 live smoke tests passed (`PROMPT_VERSION=v2`, provider Gemini, model `gemini-3.1-flash-lite`, 0 failed, 0 skipped, 26.91 s). Image support is not verified and moves to task 25. The decision, metrics and the history of the original `v1` failure are recorded in `docs/gemini-text-evaluation.md`. The ten cases are a smoke test, not an accuracy benchmark, and the improvement is not attributed to prompt `v2` alone.
+  - [x] 20.3 Test that the default collection excludes `live_ai` and `db` tests.
 
-- [ ] 21. Checkpoint 1.5
+- [x] 21. Checkpoint 1.5
   - Completed functionality: Gemini provider, prompts, retry budget, live admission limits, live wiring with fake-SDK tests, live smoke test.
   - Verification commands (from `backend/`): `uv sync --locked`, `uv run ruff check .`, `uv run ruff format --check .`, `uv run pytest`. Optional live run by the developer: `uv run pytest -m live_ai`. Start in live mode with `AI_PROVIDER=gemini` and the key and model in the local environment.
   - Expected results: the default suite passes offline. In live mode a synthetic message returns the same schema as mock mode with `provider: gemini`. Switching back to `AI_PROVIDER=mock` works offline.
-  - Remaining limitations: text only, in-memory storage only, limits are process-local, model quality unmeasured.
+  - Remaining limitations: text only, in-memory storage only, limits are process-local, model quality measured only by a 10-case live smoke test (`docs/gemini-text-evaluation.md`), image input unverified until task 25.
+  - Closed on 13 December 2026: offline suite 839 passed and 10 deselected, Ruff clean, lock file in sync, live smoke suite 10 of 10 passed (model `gemini-3.1-flash-lite`, prompt `v2`).
   - Files for review: `app/ai/gemini.py`, `app/ai/retry.py`, `app/core/limits.py`, `app/ai/prompts/v1/*`, `tests/ai/*`.
   - Proceed when: all commands pass, the developer has recorded the model choice, and the developer approves starting images.
 

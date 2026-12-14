@@ -6,6 +6,7 @@ The default suite is offline: an autouse guard fails any attempt to open a netwo
 import io
 import json
 import logging
+import re
 import socket
 from collections.abc import AsyncIterator, Callable, Iterator
 from typing import Any
@@ -14,9 +15,10 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
-from app.core.config import Settings
+from app.core.config import ConfigurationError, Settings, load_settings
 from app.core.logging import build_handler
 from app.main import create_app
+from tests.ai.live_diagnostics import evaluation_header
 
 SETTING_ENV_NAMES = [name.upper() for name in Settings.model_fields]
 _INTERNET_FAMILIES = (socket.AF_INET, socket.AF_INET6)
@@ -49,8 +51,14 @@ def block_network(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatc
 
 
 @pytest.fixture(autouse=True)
-def clean_environment(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Remove every setting from the process environment so tests start from defaults."""
+def clean_environment(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Remove every setting from the process environment so tests start from defaults.
+
+    Opt-in integration tests (``live_ai``, ``db``) keep the environment: they need the locally
+    configured credentials, and they only run when explicitly selected.
+    """
+    if request.node.get_closest_marker("db") or request.node.get_closest_marker("live_ai"):
+        return
     for name in SETTING_ENV_NAMES:
         monkeypatch.delenv(name, raising=False)
 
@@ -111,3 +119,19 @@ SESSION_B = "9c1d2e3f-0a1b-4c2d-8e3f-4a5b6c7d8e9f"
 
 def session_headers(session_id: str = SESSION_A) -> dict[str, str]:
     return {"X-Demo-Session-Id": session_id}
+
+
+_LIVE_SELECTED = re.compile(r"(?<!not )\blive_ai\b")
+
+
+def pytest_report_header(config: pytest.Config) -> str | None:
+    """When the live suite is selected, record the provider, prompt version and model it uses.
+
+    Nothing is printed for a normal run. The key and every other setting stay out of the header.
+    """
+    if not _LIVE_SELECTED.search(config.getoption("markexpr", "") or ""):
+        return None
+    try:
+        return evaluation_header(load_settings(ai_provider="gemini"))
+    except ConfigurationError:
+        return "live evaluation: credentials are not configured, so the live tests will be skipped"

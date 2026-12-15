@@ -57,6 +57,7 @@ def test_provider_contract_has_no_payment_or_url_operations():
         "external_processing",
         "analyse_text",
         "analyse_image",
+        "draft_complaint",
         "aclose",
     }
 

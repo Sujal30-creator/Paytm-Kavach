@@ -1,0 +1,118 @@
+{
+  "language": "en",
+  "classification": {
+    "primary_category": "suspicious_payment_request",
+    "primary_source": "suggested",
+    "suggested_primary": "suspicious_payment_request",
+    "other_reason": null,
+    "additional_concerns": [],
+    "concerns": [
+      {
+        "category": "suspicious_payment_request",
+        "basis": "customer_reported",
+        "reason_code": "customer_reported_problem"
+      }
+    ],
+    "observations": [],
+    "complete": true
+  },
+  "situation": {
+    "key": "not_made",
+    "headline": "No payment has been made.",
+    "summary": "You told us that no payment has gone out. These steps can help you stay careful before you pay anything.",
+    "note": null
+  },
+  "discrepancy": null,
+  "context": {
+    "analysis_available": false,
+    "assessment_available": false,
+    "financial_intent": null,
+    "message_category": null,
+    "urgency_present": false,
+    "prefilled_intended_amount": null,
+    "proposed_amount": null,
+    "assessment_outcome": null,
+    "assessment_signals": [],
+    "recipient_signal": null
+  },
+  "actions": [
+    {
+      "code": "do_not_pay_until_checked",
+      "priority": "immediate",
+      "basis": "general_practice",
+      "text": "Do not pay yet. First check the amount and who is asking for the money.",
+      "resource_ids": []
+    },
+    {
+      "code": "never_share_secrets",
+      "priority": "immediate",
+      "basis": "general_practice",
+      "text": "Never share an OTP, UPI PIN, card PIN, CVV or password with anyone, even if they say they are from a bank or Paytm.",
+      "resource_ids": []
+    },
+    {
+      "code": "do_not_click_links",
+      "priority": "immediate",
+      "basis": "general_practice",
+      "text": "Do not open links or install apps that came with this message. Go to your bank or payment app directly.",
+      "resource_ids": []
+    },
+    {
+      "code": "save_evidence",
+      "priority": "follow_up",
+      "basis": "general_practice",
+      "text": "Keep screenshots, messages, the transaction date and any reference number. Do not edit them.",
+      "resource_ids": []
+    },
+    {
+      "code": "report_suspicious_message",
+      "priority": "follow_up",
+      "basis": "official_guidance",
+      "text": "You can report the suspicious call, SMS or WhatsApp message at https://sancharsaathi.gov.in/. This is for the message only, not for reporting a loss of money.",
+      "resource_ids": [
+        "sanchar_saathi_chakshu"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "id": "sanchar_saathi_chakshu",
+      "organisation": "Sanchar Saathi (Department of Telecommunications)",
+      "kind": "portal",
+      "title": "Report a suspected fraud call, SMS or WhatsApp message",
+      "url": "https://sancharsaathi.gov.in/",
+      "phone": null,
+      "scope": "For reporting a suspicious communication received by call, SMS or WhatsApp.",
+      "limitations": "Not for reporting financial loss. It does not promise any action on a report.",
+      "verification": "verified",
+      "source_url": "https://sancharsaathi.gov.in/",
+      "last_checked": "2026-12-15"
+    }
+  ],
+  "needs_more_information": [],
+  "next_steps": [
+    "create_incident"
+  ],
+  "limitations": [
+    {
+      "code": "guidance_is_general",
+      "text": "These steps are general guidance. They are not specific to your bank or account."
+    },
+    {
+      "code": "not_legal_or_financial_advice",
+      "text": "This is not legal or financial advice."
+    },
+    {
+      "code": "demo_no_complaint_submitted",
+      "text": "This is a demo. No complaint has been submitted to any bank, company or authority."
+    }
+  ],
+  "meta": {
+    "guidance_version": "2026-12-15.1",
+    "resources_version": "2026-12-15.1",
+    "schema_version": "1",
+    "ai_used": false,
+    "language": "en",
+    "translation_note": null
+  }
+}

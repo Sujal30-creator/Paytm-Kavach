@@ -1,0 +1,71 @@
+{
+  "language": "en",
+  "classification": {
+    "primary_category": "other",
+    "primary_source": "suggested",
+    "suggested_primary": "other",
+    "other_reason": "insufficient_information",
+    "additional_concerns": [],
+    "concerns": [],
+    "observations": [],
+    "complete": false
+  },
+  "situation": {
+    "key": "unknown",
+    "headline": "We do not yet know whether a payment was made.",
+    "summary": "Please tell us whether any money has left your account. Until then, these are general steps.",
+    "note": null
+  },
+  "discrepancy": null,
+  "context": {
+    "analysis_available": false,
+    "assessment_available": false,
+    "financial_intent": null,
+    "message_category": null,
+    "urgency_present": false,
+    "prefilled_intended_amount": null,
+    "proposed_amount": null,
+    "assessment_outcome": null,
+    "assessment_signals": [],
+    "recipient_signal": null
+  },
+  "actions": [
+    {
+      "code": "provide_more_details",
+      "priority": "follow_up",
+      "basis": "general_practice",
+      "text": "Answer the open questions so that these steps can fit your situation better.",
+      "resource_ids": []
+    }
+  ],
+  "resources": [],
+  "needs_more_information": [
+    "payment_status"
+  ],
+  "next_steps": [
+    "provide_more_information",
+    "create_incident"
+  ],
+  "limitations": [
+    {
+      "code": "guidance_is_general",
+      "text": "These steps are general guidance. They are not specific to your bank or account."
+    },
+    {
+      "code": "not_legal_or_financial_advice",
+      "text": "This is not legal or financial advice."
+    },
+    {
+      "code": "demo_no_complaint_submitted",
+      "text": "This is a demo. No complaint has been submitted to any bank, company or authority."
+    }
+  ],
+  "meta": {
+    "guidance_version": "2026-12-15.1",
+    "resources_version": "2026-12-15.1",
+    "schema_version": "1",
+    "ai_used": false,
+    "language": "en",
+    "translation_note": null
+  }
+}

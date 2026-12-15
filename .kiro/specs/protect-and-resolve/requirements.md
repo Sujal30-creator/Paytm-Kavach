@@ -36,7 +36,7 @@ embeddings, Redis, queues. These are optional P1 items or deferred (section 6).
 | Fact | a value in the incident the customer reviewed and confirmed (or left unknown) |
 | Provenance | where a value came from: `customer_entered`, `prefilled_from_analysis` (an extraction), `prefilled_from_assessment` (a proposed or expected amount) |
 | Proposed payment | a Phase 2 simulated payment. It is **never** a completed payment |
-| Reported payment | a payment the customer explicitly states was made (`payment_made = yes`) |
+| Reported payment | a payment the customer explicitly states was made (`payment_status` is `made_by_customer` or `made_without_customer_authorisation`) |
 | Reported discrepancy | exact difference between the reported payment and the intended amount, both customer-confirmed |
 | Demo reference | `KAV-DEMO-XXXXXX`. Not a complaint number |
 | Official resource | an entry of the verified resource registry (section PI-03) |
@@ -61,10 +61,10 @@ Tasks: 1, 7, 9, 10.
 **PI-02 Protection plan** (P0)
 1. `POST /api/v1/protection/plan` SHALL return deterministic guidance without persisting anything, without any AI
    call and without delay behind any AI work.
-2. Inputs: optional `analysis_id` and `assessment_id`, `payment_made` (`yes`/`no`/`unknown`),
-   `sensitive_info_shared` (`yes`/`no`/`unknown`), optional customer `category`, optional `reported_problems`, `language`.
+2. Inputs: optional `analysis_id` and `assessment_id`, `payment_status`, `sensitive_info_shared`
+   (`yes`/`no`/`unsure`), optional customer `primary_category`, optional `reported_problems`, `language`.
 3. The plan SHALL contain: a short situation summary, actions each marked `immediate` or `follow_up` and ordered by
-   priority, relevant official resources, `needs_more_information`, `limitations`, a `suggested_category` and (when
+   priority, relevant official resources, `needs_more_information`, `limitations`, a classification (`primary_category`, `additional_concerns`, observations) and (when
    references were given) a `context` with provenance-labelled prefill.
 4. The plan SHALL cover these customer states: payment not made; payment made; status unknown; sensitive information
    possibly shared; unrecognised transaction; incorrect amount; incorrect recipient; duplicate payment; unclear.
@@ -105,8 +105,8 @@ Tasks: 3.
 1. THE incident SHALL keep these apart, each with a provenance label: values extracted from a message; values
    entered by the customer; proposed payment details; a customer-reported completed payment; unavailable information
    (`null`, listed in `missing_information`).
-2. A Phase 2 proposed payment SHALL NEVER become a completed payment. `payment_made` SHALL only be `yes` if the customer
-   states it in the request body.
+2. A Phase 2 proposed payment SHALL NEVER become a completed payment. `payment_status` SHALL only be `made_by_customer` or
+   `made_without_customer_authorisation` if the customer states it in the request body.
 3. A prefilled value SHALL be returned as a suggestion with provenance. It becomes a fact only when the customer
    submits it with `customer_confirmed = true`.
 4. AI-extracted amounts SHALL NOT be treated as financial loss. A loss figure exists only as the customer-reported
@@ -114,7 +114,7 @@ Tasks: 3.
 Tasks: 1, 3, 9.
 
 **PI-06 Guided intake and validation** (P0)
-1. THE incident fields SHALL be limited to: category, `payment_made`, reported payment amount, intended amount,
+1. THE incident fields SHALL be limited to: primary category, `payment_status`, reported payment amount, intended amount,
    currency (`INR` only), payment method, incident date, `sensitive_info_shared`, types of information shared (types
    only, never values), `reported_problems`, a short optional description (default 500 characters), optional analysis
    and assessment references, language.
@@ -129,7 +129,7 @@ Tasks: 1, 3, 9.
 Tasks: 1, 9.
 
 **PI-07 Reported discrepancy** (P0)
-1. When `payment_made = yes` and both amounts are present, THE system SHALL compute the exact difference with
+1. When a payment was made (`payment_status`) and both amounts are present, THE system SHALL compute the exact difference with
    `Decimal` (reuse `compare_amounts`) and its direction (`over`, `under`, `equal`) and label it
    `basis = customer_reported`. Example: reported 4999.00, intended 499.00, difference 4500.00, over.
 2. THE difference SHALL be computed only in Python. No model SHALL compute, restate or alter a monetary value.
@@ -144,11 +144,12 @@ Tasks: 3.
    provider SHALL be labelled `mock` and SHALL never be presented as live.
 3. `ai` SHALL require `consent_external_ai = true` in the request. A missing consent SHALL be `422 validation_error`.
 4. THE draft SHALL contain: subject, short summary, customer-confirmed details (label, value, provenance), description of
-   the discrepancy (only when computed), requested assistance, evidence checklist, the customer's own description
-   (verbatim after redaction, if given), a `copy_text` and the status notice and limitations. The assembler SHALL be
+   the discrepancy (only when computed), requested assistance, evidence checklist, a `copy_text` and the status notice and limitations. The assembler SHALL be
    deterministic Python.
 5. Gemini SHALL write only the narrative strings and SHALL receive only enumerated values and placeholder names. It SHALL
-   NOT receive amounts, dates, names, references, the customer description or any customer free text.
+   NOT receive amounts, dates, names, references, the customer description or any customer free text. The customer's free-text
+   description is omitted from automatically generated drafts in the MVP. If a later version includes it, only the approved
+   redacted text may be used, in a labelled plain-text section, and never any value that redaction removed.
 6. If the provider fails, the endpoint SHALL return the existing `ai_*` error. THE system SHALL NOT substitute mock or
    template output silently. The customer may request `template` mode explicitly.
 7. AI drafts per incident SHALL be capped (`INCIDENT_MAX_AI_DRAFTS`, default 3). `409 draft_limit_reached` after that.

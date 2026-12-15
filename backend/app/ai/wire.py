@@ -67,3 +67,18 @@ class ModelExtraction(BaseModel):
     suggested_next_steps: Annotated[
         list[Annotated[str, Field(max_length=300)]], Field(max_length=10)
     ] = Field(default_factory=list)
+
+
+class ModelDraft(BaseModel):
+    """The complaint narrative a model may write: three short, placeholder-bearing strings.
+
+    The model never writes a value. Facts, amounts and dates are inserted by Python from the
+    placeholders. Unknown keys are detected by ``app.ai.draft_validation`` before this model is
+    built, because provider schema enforcement differs and does not replace validation.
+    """
+
+    model_config = ConfigDict(extra="ignore", json_schema_extra=_require_all_fields)
+
+    summary: Annotated[str, Field(min_length=1, max_length=400)]
+    discrepancy_description: Annotated[str, Field(max_length=300)] | None = None
+    requested_assistance: Annotated[str, Field(min_length=1, max_length=300)]

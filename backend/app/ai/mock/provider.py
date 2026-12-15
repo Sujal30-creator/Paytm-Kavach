@@ -13,8 +13,9 @@ from functools import lru_cache
 from pathlib import Path
 
 from app.ai.errors import ProviderError
-from app.ai.provider import ImageInput, TextInput
-from app.ai.wire import ModelExtraction
+from app.ai.mock.draft_narratives import mock_draft
+from app.ai.provider import DraftInput, ImageInput, TextInput
+from app.ai.wire import ModelDraft, ModelExtraction
 from app.core.textutil import match_key
 from app.schemas.analysis import ExecutionMode
 
@@ -96,6 +97,11 @@ class MockProvider:
         # Matched by the SHA-256 of the original upload (never by filename or content guesses).
         self._maybe_fail()
         return self.select_image_fixture(input.source_sha256).extraction.model_copy(deep=True)
+
+    async def draft_complaint(self, input: DraftInput, *, timeout_seconds: float) -> ModelDraft:
+        """A deterministic narrative from the enum inputs only. Customer text cannot reach it."""
+        self._maybe_fail()
+        return mock_draft(input)
 
     async def aclose(self) -> None:
         return None

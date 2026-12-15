@@ -1,6 +1,6 @@
 # Phase 3 tasks: Protect and Resolve
 
-Status: Milestone 3.2 (tasks 1 to 3) implemented and checked offline on 15 December 2026. Tasks 4 onward have not been started. Spec: `requirements.md` (PI-xx) and `design.md`.
+Status: Milestones 3.2 (tasks 1 to 3) and 3.3 (tasks 4 to 6) implemented and checked offline on 15 December 2026. Tasks 7 onward have not been started. Spec: `requirements.md` (PI-xx) and `design.md`.
 Branch `sujal-backend-branch`. Work from `backend/`. The agent never connects to Supabase, runs live AI, reads `.env`, or
 commits. Hosted and live steps are the developer's.
 
@@ -26,7 +26,7 @@ Deliverable: a tested, offline protection plan in English and Hindi. No endpoint
   - Files: `app/schemas/incident.py`, `app/core/config.py`, `app/core/errors.py`, `app/core/logging.py`, `.env.example`, `.kiro/steering/{ai-guidelines,product}.md`, `tests/unit/test_incident_schemas.py`.
   - Requirements: PI-05, PI-06, PI-11.
   - Verification: `uv run pytest tests/unit/test_incident_schemas.py tests/unit/test_config.py tests/unit/test_errors.py`.
-  - Done when: invalid requests are rejected with the right reasons, a proposed payment can never become `payment_made = yes`, and the registry and settings tests pass.
+  - Done when: invalid requests are rejected with the right reasons, a proposed payment can never become a made payment, and the registry and settings tests pass.
   - [x] 1.1 Apply the minimum steering amendments of design section 19 (two lines in `ai-guidelines.md`, one in `product.md`).
   - [x] 1.2 Add the enums, `CustomerFacts`, `PlanRequest`, `CreateIncidentRequest`, `PatchRequest` (tagged union), `DraftRequest`, the classification, context, plan, timeline and draft-metadata models. `IncidentResponse` and `DraftView` arrive with tasks 9 and 5. `extra="forbid"`, strict money (`MoneyString`), tri-states, date window, list limits, `customer_confirmed` must be true.
   - [x] 1.3 Add the setting `MAX_INCIDENT_DESCRIPTION_CHARS` (`INCIDENT_MAX_AI_DRAFTS` arrives with task 9 and `COMPLAINT_PROMPT_VERSION` with task 4) with `.env.example`, four error codes (`incident_not_found` 404, `incident_closed` 409, `invalid_transition` 409, `draft_limit_reached` 409) and the four log fields.
@@ -65,38 +65,38 @@ Files: `app/ai/{provider,wire,gemini}.py`, `app/ai/mock/provider.py`, `app/ai/pr
 `app/services/incidents/{draft,draft_templates}.py`, tests. Deliverable: a safe draft generator tested offline with the mock
 and a fake Gemini client. No live call.
 
-- [ ] 4. Draft contracts, prompt and mock provider
+- [x] 4. Draft contracts, prompt and mock provider
   - Objective: one new AI task behind the existing abstraction.
   - Depends on: 1.
   - Files: `app/ai/provider.py`, `app/ai/wire.py`, `app/ai/prompts/complaint/v1/{system,draft_task}.md`, `app/ai/prompts/loader.py` (a separate loader function), `app/ai/mock/provider.py`, `tests/ai/fakes.py`, `tests/ai/test_draft_contract.py`.
   - Requirements: PI-08, PI-09, PI-13.
   - Verification: `uv run pytest tests/ai`.
   - Done when: the mock returns deterministic, schema-valid narrative in English and Hindi, labelled mock, and every existing provider test still passes.
-  - [ ] 4.1 Add `DraftInput` (enums and placeholder names only), `ModelDraft` (three bounded strings) and `AIProvider.draft_complaint`. Update test fakes.
-  - [ ] 4.2 Write the `complaint/v1` prompt files and a loader that validates them separately (the released analysis prompt versions are not edited). The prompt states the output is a draft, not a statement of fact.
-  - [ ] 4.3 `MockProvider.draft_complaint`: deterministic text per category, draft kind and language, using only allowed placeholders.
+  - [x] 4.1 Add `DraftInput` (enums and placeholder names only), `ModelDraft` (three bounded strings) and `AIProvider.draft_complaint`. Update test fakes.
+  - [x] 4.2 Write the `complaint/v1` prompt files and a loader that validates them separately (the released analysis prompt versions are not edited). The prompt states the output is a draft, not a statement of fact.
+  - [x] 4.3 `MockProvider.draft_complaint`: deterministic text per category, draft kind and language, using only allowed placeholders.
 
-- [ ] 5. Draft validation, assembly and template mode
+- [x] 5. Draft validation, assembly and template mode
   - Objective: Python owns every fact in the draft.
   - Depends on: 3, 4.
   - Files: `services/incidents/draft.py`, `services/incidents/draft_templates.py`, `tests/unit/test_incident_draft.py`.
   - Requirements: PI-08, PI-09, PI-14.
   - Verification: `uv run pytest tests/unit/test_incident_draft.py`.
   - Done when: a model output with any digit, unavailable placeholder, URL, forbidden phrase or wrong script is rejected, assembled drafts contain exactly the stored facts, and English and Hindi drafts carry identical values.
-  - [ ] 5.1 Validators for `ModelDraft` (digits, tokens, URL, email, handle, phone, forbidden phrases en/hi, brand deny-list, length, script, discrepancy text without a discrepancy).
-  - [ ] 5.2 `assemble_draft` (subject, summary, details with provenance, discrepancy, requested assistance, evidence checklist, customer description verbatim, `copy_text`, notice, limitations, `generation`, facts digest) and the template-mode catalogue in both languages.
-  - [ ] 5.3 Tests: values equal the facts, no invented reference, missing facts omit rows and are listed, mock and template labels are truthful, staleness digest, `draft_kind` for a payment not made carries no loss wording.
+  - [x] 5.1 Validators for `ModelDraft` in `app/ai/draft_validation.py` (the `ai` layer cannot import services): character allow-list, placeholder grammar and per-field rules, approved sentence openers, tense, number, date, currency, claim, legal, organisation and category-gated vocabulary, script, discrepancy consistency.
+  - [x] 5.2 `assemble_draft` (subject, summary, details with provenance, discrepancy, requested assistance, evidence checklist, `copy_text` (the customer description is omitted in the MVP), notice, limitations, `generation`, facts digest) and the template-mode catalogue in both languages.
+  - [x] 5.3 Tests: values equal the facts, no invented reference, missing facts omit rows and are listed, mock and template labels are truthful, staleness digest, `draft_kind` for a payment not made carries no loss wording.
 
-- [ ] 6. Gemini draft task
+- [x] 6. Gemini draft task
   - Objective: the real provider implements the new task safely.
   - Depends on: 4, 5.
   - Files: `app/ai/gemini.py`, `tests/ai/test_gemini_draft.py`.
   - Requirements: PI-08, PI-09, PI-13.
   - Verification: `uv run pytest tests/ai/test_gemini_draft.py` (a fake client only).
   - Done when: a fake Gemini client returns valid, invalid, blocked and empty outputs and each maps to the right typed error, and the prompt sent contains no amount, date, name or customer text.
-  - [ ] 6.1 `GeminiProvider.draft_complaint`: structured output with `ModelDraft`, the same timeout, error mapping and no tools as analysis, validators run in `_parse`.
-  - [ ] 6.2 Tests with the fake client: schema failure and validator failure become `ProviderOutputInvalid` (one retry then `ai_output_invalid` through the existing budget helper), blocked content is `ai_input_rejected`, and the rendered prompt is asserted to hold only enums and placeholder names.
-- [ ] Checkpoint 3.3
+  - [x] 6.1 `GeminiProvider.draft_complaint`: structured output with `ModelDraft`, the same timeout, error mapping and no tools as analysis, validators run in `_parse`.
+  - [x] 6.2 Tests with the fake client: schema failure and validator failure become `ProviderOutputInvalid` (one retry then `ai_output_invalid` through the existing budget helper), blocked content is `ai_input_rejected`, and the rendered prompt is asserted to hold only enums and placeholder names.
+- [x] Checkpoint 3.3
   - Completed: draft contracts, mock, validators, assembler, templates, Gemini task (fake client).
   - Verification: the standard commands. No live call.
   - Proceed when: drafts for scenarios B and G are reproduced offline in all three modes (template, mock, fake Gemini).

@@ -1,0 +1,101 @@
+{
+  "language": "en",
+  "draft_kind": "payment_complaint",
+  "subject": "Request for help with a payment to an unintended recipient",
+  "summary": "I am writing to request help with a payment to an unintended recipient. Please see the details below.",
+  "confirmed_details": [
+    {
+      "code": "concern",
+      "label": "Concern",
+      "value": "Payment to an unintended recipient",
+      "amount": null,
+      "currency": null,
+      "provenance": null,
+      "provenance_note": null
+    },
+    {
+      "code": "payment_status",
+      "label": "Payment status",
+      "value": "A payment was made by me, as I report",
+      "amount": null,
+      "currency": null,
+      "provenance": null,
+      "provenance_note": null
+    },
+    {
+      "code": "reported_amount",
+      "label": "Amount I report paying",
+      "value": "₹2,500",
+      "amount": "2500.00",
+      "currency": "INR",
+      "provenance": "customer_entered",
+      "provenance_note": "Entered by me"
+    },
+    {
+      "code": "payment_method",
+      "label": "Payment method",
+      "value": "UPI",
+      "amount": null,
+      "currency": null,
+      "provenance": null,
+      "provenance_note": null
+    },
+    {
+      "code": "problems",
+      "label": "Problems I selected",
+      "value": "a wrong recipient",
+      "amount": null,
+      "currency": null,
+      "provenance": null,
+      "provenance_note": null
+    }
+  ],
+  "discrepancy": null,
+  "requested_assistance": "Please advise what steps are available to review this payment and its recipient.",
+  "evidence_checklist": [
+    "A screenshot or receipt of the payment, if you have one",
+    "The date and time shown in your payment app or bank statement",
+    "The message, call details or request connected to the payment, if any",
+    "The transaction reference shown in your app, only if you already have it",
+    "The recipient details exactly as your app shows them"
+  ],
+  "missing_information": [
+    "incident_date"
+  ],
+  "missing_information_text": [
+    "The date"
+  ],
+  "copy_text": "Subject: Request for help with a payment to an unintended recipient\n\nI am writing to request help with a payment to an unintended recipient. Please see the details below.\n\nDetails I am reporting:\n- Concern: Payment to an unintended recipient\n- Payment status: A payment was made by me, as I report\n- Amount I report paying: ₹2,500 (Entered by me)\n- Payment method: UPI\n- Problems I selected: a wrong recipient\n\nPlease advise what steps are available to review this payment and its recipient.\n\nNot provided yet:\n- The date\n\nEvidence I can share:\n- A screenshot or receipt of the payment, if you have one\n- The date and time shown in your payment app or bank statement\n- The message, call details or request connected to the payment, if any\n- The transaction reference shown in your app, only if you already have it\n- The recipient details exactly as your app shows them\n\nNote: This is a draft prepared by Kavach for you to review. It has not been sent to anyone. Kavach does not submit complaints, and this draft is not an official acknowledgement. Check every detail and change anything that is not right before you use it.\nThe wording comes from Kavach's fixed templates. No AI was used.",
+  "review_notice": "This is a draft prepared by Kavach for you to review. It has not been sent to anyone. Kavach does not submit complaints, and this draft is not an official acknowledgement. Check every detail and change anything that is not right before you use it.",
+  "generation_notice": "The wording comes from Kavach's fixed templates. No AI was used.",
+  "limitations": [
+    {
+      "code": "draft_for_your_review",
+      "text": "This draft needs your review before any use."
+    },
+    {
+      "code": "not_submitted",
+      "text": "Nothing has been submitted to any bank, company or authority."
+    },
+    {
+      "code": "no_complaint_number",
+      "text": "This draft has no complaint number. Any number is given by the organisation you contact."
+    },
+    {
+      "code": "not_legal_or_financial_advice",
+      "text": "This is not legal or financial advice."
+    }
+  ],
+  "generation": {
+    "mode": "template",
+    "execution": "template",
+    "ai_used": false,
+    "provider": null,
+    "model": null,
+    "prompt_version": null,
+    "template_version": "1",
+    "consent_external_ai": false
+  },
+  "facts_digest": "b6b9774cdecc65574553c55da92cb29af9f81593fd654229056e6c75aa4e5751",
+  "generated_at": "2026-12-15T10:00:00Z"
+}

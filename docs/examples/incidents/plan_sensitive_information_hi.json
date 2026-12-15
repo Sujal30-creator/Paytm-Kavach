@@ -1,0 +1,125 @@
+{
+  "language": "hi",
+  "classification": {
+    "primary_category": "sensitive_information_shared",
+    "primary_source": "suggested",
+    "suggested_primary": "sensitive_information_shared",
+    "other_reason": null,
+    "additional_concerns": [],
+    "concerns": [
+      {
+        "category": "sensitive_information_shared",
+        "basis": "customer_reported",
+        "reason_code": "customer_shared_sensitive"
+      }
+    ],
+    "observations": [],
+    "complete": true
+  },
+  "situation": {
+    "key": "sensitive_headline",
+    "headline": "आपने संवेदनशील जानकारी साझा की हो सकती है।",
+    "summary": "आपने बताया कि आपने संवेदनशील जानकारी साझा की हो सकती है। ये कदम आपके खातों की सुरक्षा में मदद कर सकते हैं। किसी ने इसका दुरुपयोग किया या नहीं, यह हम नहीं बता सकते।",
+    "note": "आपने बताया कि आपने संवेदनशील जानकारी साझा की है। आगे कुछ भी साझा न करें। Kavach कभी OTP, PIN, CVV या पासवर्ड नहीं मांगता।"
+  },
+  "discrepancy": null,
+  "context": {
+    "analysis_available": false,
+    "assessment_available": false,
+    "financial_intent": null,
+    "message_category": null,
+    "urgency_present": false,
+    "prefilled_intended_amount": null,
+    "proposed_amount": null,
+    "assessment_outcome": null,
+    "assessment_signals": [],
+    "recipient_signal": null
+  },
+  "actions": [
+    {
+      "code": "never_share_secrets",
+      "priority": "immediate",
+      "basis": "general_practice",
+      "text": "OTP, UPI PIN, कार्ड PIN, CVV या पासवर्ड किसी के साथ साझा न करें, चाहे वह खुद को बैंक या Paytm का बताए।",
+      "resource_ids": []
+    },
+    {
+      "code": "contact_provider_now",
+      "priority": "immediate",
+      "basis": "general_practice",
+      "text": "जितनी जल्दी हो सके अपने बैंक या पेमेंट ऐप से उसके आधिकारिक ऐप या आधिकारिक संपर्क के ज़रिए बात करें।",
+      "resource_ids": []
+    },
+    {
+      "code": "find_official_contact",
+      "priority": "immediate",
+      "basis": "official_guidance",
+      "text": "बैंकों और वित्तीय संस्थानों के आधिकारिक संपर्क विवरण खोजने के लिए https://sancharsaathi.gov.in/ पर ट्रस्टेड कॉन्टैक्ट डिटेल्स मॉड्यूल का उपयोग करें।",
+      "resource_ids": [
+        "sanchar_saathi_trusted_contacts"
+      ]
+    },
+    {
+      "code": "reset_credentials_officially",
+      "priority": "immediate",
+      "basis": "general_practice",
+      "text": "आपने जो PIN या पासवर्ड साझा किया है, उसे बदलें। इसके लिए केवल अपने बैंक या पेमेंट ऐप का आधिकारिक ऐप उपयोग करें।",
+      "resource_ids": []
+    },
+    {
+      "code": "replace_card",
+      "priority": "immediate",
+      "basis": "general_practice",
+      "text": "जिस कार्ड का विवरण आपने साझा किया है, उसे बंद करने और नया कार्ड जारी करने के लिए अपने बैंक के आधिकारिक संपर्क से कहें।",
+      "resource_ids": []
+    },
+    {
+      "code": "watch_account_alerts",
+      "priority": "follow_up",
+      "basis": "general_practice",
+      "text": "अपने खाते के अलर्ट और स्टेटमेंट में ऐसे लेन-देन देखते रहें जिन्हें आप नहीं पहचानते।",
+      "resource_ids": []
+    }
+  ],
+  "resources": [
+    {
+      "id": "sanchar_saathi_trusted_contacts",
+      "organisation": "संचार साथी (दूरसंचार विभाग)",
+      "kind": "directory",
+      "title": "बैंकों और वित्तीय संस्थानों के सत्यापित संपर्क विवरण खोजें",
+      "url": "https://sancharsaathi.gov.in/",
+      "phone": null,
+      "scope": "बैंकों और वित्तीय संस्थानों के संपर्क विवरण वाला ट्रस्टेड कॉन्टैक्ट डिटेल्स मॉड्यूल।",
+      "limitations": "आधिकारिक संपर्क खोजने के लिए उपयोग करें। यह आपकी ओर से बैंक से संपर्क नहीं करता।",
+      "verification": "verified",
+      "source_url": "https://sancharsaathi.gov.in/",
+      "last_checked": "2026-12-15"
+    }
+  ],
+  "needs_more_information": [],
+  "next_steps": [
+    "create_incident"
+  ],
+  "limitations": [
+    {
+      "code": "guidance_is_general",
+      "text": "ये कदम सामान्य मार्गदर्शन हैं। ये आपके बैंक या खाते के लिए विशिष्ट नहीं हैं।"
+    },
+    {
+      "code": "not_legal_or_financial_advice",
+      "text": "यह कानूनी या वित्तीय सलाह नहीं है।"
+    },
+    {
+      "code": "demo_no_complaint_submitted",
+      "text": "यह एक डेमो है। किसी बैंक, कंपनी या प्राधिकरण को कोई शिकायत नहीं भेजी गई है।"
+    }
+  ],
+  "meta": {
+    "guidance_version": "2026-12-15.1",
+    "resources_version": "2026-12-15.1",
+    "schema_version": "1",
+    "ai_used": false,
+    "language": "hi",
+    "translation_note": "Hindi text is machine-authored and needs human review during frontend integration."
+  }
+}

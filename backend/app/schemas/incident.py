@@ -191,6 +191,40 @@ class DraftMode(StrEnum):
     TEMPLATE = "template"
 
 
+class DraftExecution(StrEnum):
+    """How the wording was produced. Never silently substituted for another."""
+
+    TEMPLATE = "template"  # deterministic catalogue, no AI
+    MOCK = "mock"  # offline mock provider (development and tests)
+    LIVE = "live"  # a live provider such as Gemini
+
+
+class DraftKind(StrEnum):
+    PAYMENT_COMPLAINT = "payment_complaint"  # the customer says a payment was made
+    REQUEST_ENQUIRY = "request_enquiry"  # the customer says no payment was made
+    INCIDENT_SUMMARY = "incident_summary"  # payment status unknown
+
+
+class Placeholder(StrEnum):
+    """The only tokens a narrative may use, written ``[[name]]``. Python substitutes each value."""
+
+    REPORTED_AMOUNT = "reported_amount"
+    INTENDED_AMOUNT = "intended_amount"
+    DIFFERENCE = "difference"
+    INCIDENT_DATE = "incident_date"
+    PAYMENT_METHOD = "payment_method"
+
+
+PLACEHOLDER_PATTERN = r"\[\[[^\[\]]*\]\]"
+
+
+class DraftLimitation(StrEnum):
+    DRAFT_FOR_YOUR_REVIEW = "draft_for_your_review"
+    NOT_SUBMITTED = "not_submitted"
+    NO_COMPLAINT_NUMBER = "no_complaint_number"
+    NOT_LEGAL_OR_FINANCIAL_ADVICE = "not_legal_or_financial_advice"
+
+
 # ---- customer facts ----------------------------------------------------------------------------
 
 
@@ -524,9 +558,81 @@ class DraftGeneration(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     mode: DraftMode
-    provider: str | None = None
+    execution: DraftExecution
+    ai_used: bool
+    provider: str | None = None  # "mock" or "gemini", null for the template
+    model: str | None = None
     prompt_version: str | None = None
-    consent_external_ai: bool = False
     template_version: str | None = None
+    consent_external_ai: bool = False
+
+    @model_validator(mode="after")
+    def _consistent(self) -> "DraftGeneration":
+        template = self.mode is DraftMode.TEMPLATE
+        if template != (self.execution is DraftExecution.TEMPLATE):
+            raise ValueError("mode and execution disagree")
+        if template and (self.ai_used or self.provider or self.model or self.prompt_version):
+            raise ValueError("a template draft carries no AI metadata")
+        if not template and not self.ai_used:
+            raise ValueError("an ai draft must say ai_used")
+        if self.execution is DraftExecution.LIVE and not self.consent_external_ai:
+            raise ValueError("a live draft needs the customer's consent")
+        return self
+
+
+class DetailRow(BaseModel):
+    """One customer-confirmed detail. Amount rows carry the provenance of the value."""
+
+    model_config = ConfigDict(frozen=True)
+
+    code: str
+    label: str
+    value: str
+    amount: MoneyString | None = None
+    currency: Literal["INR"] | None = None
+    provenance: Provenance | None = None
+    provenance_note: str | None = None
+
+
+class DraftDiscrepancy(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    intended_amount: MoneyString
+    reported_amount: MoneyString
+    difference: MoneyString
+    direction: Literal["over", "under"]
+    currency: Literal["INR"] = SUPPORTED_CURRENCY
+    basis: Literal["customer_reported"] = "customer_reported"
+    direction_text: str
+    text: str
+
+
+class DraftLimitationView(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    code: DraftLimitation
+    text: str
+
+
+class DraftView(BaseModel):
+    """The customer-reviewable complaint draft. Every fact comes from Python, not from a model."""
+
+    model_config = ConfigDict(frozen=True)
+
+    language: Language
+    draft_kind: DraftKind
+    subject: str
+    summary: str
+    confirmed_details: list[DetailRow]
+    discrepancy: DraftDiscrepancy | None = None
+    requested_assistance: str
+    evidence_checklist: list[str]
+    missing_information: list[NeedsInfo]
+    missing_information_text: list[str]
+    copy_text: str
+    review_notice: str
+    generation_notice: str
+    limitations: list[DraftLimitationView]
+    generation: DraftGeneration
+    facts_digest: str
     generated_at: datetime
-    revision: int = Field(ge=1)

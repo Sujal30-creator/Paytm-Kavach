@@ -1,0 +1,25 @@
+{
+  "description": "A closed incident rejects every change.",
+  "request": {
+    "method": "PATCH",
+    "path": "/api/v1/incidents/00000000-0000-4000-8000-000000000001",
+    "headers": [
+      "X-Demo-Session-Id"
+    ],
+    "body": {
+      "action": "close"
+    }
+  },
+  "response": {
+    "status": 409,
+    "location": null,
+    "body": {
+      "error": {
+        "code": "incident_closed",
+        "message": "This incident is closed and can no longer be changed.",
+        "details": null,
+        "request_id": "0123456789abcdef"
+      }
+    }
+  }
+}

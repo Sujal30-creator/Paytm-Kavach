@@ -1,0 +1,43 @@
+{
+  "description": "Unknown request fields are rejected.",
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/incidents",
+    "headers": [
+      "X-Demo-Session-Id"
+    ],
+    "body": {
+      "primary_category": "incorrect_amount",
+      "payment_status": "made_by_customer",
+      "sensitive_info_shared": "no",
+      "reported_amount": "4999.00",
+      "intended_amount": "499.00",
+      "payment_method": "upi",
+      "reported_problems": [
+        "wrong_amount"
+      ],
+      "language": "en",
+      "customer_confirmed": true,
+      "status": "closed_by_customer"
+    }
+  },
+  "response": {
+    "status": 422,
+    "location": null,
+    "body": {
+      "error": {
+        "code": "validation_error",
+        "message": "The request is not valid.",
+        "details": {
+          "fields": [
+            {
+              "location": "body.status",
+              "reason": "Extra inputs are not permitted"
+            }
+          ]
+        },
+        "request_id": "0123456789abcdef"
+      }
+    }
+  }
+}

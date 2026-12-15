@@ -1,6 +1,6 @@
 # Phase 3 tasks: Protect and Resolve
 
-Status: Milestones 3.2 (tasks 1 to 3), 3.3 (tasks 4 to 6) and 3.4 (tasks 7 to 11) implemented and checked on 15 December 2026 (migration 0004 verified on the local `kavach_test` database only, never hosted). Tasks 12 onward have not been started. Spec: `requirements.md` (PI-xx) and `design.md`.
+Status: Milestones 3.2 (tasks 1 to 3), 3.3 (tasks 4 to 6), 3.4 (tasks 7 to 11) and the offline part of 3.5 (tasks 12 to 14) implemented and checked on 15 December 2026 (migration 0004 verified on the local `kavach_test` database only, never hosted; the live runner has never been run live). Task 15 (manual, developer-run) and the final checkpoint are open. Spec: `requirements.md` (PI-xx) and `design.md`.
 Branch `sujal-backend-branch`. Work from `backend/`. The agent never connects to Supabase, runs live AI, reads `.env`, or
 commits. Hosted and live steps are the developer's.
 
@@ -171,38 +171,38 @@ Files: `app/repositories/{incidents,postgres_incidents}.py`, `app/db/models.py`,
 
 ## Milestone 3.5: Consolidated verification, handoff and live verification
 
-- [ ] 12. Consolidated verification
+- [x] 12. Consolidated verification
   - Objective: cross-cutting rules enforced by tests.
   - Depends on: 11.
-  - Files: `tests/unit/test_architecture.py`, `tests/api/{test_openapi,test_logging_privacy,test_contract_consistency}.py`, `tests/db/test_incident_security.py`.
+  - Files: `tests/unit/test_architecture.py`, `tests/api/test_incident_{contract,privacy,financial_regression}.py` (the existing `test_openapi`, `test_logging_privacy` and `test_contract_consistency` files are unchanged), `tests/db/test_incident_security.py`, and two small test-cleanup fixes for warnings (`tests/conftest.py`, `tests/unit/test_verify_live_journey.py`).
   - Requirements: PI-12, PI-13, PI-15.
   - Verification: `uv run pytest`.
   - Done when: architecture, privacy, OpenAPI and RLS tests cover the new code and pass.
-  - [ ] 12.1 AST tests: `services/incidents` imports no `app.ai`, FastAPI, SQLAlchemy or httpx; no `float` in incident money paths; only database modules import SQLAlchemy.
-  - [ ] 12.2 OpenAPI, logging at DEBUG with sentinels, error-envelope and `meta` flag checks for the five endpoints.
-  - [ ] 12.3 Local security tests: RLS enabled, no PUBLIC privilege, fail-closed migration check, one-transaction upgrade from `0003`.
+  - [x] 12.1 AST tests: `services/incidents` imports no `app.ai`, FastAPI, SQLAlchemy or httpx; no `float` in incident money paths; only database modules import SQLAlchemy.
+  - [x] 12.2 OpenAPI, logging at DEBUG with sentinels, error-envelope and `meta` flag checks for the five endpoints.
+  - [x] 12.3 Local security tests: RLS enabled, no PUBLIC privilege, fail-closed migration check, one-transaction upgrade from `0003`.
 
-- [ ] 13. Frontend handoff and examples
+- [x] 13. Frontend handoff and examples
   - Objective: Developer 2 can build the seven screens from documents alone.
   - Depends on: 12.
   - Files: `docs/incident-api-integration.md`, `docs/frontend-handoff.md`, `scripts/generate_handoff_docs.py`, `docs/examples/incidents/`, `backend/README.md`, `docs/database-setup.md`, `tests/api/test_incident_examples.py`.
   - Requirements: PI-15.
   - Verification: `uv run pytest tests/api/test_incident_examples.py tests/api/test_handoff_examples.py`.
   - Done when: the guide covers screens, navigation, state changes, errors, TypeScript types and examples, and the example files are validated and drift-tested.
-  - [ ] 13.1 Write `incident-api-integration.md` (screen flow of design section 16, request and response schemas, error table, restart behaviour, honesty rules, Hindi note, TypeScript types and client) and add a pointer in the handoff.
-  - [ ] 13.2 Extend the generator to capture the ten example payloads of design section 10 plus a template draft and a `PATCH` from the running mock backend, with deterministic identifiers and times.
-  - [ ] 13.3 Drift and model-validation tests for the examples. Update the README, settings table, database setup (`0004`, hosted steps) and limitations.
+  - [x] 13.1 Write `incident-api-integration.md` (screen flow of design section 16, request and response schemas, error table, restart behaviour, honesty rules, Hindi note, TypeScript types and client) and add a pointer in the handoff.
+  - [x] 13.2 Extend the generator to capture the ten example payloads of design section 10 plus a template draft and a `PATCH` from the running mock backend, with deterministic identifiers and times.
+  - [x] 13.3 Drift and model-validation tests for the examples. Update the README, settings table, database setup (`0004`, hosted steps) and limitations.
 
-- [ ] 14. Demonstration script and live runner
+- [x] 14. Demonstration script and live runner
   - Objective: a scripted demo and one reusable live check.
   - Depends on: 11.
   - Files: `scripts/demo_incident_journey.py`, `scripts/verify_live_incident_journey.py`, `tests/unit/test_{demo_incident,verify_live_incident}.py`.
   - Requirements: PI-15.
   - Verification: `uv run pytest tests/unit -k incident` and a local mock run of the demo script.
   - Done when: the demo script passes scenarios A to I against a local mock server, and the live runner (dry run by default, loopback only, mock refused, no overwrite, sanitised report) is tested offline with test doubles.
-  - [ ] 14.1 `demo_incident_journey.py` (mock only, loopback only, English and Hindi, PASS or FAIL per scenario).
-  - [ ] 14.2 `verify_live_incident_journey.py` following the Phase 2 runner pattern: readiness gate (Gemini live, PostgreSQL), one incident, one explicit AI draft (at most two provider attempts), retrieval, restart verification without any AI call, sanitised report, temporary state file.
-  - [ ] 14.3 Offline tests for both scripts (refusals, classification of failures, report sanitisation, no analysis or draft call during restart).
+  - [x] 14.1 `demo_incident_journey.py` (mock only, loopback only, English and Hindi, PASS or FAIL per scenario).
+  - [x] 14.2 `verify_live_incident_journey.py` following the Phase 2 runner pattern: readiness gate (Gemini live, PostgreSQL), one incident, one explicit AI draft (at most two provider attempts), retrieval, restart verification without any AI call, sanitised report, temporary state file.
+  - [x] 14.3 Offline tests for both scripts (refusals, classification of failures, report sanitisation, no analysis or draft call during restart).
 
 - [ ] 15. Live verification and Phase 3 completion checklist (manual, authorised)
   - Objective: one consolidated run on the real stack and a closed checklist.

@@ -5,8 +5,10 @@ screenshot, extracts the amounts, roles and signals in it as structured data, an
 result for 24 hours. It is a hackathon prototype on **synthetic data only**. It moves no money,
 approves nothing and never says a payment, sender or recipient is verified or safe. Phase 1 covers
 analysis and storage. Phase 2 adds contextual payment verification: it compares what the customer
-was told with the simulated payment they enter (see "Payment verification" below). Phase 2 is not
-complete until the live verification milestone has been run.
+was told with the simulated payment they enter (see "Payment verification" below). Phase 3 adds
+protection guidance, incidents and complaint drafts (see "Protect and resolve" below). It submits
+nothing to any bank, company or authority. Phase 3 is not complete until the developer-run hosted
+migration and live verification (Task 15) have been done.
 
 ## Architecture
 
@@ -203,6 +205,73 @@ after every scenario, so finished scenarios survive a later failure.
 The report is a synthetic smoke check of three scenarios. It measures no accuracy, precision, recall or fraud
 detection. Record the outcome in `docs/phase2-live-integration.md`.
 
+## Protect and resolve (Phase 3)
+After a suspicious request or a payment problem the customer can get guidance, record an incident and
+prepare a complaint draft for **their own** review. **Nothing is submitted anywhere, no bank, company or
+authority is contacted, no payment is executed, and no recipient or resource is verified.** Every incident
+response says so (`meta.demo_only`, `meta.complaint_submitted: false`, `meta.payment_executed: false`).
+| Endpoint | Purpose |
+|---|---|
+| `POST /api/v1/protection/plan` | Stateless guidance for what happened. No AI, nothing stored (200) |
+| `POST /api/v1/incidents` | Save the facts the customer confirmed (201 and `Location`) |
+| `GET /api/v1/incidents/{incident_id}` | The saved incident, plan, draft state and timeline. Never regenerates (200) |
+| `POST /api/v1/incidents/{incident_id}/draft` | `template` (deterministic) or `ai` (needs `consent_external_ai: true`) (200) |
+| `PATCH /api/v1/incidents/{incident_id}` | `update_facts`, `mark_reviewed`, `report_external_submission`, `close` (200) |
+All five need `X-Demo-Session-Id` (the same one as Phases 1 and 2) and use the standard error envelope. That makes
+**fourteen operations** in total. The four JSON routes share the 16 KiB body limit, and CORS allows `PATCH`.
+- **AI use.** Only `POST .../draft` in mode `ai` can reach a provider, and then only with the language, the
+  incident category, the draft kind and placeholder names. Amounts, dates, names, the description and identifiers
+  are inserted by Python afterwards. The model's text is validated strictly and never repaired. There is no
+  automatic fallback to a template.
+- **AI allowance.** At most `INCIDENT_MAX_AI_DRAFTS` (default 3) *admitted* AI drafting operations per incident. The
+  allowance is reserved atomically before the provider is called. A provider failure keeps the operation counted
+  (cost protection for this MVP), except a server misconfiguration. Template drafts are never counted, and an edit
+  never resets the allowance.
+- **Stale drafts.** Changing a fact a draft depends on makes it stale (`draft_state: "stale"`, `draft: null`).
+  A draft finished after the facts changed is discarded (`409 invalid_transition`).
+- **Expiry.** An incident lasts 24 hours and never outlives its source. An expired, missing or foreign incident is the
+  same `404 incident_not_found`. Memory mode loses incidents on restart. PostgreSQL (migration `0004`, one table
+  `incidents`) keeps them. `purge-expired` also removes expired incidents.
+- **Resources.** Only four fully verified official resources are ever returned. `pending` and `verified_excerpt`
+  entries stay internal.
+The frontend guide (screens, lifecycle, TypeScript, errors, retry rules, copy) is
+[`../docs/incident-api-integration.md`](../docs/incident-api-integration.md), with 21 captured API examples in
+`../docs/examples/incidents/api/` and the response bodies in `../docs/examples/incidents/`.
+### Run the demonstration (mock, local only)
+```bash
+uv run uvicorn app.main:create_app --factory                          # terminal 1 (mock + memory)
+uv run python -m scripts.demo_incident_journey                          # terminal 2: hero + scenarios A to I
+uv run python -m scripts.demo_incident_journey --language hi
+uv run python -m scripts.demo_incident_journey --scenario hero
+```
+The hero journey is: analyse the INR 499 electricity message, assess INR 4999 (difference INR 4500, strong
+warning), an unpaid protection plan, then a clearly separate incident where the customer reports having paid INR 4999,
+a template draft, a consented mock-AI draft, an edit that makes the draft stale, a new draft, review, a
+customer-reported external submission, closure, cross-session 404 and the closed-state errors. Scenarios: `hero`,
+`A` unpaid proposed payment, `B` paid the wrong amount, `C` wrong recipient, `D` sensitive information, `E`
+suspicious message, `F` insufficient information, `G` Hindi, `H` retrieval, `I` another session. It refuses any
+non-loopback address and any backend that is not in mock AI mode, ignores proxy settings and never follows a redirect.
+Exit status 0 passed, 1 a check failed, 2 refused.
+### Live Phase 3 verification (run by the developer)
+`scripts/verify_live_incident_journey.py` follows the Phase 2 runner pattern. It talks to a **running** local server over
+HTTP only, never contacts Gemini or the database itself, and uses one standalone synthetic incident, so it needs no
+analysis request.
+```bash
+uv run python -m scripts.verify_live_incident_journey                  # dry run (the default): nothing is sent
+uv run python -m scripts.verify_live_incident_journey --live           # real Gemini + PostgreSQL
+uv run python -m scripts.verify_live_incident_journey --verify-restart # after restarting the server
+```
+`--live` sends one incident creation, one template draft (no Gemini call) and **one AI drafting request** with explicit
+consent, then marks the draft reviewed, reads the incident back and checks that another session gets 404. The backend
+may retry a transient provider failure once (`AI_MAX_RETRIES=1`), so at most two provider attempts for that one
+request. The runner never repeats it and reports only what the API shows (`ai_drafts.used`), never an SDK attempt
+count. It refuses a mock or memory backend, an existing report or state file, a non-loopback target and any path
+outside `backend/artifacts/evaluations/` (git-ignored). Files are written with mode 0600 and hold no session id,
+description, draft text, model response or database URL. `--verify-restart` makes only `GET` requests. The agent has
+**not** run `--live`.
+A natural model answer may still be rejected by the strict complaint validator (it accepts only request-form
+sentences with no digits or claimed events). That is reported as `structured_output_validation`, and the validator is
+not loosened to make a run pass.
 ## Configuration
 
 All settings are environment variables (or `backend/.env`, which is ignored by Git). Copy
@@ -228,7 +297,10 @@ empty value counts as unset.
 | `READINESS_DB_TIMEOUT_SECONDS` | 2 | bound for the readiness check |
 | `MAX_TEXT_CHARS` | 4000 | |
 | `MAX_IMAGE_BYTES`, `MAX_IMAGE_WIDTH`, `MAX_IMAGE_HEIGHT`, `MAX_IMAGE_PIXELS` | 5 MiB, 4096, 4096, 12,000,000 | |
-| `MAX_JSON_BODY_BYTES` | 16384 | raw size limit of `confirm` and `assess` request bodies (413 above it) |
+| `MAX_JSON_BODY_BYTES` | 16384 | raw size limit of the JSON bodies of `confirm`, `assess`, `protection/plan`, `incidents`, `incidents/{id}/draft` and `PATCH incidents/{id}` (413 above it) |
+| `COMPLAINT_PROMPT_VERSION` | `v1` | the complaint-drafting prompt (`app/ai/prompts/complaint/<version>`), separate from `PROMPT_VERSION` |
+| `INCIDENT_MAX_AI_DRAFTS` | 3 | admitted AI drafting operations per incident (1 to 10). Template drafts are not counted |
+| `MAX_INCIDENT_DESCRIPTION_CHARS` | 500 | the optional description, redacted and never sent to AI (100 to 1000) |
 | `MAX_MONEY_AMOUNT` | 10000000 | largest amount accepted from AI output and from a payment |
 | `PAYMENT_SIGNIFICANT_PERCENT`, `PAYMENT_SIGNIFICANT_MIN_AMOUNT` | 10, 10.00 | a difference is significant only if it is at least this percent AND at least this many rupees. Demonstration values, not validated |
 | `ANALYSIS_RETENTION_HOURS`, `MEMORY_MAX_RECORDS`, `CLEANUP_BATCH_SIZE` | 24, 1000, 100 | |
@@ -256,7 +328,7 @@ AI_PROVIDER=gemini GEMINI_API_KEY=<key> GEMINI_MODEL=<model> PROMPT_VERSION=v2 \
 ```bash
 uv run alembic upgrade head          # run migrations explicitly. The app never runs them
 PERSISTENCE_MODE=postgres DATABASE_URL=<url> uv run uvicorn app.main:create_app --factory
-uv run python -m app.maintenance purge-expired   # delete expired rows (postgres mode only)
+uv run python -m app.maintenance purge-expired   # delete expired analyses and incidents (postgres mode only)
 ```
 If PostgreSQL is configured but unreachable, the app still starts: `/health` returns 200, readiness
 returns 503, and analysis requests return `503 database_unavailable`.
@@ -326,9 +398,20 @@ as an explicit deploy step. Use one worker while `PERSISTENCE_MODE=memory`.
   - The significance thresholds are demonstration values. Nothing here has a measured accuracy or
     fraud-detection performance.
   - Hindi warning text is a first draft and has not been reviewed by native speakers.
-  - Migrations `0002` and `0003` have been run only against a disposable local database. They have not
-    been applied to Supabase (the hosted database is at `0001`), and hosted restricted-role behaviour is
-    unverified. `0003` revokes `PUBLIC`, `anon` and `authenticated` privileges on the three application
+  - Migrations `0002` and `0003` were applied to Supabase by the developer (see `../docs/database-setup.md`).
+    Hosted restricted-role behaviour is unverified. `0003` revokes `PUBLIC`, `anon` and `authenticated` privileges on the three application
     tables and is intentionally not fully reversible. `service_role` and `postgres` keep full access.
   - No endpoint reads the current confirmation on its own (a stale pin is fixed by confirming again).
   - Rate and concurrency limits are in-process, and `purge-expired` is still manual.
+- **Phase 3 limitations.**
+  - Nothing is submitted: a draft is text for the customer to copy and send themselves. A recorded external
+    submission is the customer's own statement and is never verified.
+  - Migration `0004` (the `incidents` table) has been run only on a disposable local database. It has **not** been
+    applied to Supabase, so the Phase 3 incident endpoints and `purge-expired` fail on the hosted database until the
+    developer runs it (`../docs/database-setup.md`, "Hosted migration 0003 to 0004").
+  - The live Phase 3 runner has not been run live. Gemini's real behaviour with the complaint prompt, and whether its
+    answers pass the strict validator, are unmeasured.
+  - A failed AI drafting operation still uses one of the three allowed operations, and a live provider is not called
+    again automatically. There is no list-incidents endpoint and edits to a draft are not stored.
+  - Hindi guidance and draft text are machine-authored and have not had independent human review. Only four official
+    resources are verified. Memory mode loses incidents on restart.

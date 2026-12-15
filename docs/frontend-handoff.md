@@ -1,11 +1,12 @@
-# Frontend handoff: Paytm Kavach backend (Phase 1 and the Phase 2 pointer)
+# Frontend handoff: Paytm Kavach backend (Phase 1, with pointers to Phases 2 and 3)
 
 This is everything needed to build against the backend **without a Gemini key or a Supabase
 project**. The backend runs in **mock mode**: it is offline and deterministic. It recognises
 only the sample messages listed below. All data is synthetic.
 
-Current state (Phase 2 closed): the backend has **nine endpoints**, all documented here or in
-[`payment-api-integration.md`](payment-api-integration.md):
+Current state: the backend has **fourteen endpoints**: nine from Phases 1 and 2, documented here or in
+[`payment-api-integration.md`](payment-api-integration.md), and five from Phase 3 (protection guidance and
+incidents), documented in [`incident-api-integration.md`](incident-api-integration.md):
 
 | # | Endpoint | Guide |
 |---|---|---|
@@ -18,6 +19,11 @@ Current state (Phase 2 closed): the backend has **nine endpoints**, all document
 | 7 | `POST /api/v1/payments/assess` | Phase 2 guide |
 | 8 | `GET /api/v1/payments/assessments/{assessment_id}` | Phase 2 guide |
 | 9 | `GET /api/v1/demo/merchants` | Phase 2 guide |
+| 10 | `POST /api/v1/protection/plan` | [Phase 3 guide](incident-api-integration.md) |
+| 11 | `POST /api/v1/incidents` | Phase 3 guide |
+| 12 | `GET /api/v1/incidents/{incident_id}` | Phase 3 guide |
+| 13 | `PATCH /api/v1/incidents/{incident_id}` | Phase 3 guide |
+| 14 | `POST /api/v1/incidents/{incident_id}/draft` | Phase 3 guide |
 
 Two modes return the same response shapes. **Mock mode** (`AI_PROVIDER=mock`, the default) is offline and
 deterministic. **Live mode** (`AI_PROVIDER=gemini`) returns `meta.provider = "gemini"`,
@@ -439,6 +445,23 @@ and remember the backend executes no payment. New error codes: `confirmation_not
 `invalid_candidate`, `unsupported_currency`, `stale_confirmation` (409) and `assessment_not_found`.
 `confirm` and `assess` bodies are limited to 16 KiB (`413 payload_too_large`).
 
+## 9d. Phase 3 summary (protection guidance and incidents)
+Five endpoints are added. Everything about them, including the seven-screen journey, the lifecycle, TypeScript
+types and a client, error handling, retry rules and the wording the UI must avoid, is in
+[`incident-api-integration.md`](incident-api-integration.md).
+| Endpoint | Purpose |
+|---|---|
+| `POST /api/v1/protection/plan` | Stateless guidance for what happened (200). No AI, nothing stored |
+| `POST /api/v1/incidents` | Save the facts the customer confirmed (201 and `Location`) |
+| `GET /api/v1/incidents/{incident_id}` | The saved incident with its plan, draft state and timeline (200). Never regenerates |
+| `POST /api/v1/incidents/{incident_id}/draft` | A complaint draft: `template`, or `ai` with `consent_external_ai: true` (200) |
+| `PATCH /api/v1/incidents/{incident_id}` | `update_facts`, `mark_reviewed`, `report_external_submission` or `close` (200) |
+Rules that matter for the UI: use the **same** `X-Demo-Session-Id` as in Phases 1 and 2, keep money as decimal strings,
+never calculate a discrepancy in the browser, show a draft only when `draft_state` is `current`, never retry
+`POST`/`PATCH` automatically after an unknown outcome (`GET` first), and never say that Kavach submitted a complaint,
+verified anyone, started an investigation or moved money. New error codes: `incident_not_found` (404),
+`incident_closed`, `invalid_transition` and `draft_limit_reached` (409). The four JSON routes are limited to 16 KiB
+and `PATCH` is allowed by CORS. Examples: `docs/examples/incidents/`.
 ## 10. Privacy and AI notice
 
 - Mock mode sends nothing anywhere.
@@ -456,3 +479,4 @@ and remember the backend executes no payment. New error codes: `confirmation_not
 - [ ] You send `X-Demo-Session-Id` on every analysis request.
 - [ ] You show `requested_amount` as unverified when `requested_amount_grounding` is `not_checkable`.
 - [ ] You handle `amount_ambiguity: true`, `status: "insufficient_input"` and every error code.
+- [ ] For Phase 3, you reuse the same session id and follow the checklist in `incident-api-integration.md` (sections 7 to 9).

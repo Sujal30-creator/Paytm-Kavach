@@ -38,6 +38,9 @@ def block_network(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatc
 
     def guarded_connect(self: socket.socket, address: Any) -> Any:
         if self.family in _INTERNET_FAMILIES:
+            # Close the unusable socket. ``socket.create_connection`` only closes it on OSError,
+            # so without this a blocked attempt leaked one open socket per call.
+            self.close()
             raise NetworkBlockedError("network access is blocked in the default test suite")
         return real_connect(self, address)
 

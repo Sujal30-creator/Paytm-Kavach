@@ -97,7 +97,8 @@ async def get_incident(
 ) -> IncidentResponse:
     """The incident with its plan, current draft state and timeline. Nothing is regenerated and no
     AI is called. `draft_state` is `none`, `current` or `stale`: a stale draft is not returned.
-    A missing, expired or other-session incident returns the same 404 body.
+    A missing, expired or other-session incident returns the same 404 body. Demo only: nothing is
+    submitted and no payment is made.
     """
     return await service.get(incident_id, session_key, request_id_of(request))
 

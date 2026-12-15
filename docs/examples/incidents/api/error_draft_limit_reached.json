@@ -1,0 +1,29 @@
+{
+  "description": "The fourth AI draft is refused before any provider call. A template draft still works.",
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/incidents/00000000-0000-4000-8000-000000000001/draft",
+    "headers": [
+      "X-Demo-Session-Id"
+    ],
+    "body": {
+      "mode": "ai",
+      "language": "en",
+      "consent_external_ai": true
+    }
+  },
+  "response": {
+    "status": 409,
+    "location": null,
+    "body": {
+      "error": {
+        "code": "draft_limit_reached",
+        "message": "The limit of AI-assisted drafts for this incident has been reached.",
+        "details": {
+          "limit": 3
+        },
+        "request_id": "0123456789abcdef"
+      }
+    }
+  }
+}

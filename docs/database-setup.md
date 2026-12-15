@@ -58,7 +58,7 @@ uv run pytest                          # the default suite never touches Postgre
 ```
 
 ## 4. Migrations (Alembic)
-Three migrations exist:
+Four migrations exist:
 
 | Revision | File | What it does |
 |---|---|---|
@@ -98,6 +98,106 @@ no `PUBLIC`, `anon` or `authenticated` privileges, no policies, backend privileg
 `supabase-security-review.md` section 20. Not verified: an actual restricted-role Data API request, the hosted
 constraints and indexes, the "Automatically expose new tables" setting. The live Gemini verification is separate
 (`phase2-live-integration.md`).
+### Hosted migration 0003 to 0004 (PREPARED, developer-run, NOT yet executed)
+**Status: pending. Nothing below has been run against the hosted database, and no hosted check has been verified.
+Every box stays unticked until the developer runs it and records the result** (that record is Phase 3 Task 15, which
+is separate). Do not paste a real connection string into any file in this repository.
+
+**Why it matters.** The application code of Milestone 3.4 already expects the `incidents` table. Until `0004` is
+applied to the hosted database, the Phase 3 incident endpoints fail there (the stored data cannot be reached), and
+`uv run python -m app.maintenance purge-expired` also fails, because it now purges incidents first. Phase 1 and 2
+endpoints are unaffected.
+
+**Pre-migration checks**
+- [ ] The hosted database is the intended project. Check the host name and database name in your own shell without
+      printing the password: `echo "$DATABASE_URL" | sed -E 's#//[^@]*@#//***@#'`.
+- [ ] A **fresh backup** exists, taken just before the change, and you know how to restore it (the free plan has no
+      automatic backup). Record the time of the backup. Do not skip it: the downgrade of `0004` deletes incident rows.
+- [ ] `uv run alembic current` prints `0003 (head)`. Anything else: stop.
+- [ ] No other person or process is migrating the same database.
+- [ ] Snapshot, for later comparison (read-only):
+      `select defaclrole::regrole::text, defaclnamespace::regnamespace::text, defaclobjtype, defaclacl::text from pg_default_acl order by 1, 2, 3;`
+      and the ACL and RLS rows of the three earlier tables (query 8 below).
+- [ ] The tests that cover this migration passed on the local database: `uv run pytest -m db`.
+
+**The migration command** (from `backend/`, with `DATABASE_URL` pointing at the hosted database). Name the revision
+explicitly, never `head`:
+```bash
+uv run alembic upgrade 0004
+uv run alembic current            # expect: 0004 (head)
+```
+`0004` creates the table and secures it in one transaction. If the security verification fails the whole upgrade rolls
+back and no `incidents` table remains.
+
+**Read-only verification queries** (run in the Supabase SQL editor or `psql`; none of them changes anything).
+Expected results are in the comments.
+```sql
+-- 1. Revision                                   expect 0004
+select version_num from alembic_version;
+
+-- 2. Row Level Security, no FORCE, owner        expect: incidents | t | f | <the owner of the other tables>
+select relname, relrowsecurity, relforcerowsecurity, pg_get_userbyid(relowner)
+from pg_class where oid = 'public.incidents'::regclass;
+
+-- 3. No policies                                expect 0
+select count(*) from pg_policies where schemaname = 'public' and tablename = 'incidents';
+
+-- 4. PUBLIC grants (grantee 0 is PUBLIC)        expect 0
+select count(*) from pg_class c
+cross join lateral aclexplode(coalesce(c.relacl, acldefault('r', c.relowner))) a
+where c.oid = 'public.incidents'::regclass and a.grantee = 0;
+
+-- 5. Every direct grant on incidents            expect only the owner and trusted server roles, never PUBLIC, anon or authenticated
+select coalesce(nullif(a.grantee, 0)::regrole::text, 'PUBLIC') as grantee, a.privilege_type
+from pg_class c
+cross join lateral aclexplode(coalesce(c.relacl, acldefault('r', c.relowner))) a
+where c.oid = 'public.incidents'::regclass order by 1, 2;
+
+-- 6. Effective privileges of the client roles   expect every has_privilege = false (roles that do not exist return no rows)
+--    MAINTAIN exists only on PostgreSQL 17 and later: delete that line on an older server, or the query errors.
+select r.rolname, p.priv, has_table_privilege(r.rolname, 'public.incidents', p.priv) as has_privilege
+from pg_roles r
+cross join (values ('SELECT'), ('INSERT'), ('UPDATE'), ('DELETE'), ('TRUNCATE'), ('REFERENCES'),
+                   ('TRIGGER'), ('MAINTAIN')) as p(priv)
+where r.rolname in ('anon', 'authenticated') order by 1, 2;
+
+-- 7. The backend connection can do CRUD         run it as the backend's own user. expect t, t, t, t
+select p, has_table_privilege(current_user, 'public.incidents', p)
+from unnest(array['SELECT', 'INSERT', 'UPDATE', 'DELETE']) as p;
+
+-- 8. The three earlier tables are still protected   expect relrowsecurity t for all three, and the same ACLs as before
+select relname, relrowsecurity, relforcerowsecurity, pg_get_userbyid(relowner), relacl::text
+from pg_class where relnamespace = 'public'::regnamespace
+  and relname in ('analysis_records', 'payment_confirmations', 'payment_assessments') order by 1;
+
+-- 9. Default privileges unchanged               expect the same rows as your pre-migration snapshot
+select defaclrole::regrole::text, defaclnamespace::regnamespace::text, defaclobjtype, defaclacl::text
+from pg_default_acl order by 1, 2, 3;
+
+-- 10. Columns                                   expect 19 rows (id, demo_reference, session_key, primary_category, status,
+--                                               language, analysis_id, assessment_id, source_expires_at, facts, plan, draft,
+--                                               draft_stale, timeline, ai_draft_count, revision, created_at, updated_at, expires_at)
+select column_name, data_type, is_nullable from information_schema.columns
+where table_schema = 'public' and table_name = 'incidents' order by ordinal_position;
+
+-- 11. Constraints                               expect 18 rows: 1 'p' (pk_incidents), 1 'u' (uq_incidents_demo_reference),
+--                                               16 'c' (ck_incidents_...), and NO 'f' (no foreign key to the source tables)
+select conname, contype from pg_constraint where conrelid = 'public.incidents'::regclass order by contype, conname;
+
+-- 12. Indexes                                   expect pk_incidents, uq_incidents_demo_reference, ix_incidents_expires_at
+select indexname, indexdef from pg_indexes where schemaname = 'public' and tablename = 'incidents' order by 1;
+
+-- 13. Empty after the upgrade                   expect 0
+select count(*) from incidents;
+```
+**Rollback implications.** `uv run alembic downgrade 0003` runs `drop table incidents`: it **deletes every stored
+incident, draft and timeline** and nothing else. The three earlier tables keep their rows, RLS and revoked privileges.
+It is safe to run only before real use. After incidents exist, prefer a forward fix. Restoring the backup also discards
+every record created since it was taken.
+
+**After a successful migration** (recorded in Task 15, not here): the live runner (`scripts/verify_live_incident_journey.py`,
+see `phase3` documents when they exist) and the checklist items stay pending until the developer runs them.
+
 ## 5. Running the app against PostgreSQL
 ```bash
 PERSISTENCE_MODE=postgres DATABASE_URL=<url> uv run uvicorn app.main:create_app --factory

@@ -7,8 +7,9 @@ approves nothing and never says a payment, sender or recipient is verified or sa
 analysis and storage. Phase 2 adds contextual payment verification: it compares what the customer
 was told with the simulated payment they enter (see "Payment verification" below). Phase 3 adds
 protection guidance, incidents and complaint drafts (see "Protect and resolve" below). It submits
-nothing to any bank, company or authority. Phase 3 is not complete until the developer-run hosted
-migration and live verification (Task 15) have been done.
+nothing to any bank, company or authority. **Phase 3 is complete for the synthetic hackathon MVP** (15 December
+2026): hosted migration `0004`, the official resource review, one passing live Gemini and PostgreSQL run with
+complaint prompt `v2`, and the final review (`../docs/phase3-completion-checklist.md`).
 
 ## Architecture
 
@@ -232,8 +233,9 @@ All five need `X-Demo-Session-Id` (the same one as Phases 1 and 2) and use the s
 - **Expiry.** An incident lasts 24 hours and never outlives its source. An expired, missing or foreign incident is the
   same `404 incident_not_found`. Memory mode loses incidents on restart. PostgreSQL (migration `0004`, one table
   `incidents`) keeps them. `purge-expired` also removes expired incidents.
-- **Resources.** Only four fully verified official resources are ever returned. `pending` and `verified_excerpt`
-  entries stay internal.
+- **Resources.** Only `verified` registry entries can be returned, and only when a guidance action cites them and they
+  apply to the incident. Four are cited today. `rbi_awareness` is also verified (Task 15.2) but no action cites it.
+  `rbi_cms` and `npci_upi_dispute` stay `pending`, and `rbi_liability_rules` is `superseded`. All three stay internal.
 The frontend guide (screens, lifecycle, TypeScript, errors, retry rules, copy) is
 [`../docs/incident-api-integration.md`](../docs/incident-api-integration.md), with 21 captured API examples in
 `../docs/examples/incidents/api/` and the response bodies in `../docs/examples/incidents/`.
@@ -268,7 +270,9 @@ request. The runner never repeats it and reports only what the API shows (`ai_dr
 count. It refuses a mock or memory backend, an existing report or state file, a non-loopback target and any path
 outside `backend/artifacts/evaluations/` (git-ignored). Files are written with mode 0600 and hold no session id,
 description, draft text, model response or database URL. `--verify-restart` makes only `GET` requests. The agent has
-**not** run `--live`.
+**not** run `--live`. Use `--expected-complaint-prompt v2` with `COMPLAINT_PROMPT_VERSION=v2`, and fresh `--output` and
+`--state-file` names for every run. The developer's results (one failed v1 run, one passing v2 run) are in
+`../docs/phase3-live-integration.md`.
 A natural model answer may still be rejected by the strict complaint validator (it accepts only request-form
 sentences with no digits or claimed events). That is reported as `structured_output_validation`, and the validator is
 not loosened to make a run pass.
@@ -298,7 +302,7 @@ empty value counts as unset.
 | `MAX_TEXT_CHARS` | 4000 | |
 | `MAX_IMAGE_BYTES`, `MAX_IMAGE_WIDTH`, `MAX_IMAGE_HEIGHT`, `MAX_IMAGE_PIXELS` | 5 MiB, 4096, 4096, 12,000,000 | |
 | `MAX_JSON_BODY_BYTES` | 16384 | raw size limit of the JSON bodies of `confirm`, `assess`, `protection/plan`, `incidents`, `incidents/{id}/draft` and `PATCH incidents/{id}` (413 above it) |
-| `COMPLAINT_PROMPT_VERSION` | `v1` | the complaint-drafting prompt (`app/ai/prompts/complaint/<version>`), separate from `PROMPT_VERSION` |
+| `COMPLAINT_PROMPT_VERSION` | `v1` | the complaint-drafting prompt (`app/ai/prompts/complaint/<version>`), separate from `PROMPT_VERSION`. `v2` is recommended for live use (see `../docs/phase3-live-integration.md`) |
 | `INCIDENT_MAX_AI_DRAFTS` | 3 | admitted AI drafting operations per incident (1 to 10). Template drafts are not counted |
 | `MAX_INCIDENT_DESCRIPTION_CHARS` | 500 | the optional description, redacted and never sent to AI (100 to 1000) |
 | `MAX_MONEY_AMOUNT` | 10000000 | largest amount accepted from AI output and from a payment |
@@ -316,6 +320,9 @@ AI_PROVIDER=gemini GEMINI_API_KEY=<key> GEMINI_MODEL=<model> PROMPT_VERSION=v2 \
 - Live mode never falls back to mock output. Failures return the typed errors above.
 - `PROMPT_VERSION=v1` is the default and is kept for reproducibility. `v2` has clearer rules for
   telling the requested amount from a total or balance, and is the recommended version for live use.
+- Recommended live settings for the hackathon MVP: `AI_PROVIDER=gemini`, `PERSISTENCE_MODE=postgres`,
+  `GEMINI_MODEL=gemini-3.1-flash-lite`, `PROMPT_VERSION=v2`, `COMPLAINT_PROMPT_VERSION=v2`, `AI_MAX_RETRIES=1`.
+  The code defaults stay mock, memory and `v1`, so nothing needs credentials by default.
 - Live runs and evaluations: `../docs/live-ai-testing.md`, `../docs/gemini-text-evaluation.md`,
   `../docs/image-encoding-evaluation.md`.
 
@@ -406,11 +413,15 @@ as an explicit deploy step. Use one worker while `PERSISTENCE_MODE=memory`.
 - **Phase 3 limitations.**
   - Nothing is submitted: a draft is text for the customer to copy and send themselves. A recorded external
     submission is the customer's own statement and is never verified.
-  - Migration `0004` (the `incidents` table) has been run only on a disposable local database. It has **not** been
-    applied to Supabase, so the Phase 3 incident endpoints and `purge-expired` fail on the hosted database until the
-    developer runs it (`../docs/database-setup.md`, "Hosted migration 0003 to 0004").
-  - The live Phase 3 runner has not been run live. Gemini's real behaviour with the complaint prompt, and whether its
-    answers pass the strict validator, are unmeasured.
+  - Migration `0004` (the `incidents` table) was applied to Supabase by the developer on 15 December 2026, with a fresh
+    backup first (Task 15.1, `../docs/supabase-security-review.md` section 21). The backup was **not restore-tested**,
+    covers schema `public` only, and the hosted TLS certificate is not verified. An actual restricted-role Data API
+    request was not tried.
+  - Live evidence is two developer runs of one synthetic English incident (`../docs/phase3-live-integration.md`). With
+    complaint prompt `v1` the AI draft failed (`502 ai_output_invalid`, reason not recorded). With `v2` it passed: a
+    live Gemini draft was stored and survived a restart. That request took about 30 seconds because the first
+    provider attempt timed out and was retried once. This is not a reliability or accuracy measurement, and Hindi live
+    drafting was not exercised.
   - A failed AI drafting operation still uses one of the three allowed operations, and a live provider is not called
     again automatically. There is no list-incidents endpoint and edits to a draft are not stored.
   - Hindi guidance and draft text are machine-authored and have not had independent human review. Only four official

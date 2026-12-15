@@ -43,6 +43,13 @@ ALLOWED_FIELDS = frozenset(
         "ai_provider",
         "persistence_mode",
         "version",
+        # AI attempt and complaint-draft rejection diagnostics (allow-listed values only)
+        "task",
+        "stage",
+        "field",
+        "reason",
+        "error_count",
+        "retry_disposition",
     }
 )
 

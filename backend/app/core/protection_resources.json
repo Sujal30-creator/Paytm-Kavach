@@ -1,5 +1,5 @@
 {
-  "version": "2026-12-15.1",
+  "version": "2026-12-15.2",
   "hindi_note": "Hindi text is machine-authored and needs human review during frontend integration.",
   "resources": [
     {
@@ -106,12 +106,12 @@
       "url": "https://paytm.com/support/upi/how-to-raise-upi-complaint-paytm",
       "phone": null,
       "scope": {
-        "en": "For a UPI payment made through the Paytm app: open Profile, then Help & Support, choose the transaction and the issue.",
-        "hi": "Paytm ऐप से किए गए UPI भुगतान के लिए: Profile खोलें, फिर Help & Support, लेन-देन और समस्या चुनें।"
+        "en": "General support for a UPI payment made through the Paytm app: open Profile, then Help & Support, and follow the steps for the transaction.",
+        "hi": "Paytm ऐप से किए गए UPI भुगतान के लिए सामान्य सहायता: Profile खोलें, फिर Help & Support, और लेन-देन के लिए बताए गए चरणों का पालन करें।"
       },
       "limitations": {
-        "en": "Applies to payments made through the Paytm app. It does not state a refund time.",
-        "hi": "Paytm ऐप से किए गए भुगतान पर लागू है। यह धन-वापसी की कोई समय-सीमा नहीं बताता।"
+        "en": "Applies to payments made through the Paytm app. Raising an issue there does not mean it will be accepted or resolved, and the page states no refund time.",
+        "hi": "Paytm ऐप से किए गए भुगतान पर लागू है। वहाँ समस्या उठाने का अर्थ यह नहीं है कि उसे स्वीकार या हल किया जाएगा, और पेज धन-वापसी की कोई समय-सीमा नहीं बताता।"
       },
       "applies_to": {
         "categories": ["incorrect_amount", "incorrect_recipient", "duplicate_payment", "unauthorised_transaction"],
@@ -121,7 +121,7 @@
       "source_url": "https://paytm.com/support/upi/how-to-raise-upi-complaint-paytm",
       "supported_by": [
         {
-          "claim": "In the Paytm app, go to Profile, then Help & Support, then select the transaction and the issue to raise a UPI complaint.",
+          "claim": "In the Paytm app, open Profile, then Help & Support, describe the issue, select the transaction and choose the issue. If it is not resolved, raise a support ticket from the same screen.",
           "source_url": "https://paytm.com/support/upi/how-to-raise-upi-complaint-paytm"
         },
         {
@@ -138,18 +138,43 @@
       "id": "rbi_awareness",
       "organisation": {"en": "Reserve Bank of India", "hi": "भारतीय रिज़र्व बैंक"},
       "kind": "portal",
-      "title": {"en": "RBI Kehta Hai awareness material", "hi": "RBI कहता है जागरूकता सामग्री"},
-      "url": null,
+      "title": {"en": "RBI BE(A)WARE booklet on fraud precautions", "hi": "RBI की BE(A)WARE पुस्तिका: धोखाधड़ी से बचाव"},
+      "url": "https://www.rbi.org.in/commonman/Upload/english/Content/PDFs/English%20BEAWARE.pdf",
       "phone": null,
-      "scope": {"en": "General awareness about not sharing OTP, PIN or card details.", "hi": "OTP, PIN या कार्ड विवरण साझा न करने की सामान्य जानकारी।"},
-      "limitations": {"en": "Internal only until confirmed from complete authoritative material.", "hi": "पूर्ण आधिकारिक सामग्री से पुष्टि होने तक केवल आंतरिक।"},
-      "applies_to": {"categories": [], "payment_statuses": [], "payment_methods": []},
-      "source_url": "https://rbi.org.in/",
-      "supported_by": [],
-      "direct_page_readable": false,
+      "scope": {"en": "General RBI awareness material: do not share your OTP, PIN, CVV or password, and take care with screen-sharing apps and QR codes.", "hi": "RBI की सामान्य जागरूकता सामग्री: अपना OTP, PIN, CVV या पासवर्ड साझा न करें, और स्क्रीन-शेयरिंग ऐप और QR कोड के साथ सावधानी रखें।"},
+      "limitations": {"en": "General awareness only. It is not a complaint channel and does not assess any particular payment.", "hi": "केवल सामान्य जागरूकता के लिए। यह शिकायत का माध्यम नहीं है और किसी विशेष भुगतान का आकलन नहीं करता।"},
+      "applies_to": {
+        "categories": ["sensitive_information_shared", "impersonation", "suspicious_payment_request"],
+        "payment_statuses": ["not_made", "made_by_customer", "made_without_customer_authorisation", "unknown"],
+        "payment_methods": ["upi", "card", "net_banking", "wallet", "cash_or_other", "unknown"]
+      },
+      "source_url": "https://www.rbi.org.in/commonman/Upload/english/Content/PDFs/English%20BEAWARE.pdf",
+      "supported_by": [
+        {
+          "claim": "The booklet says bank officials, financial institutions and the RBI do not ask customers to share a username, password, card details, CVV or OTP.",
+          "source_url": "https://www.rbi.org.in/commonman/Upload/english/Content/PDFs/English%20BEAWARE.pdf"
+        },
+        {
+          "claim": "It advises keeping the PIN, password, card number and CVV private, and not sharing them even with family or friends.",
+          "source_url": "https://www.rbi.org.in/commonman/Upload/english/Content/PDFs/English%20BEAWARE.pdf"
+        },
+        {
+          "claim": "It says no PIN needs to be entered to receive money, and that being asked to enter a UPI PIN means money will be sent.",
+          "source_url": "https://www.rbi.org.in/commonman/Upload/english/Content/PDFs/English%20BEAWARE.pdf"
+        },
+        {
+          "claim": "It advises never scanning a QR code in order to receive money, because receiving money needs no QR scan, PIN or password.",
+          "source_url": "https://www.rbi.org.in/commonman/Upload/english/Content/PDFs/English%20BEAWARE.pdf"
+        },
+        {
+          "claim": "It describes fraud through screen-sharing apps and advises installing such an app only when advised through the company's official toll-free number, and removing it afterwards.",
+          "source_url": "https://www.rbi.org.in/commonman/Upload/english/Content/PDFs/English%20BEAWARE.pdf"
+        }
+      ],
+      "direct_page_readable": true,
       "last_checked": "2026-12-15",
-      "verification": "verified_excerpt",
-      "notes": "RBI leaflets were unreadable to the fetch tool. Only search excerpts were seen. Not returned to customers."
+      "verification": "verified",
+      "notes": "Task 15.2: the full 39-page RBI Ombudsman BE(A)WARE booklet was read (PDF text extracted). It carries no publication date in its text. It also names helpline 155260, which is not stored. No guidance action cites this entry yet, so customers see no change. The earlier title referred to RBI Kehta Hai, a different RBI site that returned a human-verification page and was not read."
     },
     {
       "id": "rbi_cms",
@@ -158,7 +183,7 @@
       "title": {"en": "RBI Complaint Management System", "hi": "RBI शिकायत प्रबंधन प्रणाली"},
       "url": null,
       "phone": null,
-      "scope": {"en": "Usage conditions are not verified.", "hi": "उपयोग की शर्तें सत्यापित नहीं हैं।"},
+      "scope": {"en": "Online complaints to the RBI Ombudsman about regulated entities. The current conditions are not verified.", "hi": "नियंत्रित संस्थाओं के बारे में RBI लोकपाल को ऑनलाइन शिकायत। वर्तमान शर्तें सत्यापित नहीं हैं।"},
       "limitations": {"en": "Pending verification. Not returned to customers.", "hi": "सत्यापन लंबित। ग्राहकों को नहीं दिखाया जाता।"},
       "applies_to": {"categories": [], "payment_statuses": [], "payment_methods": []},
       "source_url": "https://cms.rbi.org.in/",
@@ -166,7 +191,7 @@
       "direct_page_readable": true,
       "last_checked": "2026-12-15",
       "verification": "pending",
-      "notes": "The page mentions a contact centre number, but scope and conditions are unverified, so no phone is stored."
+      "notes": "Task 15.2 re-check. Confirmed from official RBI sources: the RBI Complaints page and the BE(A)WARE booklet direct online complaints against banks, NBFCs and system participants to this portal. The 12 November 2021 RBI press release (2021-2022/1184) describes redress of deficiency in service if not resolved to the customer's satisfaction, or not replied to within 30 days by the regulated entity. Not confirmed: the currently effective scheme text (its PDF returned a human-verification page) and the portal itself (its page returned a human-verification page to scripted retrieval, and a short banner to the fetch tool). RBI sources disagree on contact centre hours, so no phone is stored. Stays pending and is never returned to customers."
     },
     {
       "id": "npci_upi_dispute",
@@ -183,7 +208,7 @@
       "direct_page_readable": false,
       "last_checked": "2026-12-15",
       "verification": "pending",
-      "notes": "Only secondary excerpts exist. No helpline number is used."
+      "notes": "Task 15.2 re-check. Every NPCI page tried (the dispute redressal page, the home page, product and FAQ pages) returned HTTP 403 Access Denied to scripted retrieval, and no other official NPCI page was readable. Only search snippets exist, which are not enough. No helpline number or URL is stored. Stays pending and is never returned to customers."
     },
     {
       "id": "rbi_liability_rules",
@@ -200,7 +225,7 @@
       "direct_page_readable": true,
       "last_checked": "2026-12-15",
       "verification": "superseded",
-      "notes": "Internal record only. Rules depend on conditions and dates, so they are not presented as universal."
+      "notes": "Internal record only. Rules depend on conditions and dates, so they are not presented as universal. Task 15.2 re-check: the RBI page now shows a Third Amendment of 24 June 2026 (RBI/2026-27/167) that substitutes revised customer-protection instructions for electronic banking transactions undertaken on or after 1 January 2027. This confirms the entry stays superseded."
     }
   ]
 }

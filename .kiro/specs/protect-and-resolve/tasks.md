@@ -204,21 +204,26 @@ Files: `app/repositories/{incidents,postgres_incidents}.py`, `app/db/models.py`,
   - [x] 14.2 `verify_live_incident_journey.py` following the Phase 2 runner pattern: readiness gate (Gemini live, PostgreSQL), one incident, one explicit AI draft (at most two provider attempts), retrieval, restart verification without any AI call, sanitised report, temporary state file.
   - [x] 14.3 Offline tests for both scripts (refusals, classification of failures, report sanitisation, no analysis or draft call during restart).
 
-- [ ] 15. Live verification and Phase 3 completion checklist (manual, authorised)
+- [x] 15. Live verification and Phase 3 completion checklist (manual, authorised)
   - Objective: one consolidated run on the real stack and a closed checklist.
   - Depends on: 13, 14.
   - Files: `docs/phase3-live-integration.md`, `docs/phase3-completion-checklist.md`, `docs/supabase-security-review.md` (section for `0004`).
   - Requirements: PI-12, PI-15, definition of done.
   - Verification: the developer's run, recorded. The agent runs no live step.
   - Done when: migration `0004` is applied on Supabase by the developer, the live draft and restart checks pass or failures are recorded truthfully, and every definition-of-done item has evidence.
-  - [ ] 15.1 Developer: backup, `alembic upgrade head` (`0003` to `0004`), the read-only post-migration queries for `incidents` (RLS, privileges, constraints), recorded.
-  - [ ] 15.2 Developer: re-check the `verified_excerpt` and `pending` resources against their official pages and update the registry if anything changed.
-  - [ ] 15.3 Developer: run the live runner (dry run, live, restart, verify-restart) and record outcomes and limitations. No accuracy claim.
-  - [ ] 15.4 Agent: the requirements traceability, architecture and security review, and the completion checklist (as in Phase 2 task 17).
-- [ ] Checkpoint 3.5 (final)
+  - [x] 15.1 Developer: backup, `alembic upgrade head` (`0003` to `0004`), the read-only post-migration queries for `incidents` (RLS, privileges, constraints), recorded.
+    - Recorded 15 December 2026: `docs/supabase-security-review.md` section 21 and `docs/database-setup.md`. Evidence is the developer's run (sanitised preflight and postflight reports, backup manifest) plus developer-reported figures. The backup was not restore-tested.
+  - [x] 15.2 Developer: re-check the `verified_excerpt` and `pending` resources against their official pages and update the registry if anything changed.
+    - Re-checked 15 December 2026 from public official pages. `rbi_awareness` is now `verified` (full booklet read, no customer-visible change because no guidance action cites it). `rbi_cms` and `npci_upi_dispute` stay `pending` (human-verification page, HTTP 403). `rbi_liability_rules` stays `superseded`. Full record: `docs/protection-resource-review.md`.
+  - [x] 15.3 Developer: run the live runner (dry run, live, restart, verify-restart) and record outcomes and limitations. No accuracy claim.
+    - First attempt (15 December 2026, complaint prompt v1): AI draft HTTP 502 `ai_output_invalid` (6280 ms). Template draft and the restart check of the saved template incident passed. No live AI complaint generated or persisted. Rejection reason not recorded. Offline follow-up: privacy-safe rejection diagnostics, complaint prompt v2 (opt-in), runner outcomes that separate template and AI persistence. Record: `docs/phase3-live-integration.md`. Second attempt (15 December 2026 UTC, complaint prompt v2): `complete_pass`, HTTP `[201, 200, 200, 200, 200, 404]`, AI draft 30182 ms after one first-attempt `ai_timeout` (23531 ms) and a retry, 26 of 26 checks, restart 13 of 13 with no mutating request, AI draft persistence verified.
+  - [x] 15.4 Agent: the requirements traceability, architecture and security review, and the completion checklist (as in Phase 2 task 17).
+    - Done 15 December 2026: `docs/phase3-completion-checklist.md`. One closure defect fixed (incident date used the UTC calendar).
+- [x] Checkpoint 3.5 (final)
   - Verification: the standard commands, `pytest -m db` locally, and the recorded manual runs.
   - Expected: Phase 3 MVP complete. Stated limitations: synthetic demo, no submission, unverified resources, unreviewed Hindi, privileged backend role.
   - Proceed when: the developer approves Phase 3.
+  - **Phase 3 complete for the synthetic hackathon MVP (15 December 2026).** Optional Task 16 deferred.
 
 ---
 

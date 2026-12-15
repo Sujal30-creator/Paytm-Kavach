@@ -68,11 +68,16 @@ _PLACEHOLDER_STAND_IN = "\u2063"  # replaced before the character check, never i
 
 
 class DraftRejected(ValueError):
-    """The narrative is not acceptable. ``code`` is a short tag. It never contains the text."""
+    """The narrative is not acceptable. ``code`` is a short tag. It never contains the text.
 
-    def __init__(self, code: str) -> None:
+    ``field`` is the schema field that was being checked (one of the three fixed names), set by
+    ``_validate_field``. Both are finite values and are safe to log.
+    """
+
+    def __init__(self, code: str, field: str | None = None) -> None:
         super().__init__(code)
         self.code = code
+        self.field = field
 
 
 # ---- English vocabulary --------------------------------------------------------------------------
@@ -221,6 +226,9 @@ EN_STEMS_NEVER = (
     "http",
     "whatsapp",
 )
+# Contact details spelled out in words ("name at example dot com"). The character allow-list already
+# rejects "@", "/", ":" and digits. These phrases close the spelled-out form.
+EN_CONTACT_PHRASES = (" dot com", " dot in", " dot org", " dot net", " at the rate ", " at gmail")
 EN_GATED = {
     # word stem: categories that may use it
     "unauthori": {IncidentCategory.UNAUTHORISED_TRANSACTION},
@@ -290,6 +298,7 @@ HI_STEMS_NEVER = (
     "वेबसाइट",
     "लिंक",
     "पेटीएम",
+    "डॉट",
     "बैंक का नाम",
     "दुकान",
     "व्यापारी",
@@ -431,6 +440,9 @@ def _check_english(text: str, ctx: _Context) -> None:
             raise DraftRejected("payment_claim_without_confirmed_payment")
     if "complaint number" in lowered:
         raise DraftRejected("unsupported_claim_word")
+    padded = f" {' '.join(words)} "
+    if any(phrase in padded for phrase in EN_CONTACT_PHRASES):
+        raise DraftRejected("contact_detail_words")
     # Proper nouns: a capital letter anywhere except the first word of a sentence, and "I", "UPI".
     for sentence in _sentences(text):
         for index, word in enumerate(_EN_WORD.findall(sentence)):
@@ -461,6 +473,14 @@ def _check_hindi(text: str, ctx: _Context) -> None:
 
 
 def _validate_field(field: str, value: str | None, ctx: _Context) -> str | None:
+    try:
+        return _validate_field_unlabelled(field, value, ctx)
+    except DraftRejected as exc:
+        exc.field = field
+        raise
+
+
+def _validate_field_unlabelled(field: str, value: str | None, ctx: _Context) -> str | None:
     if value is None:
         if field == "discrepancy_description":
             return None
@@ -510,32 +530,74 @@ def validate_model_draft(draft: ModelDraft, draft_input: DraftInput) -> ModelDra
     )
 
 
+_SCHEMA_TYPES = {
+    "string_too_long": "string_too_long",
+    "string_too_short": "string_too_short",
+    "string_type": "string_type",
+    "missing": "missing",
+}
+
+
+def _schema_rejection(exc: ValidationError) -> ProviderOutputInvalid:
+    """Only error types and field names from the fixed schema survive. Never the input values."""
+    errors = exc.errors(include_url=False, include_context=False, include_input=False)
+    fields = {str(e["loc"][0]) for e in errors if e.get("loc")}
+    types_seen = {_SCHEMA_TYPES.get(str(e.get("type")), "schema_other") for e in errors}
+    return ProviderOutputInvalid(
+        f"draft_schema_invalid:{exc.error_count()}",
+        stage="schema",
+        field=next(iter(fields)) if len(fields) == 1 else None,
+        rejection=next(iter(types_seen)) if len(types_seen) == 1 else "schema_other",
+        error_count=exc.error_count(),
+    )
+
+
 def parse_model_draft(text: str, draft_input: DraftInput) -> ModelDraft:
     """Parse and validate raw provider JSON. Raises ``ProviderOutputInvalid`` with a safe tag.
 
     The tag never contains model text. It is retried at most once by the existing retry budget.
+    The structured diagnostics (stage, field, reason) are allow-listed in ``app.ai.errors``.
     """
     try:
         raw = json.loads(text)
     except (ValueError, RecursionError):
-        raise ProviderOutputInvalid("draft_not_json") from None
+        raise ProviderOutputInvalid(
+            "draft_not_json", stage="json_parse", rejection="not_json"
+        ) from None
     if not isinstance(raw, dict):
-        raise ProviderOutputInvalid("draft_not_object")
+        raise ProviderOutputInvalid("draft_not_object", stage="structure", rejection="not_object")
     keys = set(raw)
     if keys - EXPECTED_KEYS:
-        raise ProviderOutputInvalid("draft_unknown_fields")
-    if not {"summary", "requested_assistance"} <= keys:
-        raise ProviderOutputInvalid("draft_missing_fields")
+        # The unexpected key names are model-supplied, so only their count is kept.
+        raise ProviderOutputInvalid(
+            "draft_unknown_fields",
+            stage="structure",
+            rejection="unknown_fields",
+            error_count=len(keys - EXPECTED_KEYS),
+        )
+    missing = {"summary", "requested_assistance"} - keys
+    if missing:
+        raise ProviderOutputInvalid(
+            "draft_missing_fields",
+            stage="structure",
+            field=next(iter(missing)) if len(missing) == 1 else None,
+            rejection="missing_fields",
+            error_count=len(missing),
+        )
     try:
         draft = ModelDraft.model_validate(raw)
     except ValidationError as exc:
-        raise ProviderOutputInvalid(f"draft_schema_invalid:{exc.error_count()}") from None
+        raise _schema_rejection(exc) from None
     return check_model_draft(draft, draft_input)
 
 
-def check_model_draft(draft: ModelDraft, draft_input: DraftInput) -> ModelDraft:
+def check_model_draft(
+    draft: ModelDraft, draft_input: DraftInput, *, stage: str = "semantic_validation"
+) -> ModelDraft:
     """``validate_model_draft`` that raises the typed provider error instead."""
     try:
         return validate_model_draft(draft, draft_input)
     except DraftRejected as exc:
-        raise ProviderOutputInvalid(f"draft_invalid:{exc.code}") from None
+        raise ProviderOutputInvalid(
+            f"draft_invalid:{exc.code}", stage=stage, field=exc.field, rejection=exc.code
+        ) from None

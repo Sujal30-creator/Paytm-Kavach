@@ -96,9 +96,11 @@ async def generate_ai_draft(
         sleep=rt.sleep,
         uniform=rt.uniform,
         provider=provider.name,
+        task="complaint_draft",
+        prompt_version=prompt_version,
     )
     # A second, provider-independent check: the service never trusts an unvalidated narrative.
-    checked = check_model_draft(model_draft, draft_input)
+    checked = check_model_draft(model_draft, draft_input, stage="service_recheck")
     execution = (
         DraftExecution.LIVE if provider.execution_mode.value == "live" else DraftExecution.MOCK
     )

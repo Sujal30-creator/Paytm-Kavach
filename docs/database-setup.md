@@ -87,47 +87,107 @@ Your shell may export a hosted `DATABASE_URL`, and Alembic reads it. Bind the pr
 explicitly, and check the target first:
 ```bash
 cd backend
-echo "$TEST_DATABASE_URL" | sed -E 's#//[^@]*@#//***@#'     # must be 127.0.0.1 ... /kavach_test
+# Prints two booleans only. Never the URL, the user name or the password. Both must be True.
+uv run python -c "import os; from sqlalchemy.engine import make_url as m; u = m(os.environ['TEST_DATABASE_URL']); print('loopback host:', u.host in ('127.0.0.1', 'localhost', '::1'), '| database is kavach_test:', u.database == 'kavach_test')"
 DATABASE_URL="$TEST_DATABASE_URL" APP_ENV=local DB_SSL_MODE=disable uv run alembic upgrade head
 ```
 ### Hosted (Supabase) status
 **Applied on 15 December 2026 by the developer** (developer-reported): `alembic upgrade 0003` from `0001`, exit 0,
-`alembic current` = `0003 (head)`. `0002` and `0003` ran in one transaction. A manual backup was taken first (the
+`alembic current` = `0003 (head)` at that time (the repository head was then `0003`). `0002` and `0003` ran in one transaction. A manual backup was taken first (the
 free plan has no automatic backup). Post-migration metadata checks passed: RLS on the three application tables,
 no `PUBLIC`, `anon` or `authenticated` privileges, no policies, backend privileges present. See
 `supabase-security-review.md` section 20. Not verified: an actual restricted-role Data API request, the hosted
 constraints and indexes, the "Automatically expose new tables" setting. The live Gemini verification is separate
 (`phase2-live-integration.md`).
-### Hosted migration 0003 to 0004 (PREPARED, developer-run, NOT yet executed)
-**Status: pending. Nothing below has been run against the hosted database, and no hosted check has been verified.
-Every box stays unticked until the developer runs it and records the result** (that record is Phase 3 Task 15, which
-is separate). Do not paste a real connection string into any file in this repository.
-
-**Why it matters.** The application code of Milestone 3.4 already expects the `incidents` table. Until `0004` is
-applied to the hosted database, the Phase 3 incident endpoints fail there (the stored data cannot be reached), and
-`uv run python -m app.maintenance purge-expired` also fails, because it now purges incidents first. Phase 1 and 2
+### Hosted migration 0003 to 0004 (APPLIED by the developer on 15 December 2026)
+**Status: done (developer-run, Task 15.1).** The developer ran the preflight, took a fresh backup at revision `0003`,
+upgraded to `0004`, ran the postflight (all required checks passed) and ran the English and Hindi mock demonstrations
+against the hosted database (developer-reported: 10/10 scenarios and 77 checks each). The record, with what the sanitised
+reports show and what is developer-reported only, is `supabase-security-review.md` section 21. **The backup was not
+restore-tested**, and an actual restricted-role Data API request was not tried. The steps below are kept as the procedure
+that was followed. Boxes are ticked only where the developer reported the result or a sanitised report shows it. The
+reports and the archive are git-ignored and were never committed. Do not paste a real connection string into any file in
+this repository.
+**Why it matters.** The application code of Milestone 3.4 already expects the `incidents` table. Until `0004` was
+applied to the hosted database, the Phase 3 incident endpoints failed there (the stored data cannot be reached), and
+`uv run python -m app.maintenance purge-expired` also failed, because it now purges incidents first. Phase 1 and 2
 endpoints are unaffected.
 
-**Pre-migration checks**
-- [ ] The hosted database is the intended project. Check the host name and database name in your own shell without
-      printing the password: `echo "$DATABASE_URL" | sed -E 's#//[^@]*@#//***@#'`.
-- [ ] A **fresh backup** exists, taken just before the change, and you know how to restore it (the free plan has no
-      automatic backup). Record the time of the backup. Do not skip it: the downgrade of `0004` deletes incident rows.
-- [ ] `uv run alembic current` prints `0003 (head)`. Anything else: stop.
-- [ ] No other person or process is migrating the same database.
-- [ ] Snapshot, for later comparison (read-only):
-      `select defaclrole::regrole::text, defaclnamespace::regnamespace::text, defaclobjtype, defaclacl::text from pg_default_acl order by 1, 2, 3;`
-      and the ACL and RLS rows of the three earlier tables (query 8 below).
-- [ ] The tests that cover this migration passed on the local database: `uv run pytest -m db`.
+**Tooling (run by the developer against the hosted database on 15 December 2026).** Two developer-run utilities do the verification and
+the backup. Both default to a dry run that makes no connection and reads no settings. Neither runs a migration.
 
-**The migration command** (from `backend/`, with `DATABASE_URL` pointing at the hosted database). Name the revision
-explicitly, never `head`:
+| Utility | Purpose |
+| --- | --- |
+| `uv run python -m scripts.verify_incident_migration` | `--check-target`, `--preflight`, `--postflight`. Read-only. |
+| `uv run python -m scripts.backup_kavach_database` | `--execute` takes a validated `pg_dump` archive of schema `public`. |
+
+Both refuse to run unless the target is a Supabase **Session Pooler** host (`*.pooler.supabase.com`), port 5432,
+database `postgres`, `DB_SSL_MODE=require`, and the connection's login belongs to the project reference you supply.
+Supply it through the environment (`export EXPECTED_PROJECT_REF=<your project reference>`) or `--expected-project-ref`.
+Local test databases are refused. They print no host, login, password, URL or project reference. `DB_SSL_MODE=require`
+encrypts the connection to the pooler but does **not** verify the server certificate. Neither utility claims it does.
+
+**Step A. Pre-migration checks** (from `backend/`, with `DATABASE_URL` set for the hosted database in your shell or `.env`)
+- [ ] (not separately reported; the preflight, backup and postflight each run the same validation first) The target is the intended project. This validates the URL without connecting and prints no secret:
+      `uv run python -m scripts.verify_incident_migration --check-target` (expect `TARGET OK. No connection was made.`).
+- [x] `uv run alembic current` identifies **`0003`** (it does not say `(head)`, because the repository head is now `0004`).
+      Anything else: stop.
+- [x] `uv run alembic heads` identifies **`0004 (head)`**.
+- [x] `uv run python -m scripts.verify_incident_migration --preflight` ends with `PREFLIGHT: PASS (0 required check(s) failed)`
+      and writes `backend/artifacts/evaluations/incident_migration_preflight.json` (mode 0600, git-ignored, never
+      overwritten). It checks, read-only, the revision, the repository head, that `incidents` is absent, the three tables,
+      RLS, FORCE RLS (recorded), `anon`/`authenticated` effective privileges, `PUBLIC` grants, policies and owners (recorded),
+      ACL and default-privilege fingerprints, the backend role's access, the server version and `pg_stat_ssl` (the
+      pooler-to-database leg only).
+- [ ] (not reported) No other person or process is migrating the same database.
+- [ ] (not reported for this run; last run by the agent on 15 December 2026 before the migration) The tests that cover this migration passed on the local database: `uv run pytest -m db`.
+
+**Step B. Fresh backup** (the free plan has no automatic backup; the downgrade of `0004` deletes incident rows)
+- [ ] (not reported) `uv run python -m scripts.backup_kavach_database` (dry run) shows the plan.
+- [x] `uv run python -m scripts.backup_kavach_database --execute` writes
+      `~/Documents/Paytm-Kavach-Backups/kavach-hosted-<UTC timestamp>-rev0003.dump` and a `.manifest.json` beside it
+      (directory 0700, files 0600, never overwritten). It first confirms revision `0003`, then runs
+      `pg_dump --format=custom --schema=public` into a `.partial` file and validates it: exit status, non-empty,
+      `pg_restore --list` shows the three tables, `alembic_version` and their table data, a full `pg_restore` decode to a
+      discard destination, and a SHA-256. Partial files are removed on failure.
+- [ ] (not reported; the manifest holds both) You recorded the time and the SHA-256 from the manifest, and `shasum -a 256 <file>` matches it.
+- Scope: schema `public` only (the application tables, their data, `alembic_version`, and their grants and RLS settings).
+  Supabase-managed schemas (auth, storage, realtime and others) and cluster roles are **not** included. The utility never
+  restores into Supabase. A readable archive is evidence that the file decodes, **not** a restore test. Restoring means
+  creating a scratch database yourself and running `pg_restore --no-owner --dbname <scratch>`. Do that only if you want
+  that evidence.
+
+**Step C. The migration command** (applied; the exit status was not reported, but the postflight shows revision `0004`) (from `backend/`, with `DATABASE_URL` pointing at the hosted database). Name the
+revision explicitly, never `head`:
 ```bash
 uv run alembic upgrade 0004
 uv run alembic current            # expect: 0004 (head)
 ```
 `0004` creates the table and secures it in one transaction. If the security verification fails the whole upgrade rolls
 back and no `incidents` table remains.
+
+**Step D. Postflight**
+- [x] `uv run python -m scripts.verify_incident_migration --postflight` ends with `POSTFLIGHT: PASS` and writes
+      `backend/artifacts/evaluations/incident_migration_postflight.json`. It compares against the preflight snapshot and
+      checks the revision, the owner, RLS, FORCE RLS (off by design), no policies, no `PUBLIC` grants, none of the eight
+      privileges (SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER, and MAINTAIN on PostgreSQL 17 and
+      later) for `anon` and `authenticated`, backend CRUD, 19 columns, 18 constraints with no foreign key, the expiry
+      index, that `incidents` is empty, and that the earlier tables and the default privileges are unchanged.
+
+**Step E. Hosted mock demonstrations** (done; developer-reported 10/10 English and 10/10 Hindi) (synthetic data, no AI provider call; see section 5 for running against PostgreSQL)
+Run the local app against the hosted database in mock AI mode, then the English and Hindi demos. The demos write
+synthetic incident rows. They expire by themselves, or run `uv run python -m app.maintenance purge-expired`.
+```bash
+AI_PROVIDER=mock PERSISTENCE_MODE=postgres uv run uvicorn app.main:create_app --factory   # terminal 1
+uv run python -m scripts.demo_incident_journey --language en                               # terminal 2
+uv run python -m scripts.demo_incident_journey --language hi
+```
+Run the postflight **before** the demos: its "incidents is empty" check fails afterwards.
+
+**Stop immediately** (do not continue to the next step) if: the target check is refused; `alembic current` is not `0003`;
+the preflight reports any required failure; the backup is refused, incomplete or its checksum differs; the upgrade does
+not exit 0; `alembic current` is not `0004 (head)`; or the postflight reports any required failure. Do not run a
+downgrade to "fix" a failed postflight: it deletes incident rows. Investigate first.
 
 **Read-only verification queries** (run in the Supabase SQL editor or `psql`; none of them changes anything).
 Expected results are in the comments.

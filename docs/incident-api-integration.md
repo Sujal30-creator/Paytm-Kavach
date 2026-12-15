@@ -101,7 +101,7 @@ Request (`PlanRequest`, every field optional, unknown fields rejected with `422`
 | `primary_category` | `IncidentCategory` or `null` | the customer's own choice, if any |
 | `reported_amount`, `intended_amount` | decimal string or `null` | `reported_amount` needs a made payment |
 | `payment_method` | `"upi"` `"card"` `"net_banking"` `"wallet"` `"cash_or_other"` `"unknown"` | default `unknown` |
-| `incident_date` | `YYYY-MM-DD` or `null` | not in the future, within 366 days |
+| `incident_date` | `YYYY-MM-DD` or `null` | not in the future (the India Standard Time calendar date), within 366 days |
 | `analysis_id`, `assessment_id` | UUID or `null` | must belong to this session. An assessment needs its analysis, and must belong to it |
 | `language` | `"en"` \| `"hi"` | default `en` |
 | `description` | string or `null` | accepted and ignored by the plan (it is never echoed) |
@@ -449,6 +449,14 @@ The three carry the same facts and the same numbers. They differ only in a few s
 must never be presented as live, and live must never be presented as template. `generation_notice` is the sentence to
 show next to it. In mock mode a customer-facing AI consent notice still makes sense for the demo, but the server
 makes no external request.
+
+**Consent notice to show before an AI draft** (requirement PI-13.4; the server's `generation_notice` repeats it after
+generation). Suggested copy, Hindi machine-authored and unreviewed:
+- English: "To suggest the introductory wording, Kavach sends only the language, the type of concern and the kind of
+  draft to Google's Gemini service. Your amounts, dates, names and description are not sent. Kavach adds every fact
+  itself. Continue?"
+- Hindi: "प्रारंभिक शब्दावली सुझाने के लिए Kavach केवल भाषा, चिंता का प्रकार और मसौदे का प्रकार Google की Gemini सेवा
+  को भेजता है। आपकी राशि, तारीख, नाम और विवरण नहीं भेजे जाते। हर तथ्य Kavach स्वयं जोड़ता है। जारी रखें?"
 
 ---
 

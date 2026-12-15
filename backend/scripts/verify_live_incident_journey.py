@@ -16,6 +16,12 @@ runner never repeats it. Under the default backend setting AI_MAX_RETRIES=1 the 
 most two provider attempts for that one request. The runner reports only what the API reveals: the
 number of admitted AI operations (``ai_drafts.used``), never an SDK attempt count.
 
+The report separates the outcomes that matter (``outcomes``): template generation, AI generation,
+whether the saved draft is an AI draft or only the earlier template, restart verification, and the
+overall result. A passing restart check of a template-only incident never counts as AI draft
+persistence. Why the backend rejected a narrative (stage, field, reason) is NOT exposed by the API:
+it is only in the backend's own log events ``ai.attempt_failed`` and ``incident.draft_failed``.
+
 Exit status: 0 everything passed, 1 a check failed or the run was incomplete, 2 the run was refused
 (bad target, wrong server mode, existing report, missing file or state, unsafe output path).
 """
@@ -59,7 +65,7 @@ from scripts.verify_live_payment_journey import (  # noqa: E402
     validate_base_url,
 )
 
-RUNNER_VERSION = "1"
+RUNNER_VERSION = "2"
 ARTIFACTS = BACKEND / "artifacts" / "evaluations"  # git-ignored (see .gitignore)
 DEFAULT_OUTPUT = ARTIFACTS / "phase3_live_results.json"
 DEFAULT_STATE = ARTIFACTS / ".phase3_live_session.json"
@@ -153,6 +159,15 @@ def dry_run(base_url: str, today: str) -> int:
         "The actual count is not observable here."
     )
     print("  --live needs: AI_PROVIDER=gemini, PERSISTENCE_MODE=postgres, a ready backend")
+    print(
+        "  a successful AI draft must report the complaint prompt version given by "
+        "--expected-complaint-prompt\n  (default v1). Set COMPLAINT_PROMPT_VERSION on the backend "
+        "to match. Use a fresh --output and --state-file per run."
+    )
+    print(
+        "  a rejected narrative is reported by the API only as ai_output_invalid. The stage, field "
+        "and reason\n  are in the backend log events ai.attempt_failed and incident.draft_failed"
+    )
     if problems:
         for problem in problems:
             print(f"  PROBLEM: {problem}", file=sys.stderr)
@@ -239,12 +254,52 @@ def stable_view(body: Any) -> dict[str, Any]:
     return view
 
 
+def persisted_draft_kind(body: Any) -> str | None:
+    """What the SAVED incident holds: ``ai_live``, ``ai_mock``, ``template`` or ``None``."""
+    generation = get(body, "draft", "generation", default=None)
+    if not isinstance(generation, dict):
+        return None
+    if generation.get("mode") == "ai":
+        return "ai_live" if generation.get("execution") == "live" else "ai_mock"
+    return "template" if generation.get("mode") == "template" else None
+
+
+def live_outcomes_unknown() -> dict[str, Any]:
+    return {
+        "template_generation": "not_run",
+        "ai_generation": "not_run",
+        "persisted_draft": None,
+        "template_only_after_ai_failure": False,
+        "ai_draft_persisted": False,
+        "restart_verification": "not_run",
+        "ai_draft_persistence_after_restart": "not_verified",
+        "overall": "fail",
+    }
+
+
+def live_outcomes(result: Result) -> dict[str, Any]:
+    """The separated outcomes of a live run. ``overall`` stays ``fail`` until the restart check."""
+    outcomes = live_outcomes_unknown()
+    observed = result.observed
+    outcomes["template_generation"] = observed.get("template_generation", "not_run")
+    outcomes["ai_generation"] = observed.get("ai_generation", "not_run")
+    persisted = observed.get("persisted_draft")
+    outcomes["persisted_draft"] = persisted
+    outcomes["ai_draft_persisted"] = persisted == "ai_live" and result.status == "pass"
+    outcomes["template_only_after_ai_failure"] = (
+        outcomes["ai_generation"] == "fail" and persisted == "template"
+    )
+    outcomes["overall"] = "pending_restart" if result.status == "pass" else "fail"
+    return outcomes
+
+
 class Verifier:
     def __init__(
         self,
         http: Http,
         *,
         expected_model: str = DEFAULT_MODEL,
+        expected_complaint_prompt: str = EXPECTED_COMPLAINT_PROMPT,
         report_path: Path = DEFAULT_OUTPUT,
         state_path: Path = DEFAULT_STATE,
         clock: Callable[[], float] = time.monotonic,
@@ -254,6 +309,7 @@ class Verifier:
     ) -> None:
         self.http = http
         self.expected_model = expected_model
+        self.expected_complaint_prompt = expected_complaint_prompt
         self.report_path = report_path
         self.state_path = state_path
         self.clock = clock
@@ -352,7 +408,14 @@ class Verifier:
                 "At most 2 provider attempts for the one AI request under AI_MAX_RETRIES=1. "
                 "The attempt count is not observable through the API."
             ),
+            "expected_complaint_prompt_version": self.expected_complaint_prompt,
+            "diagnostics_note": (
+                "The API reports only ai_output_invalid for a rejected narrative. The rejection "
+                "stage, field and reason are in the backend log events ai.attempt_failed and "
+                "incident.draft_failed, not in this report."
+            ),
             "scenario": None,
+            "outcomes": None,
             "restart_verification": None,
             "notes": [
                 "Synthetic smoke verification of one incident. No accuracy, precision, recall or "
@@ -381,6 +444,8 @@ class Verifier:
             result.status = "incomplete"
         result.settle()
         self.report["scenario"] = result.as_dict()
+        self.report["outcomes"] = live_outcomes(result)
+        self.state["persisted_draft"] = result.observed.get("persisted_draft")
         self.report["ai_drafting_requests_sent"] = self.ai_requests
         self.report["status"] = (
             "complete_pass" if result.status == "pass" else "complete_with_failures"
@@ -393,6 +458,17 @@ class Verifier:
             f"  {result.name}: {result.status.upper()}"
             + (f" ({result.category})" if result.category else "")
         )
+        outcomes = self.report["outcomes"]
+        self.say(
+            f"  template generation: {outcomes['template_generation']}, "
+            f"AI generation: {outcomes['ai_generation']}, "
+            f"saved draft: {outcomes['persisted_draft'] or 'none'}"
+        )
+        if outcomes["ai_generation"] == "fail":
+            self.say(
+                "  the API does not say why. Check the backend log events ai.attempt_failed and "
+                "incident.draft_failed (stage, field, reason)"
+            )
         self.say(f"report: {self.report_path}")
         if result.status == "pass":
             self.say("Passed. Restart the server, then run with --verify-restart.")
@@ -495,6 +571,7 @@ class Verifier:
         if template.status != 200:
             self._fail(result, "template_draft", template)
             return
+        result.observed["template_generation"] = "pass"
         generation = get(template.body, "draft", "generation", default={})
         result.check(
             "configuration",
@@ -514,6 +591,7 @@ class Verifier:
         )
         if ai.status != 200:
             self._fail(result, "ai_draft", ai)
+            result.observed["ai_generation"] = "fail"
             self._finish_state(result, url, draft_texts)
             return
         body = ai.body
@@ -559,8 +637,8 @@ class Verifier:
         )
         result.check(
             "configuration",
-            f"complaint prompt version is {EXPECTED_COMPLAINT_PROMPT}",
-            generation.get("prompt_version") == EXPECTED_COMPLAINT_PROMPT,
+            f"complaint prompt version is {self.expected_complaint_prompt}",
+            generation.get("prompt_version") == self.expected_complaint_prompt,
         )
         result.check(
             "configuration",
@@ -570,8 +648,10 @@ class Verifier:
         result.observed.update(
             {
                 "model": generation.get("model"),
+                # Observable only here, in a successful AI draft's generation metadata.
                 "complaint_prompt_version": generation.get("prompt_version"),
                 "ai_drafts": body.get("ai_drafts"),
+                "ai_generation": "pass",
             }
         )
         # 7. monetary facts in the draft
@@ -673,6 +753,7 @@ class Verifier:
                 "status": view["status"],
                 "revision": view["revision"],
                 "draft_state": view["draft_state"],
+                "persisted_draft": persisted_draft_kind(saved.body),
             }
         )
 
@@ -748,6 +829,23 @@ class Verifier:
             )
         result.settle()
         ok = result.status == "pass"
+        persisted = self.state.get("persisted_draft")
+        if persisted != "ai_live":
+            result.notes.append(
+                "the saved draft is not a live AI draft, so this restart check does not verify "
+                "AI draft persistence"
+            )
+        outcomes = dict(self.report.get("outcomes") or live_outcomes_unknown())
+        outcomes["restart_verification"] = "pass" if ok else "fail"
+        outcomes["ai_draft_persistence_after_restart"] = (
+            "verified" if ok and persisted == "ai_live" else "not_verified"
+        )
+        outcomes["overall"] = (
+            "pass"
+            if ok and outcomes.get("ai_generation") == "pass" and persisted == "ai_live"
+            else "fail"
+        )
+        self.report["outcomes"] = outcomes
         self.report["restart_verification"] = {
             "status": "pass" if ok else "fail",
             "date": self.today().date().isoformat(),
@@ -761,6 +859,12 @@ class Verifier:
             f"  {result.name}: {result.status.upper()}"
             + (f" ({result.category})" if result.category else "")
         )
+        self.say(
+            f"  AI draft persistence after restart: "
+            f"{outcomes['ai_draft_persistence_after_restart'].upper().replace('_', ' ')}"
+            + ("" if persisted == "ai_live" else f" (saved draft: {persisted or 'none'})")
+        )
+        self.say(f"  overall: {outcomes['overall'].upper()}")
         if ok and not keep_state:
             self.state_path.unlink(missing_ok=True)
             self.say("temporary session state removed")
@@ -796,6 +900,11 @@ def main(argv: list[str] | None = None, *, http: Http | None = None) -> int:
         "--expected-model", default=DEFAULT_MODEL, help="the model the backend must report"
     )
     parser.add_argument(
+        "--expected-complaint-prompt",
+        default=EXPECTED_COMPLAINT_PROMPT,
+        help="the complaint prompt version a successful AI draft must report (v1 or v2)",
+    )
+    parser.add_argument(
         "--keep-state", action="store_true", help="keep the state after a passing restart check"
     )
     args = parser.parse_args(argv)
@@ -806,6 +915,7 @@ def main(argv: list[str] | None = None, *, http: Http | None = None) -> int:
         verifier = Verifier(
             http or UrllibHttp(base),
             expected_model=args.expected_model,
+            expected_complaint_prompt=args.expected_complaint_prompt,
             report_path=ensure_private_location(args.output),
             state_path=ensure_private_location(args.state_file),
         )

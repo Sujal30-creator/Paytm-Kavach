@@ -258,11 +258,17 @@ class GeminiProvider:
         try:
             text = response.text
         except Exception:
-            raise ProviderOutputInvalid("unreadable_response") from None
+            raise ProviderOutputInvalid(
+                "unreadable_response", stage="response", rejection="unreadable_response"
+            ) from None
         if text is None or not text.strip():
-            raise ProviderOutputInvalid("empty_response")
+            raise ProviderOutputInvalid(
+                "empty_response", stage="response", rejection="empty_response"
+            )
         if finish == types.FinishReason.MAX_TOKENS:
-            raise ProviderOutputInvalid("truncated_response")
+            raise ProviderOutputInvalid(
+                "truncated_response", stage="response", rejection="truncated_response"
+            )
         return text
 
     def _parse(self, response: Any) -> ModelExtraction:

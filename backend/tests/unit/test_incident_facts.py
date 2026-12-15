@@ -158,3 +158,46 @@ def test_incident_log_fields_are_allow_listed():
     from app.core.logging import ALLOWED_FIELDS
 
     assert {"incident_id", "incident_category", "incident_status", "draft_mode"} <= ALLOWED_FIELDS
+
+
+def test_today_is_the_india_calendar_date_not_the_utc_date():
+    from datetime import UTC, datetime
+
+    from app.services.incidents.facts import customer_today
+
+    # 19:30 UTC on 15 December is 01:00 IST on 16 December.
+    late = datetime(2026, 12, 15, 19, 30, tzinfo=UTC)
+    assert customer_today(late) == date(2026, 12, 16)
+    assert check_incident_date(date(2026, 12, 16), today=customer_today(late))
+    with pytest.raises(FactsError):
+        check_incident_date(date(2026, 12, 17), today=customer_today(late))
+    # 10:00 UTC on 15 December is still 15 December in India: the 16th is in the future.
+    midday = datetime(2026, 12, 15, 10, 0, tzinfo=UTC)
+    assert customer_today(midday) == date(2026, 12, 15)
+    with pytest.raises(FactsError):
+        check_incident_date(date(2026, 12, 16), today=customer_today(midday))
+    with pytest.raises(ValueError):
+        customer_today(datetime(2026, 12, 15, 10, 0))
+
+
+async def test_an_incident_dated_today_in_india_is_accepted_just_after_midnight_ist(make_settings):
+    from datetime import UTC, datetime
+
+    from tests.incident_api_helpers import api, build_app, create_body
+
+    clock_time = datetime(2026, 12, 15, 19, 30, tzinfo=UTC)  # 01:00 IST on 16 December
+    app = build_app(make_settings, clock=lambda: clock_time)
+    async with api(app) as c:
+        ok = await c.post(
+            "/api/v1/incidents",
+            json=create_body(incident_date="2026-12-16"),
+            headers={"X-Demo-Session-Id": "11111111-1111-4111-8111-111111111111"},
+        )
+        future = await c.post(
+            "/api/v1/incidents",
+            json=create_body(incident_date="2026-12-17"),
+            headers={"X-Demo-Session-Id": "11111111-1111-4111-8111-111111111111"},
+        )
+    assert ok.status_code == 201, ok.text
+    assert future.status_code == 422
+    assert future.json()["error"]["details"]["fields"][0]["reason"] == "incident_date_in_future"

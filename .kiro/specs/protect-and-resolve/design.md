@@ -157,9 +157,9 @@ Research read on 15 December 2026 (the project date), re-checked before the live
 | `sanchar_saathi_chakshu` | Report a suspected fraud call, SMS or WhatsApp. Not for reporting financial loss and no promise of action | `https://sancharsaathi.gov.in/` (fetched) | `verified` |
 | `sanchar_saathi_trusted_contacts` | A Trusted Contact Details module lists verified contact details of banks and financial institutions | same page | `verified` |
 | `paytm_app_upi_complaint` | In the Paytm app: Profile, Help & Support, choose the transaction and the issue. Covers a wrong UPI transfer and unauthorised or suspicious UPI transactions. No phone, no refund time | `https://paytm.com/support/upi/how-to-raise-upi-complaint-paytm` (fetched) | `verified` |
-| `rbi_awareness` | Never share OTP, PIN or card details | RBI leaflets unreadable by the fetch tool. Search excerpts only | `verified_excerpt`, internal |
-| `rbi_cms` | RBI complaint portal. Usage conditions unverified | `https://cms.rbi.org.in/` (fetched, short) | `pending`, internal, no phone stored |
-| `npci_upi_dispute` | UPI dispute escalation | NPCI pages returned HTTP 403 | `pending`, internal |
+| `rbi_awareness` | Never share OTP, PIN, CVV or password; screen-sharing and QR cautions (general awareness) | The full RBI BE(A)WARE booklet (PDF) was read on 15 December 2026 (Task 15.2) | `verified`. Not cited by any guidance action yet, so customers see no change |
+| `rbi_cms` | RBI complaint portal. Usage conditions unverified | RBI Complaints page, BE(A)WARE booklet and the 2021 press release confirm the portal and the 30-day condition. The current scheme text and the portal page returned a human-verification page | `pending`, internal, no phone stored (re-checked in Task 15.2) |
+| `npci_upi_dispute` | UPI dispute escalation | Every NPCI page tried returned HTTP 403, again in Task 15.2 | `pending`, internal |
 | `rbi_liability_rules` | The 2017 customer-liability circular was consolidated into 2025 directions. Amendments apply to transactions from 1 January 2027 for commercial banks, and a draft exists for small finance banks from 1 July 2026 | `https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=13543` | `superseded`, internal. Never summarised as zero liability or timelines |
 Rule: only `verified` entries are ever returned. Phone numbers appear only in the registry. A unit test scans every guidance
 string for digits, URLs and phone numbers.

@@ -297,7 +297,7 @@ async def test_the_demo_reference_is_not_a_credential(make_settings):
 
 
 async def test_the_description_is_redacted_before_storage_and_never_echoed_raw(
-    make_settings, raw_log_text
+    make_settings, scan_log_text
 ):
     app = build_app(make_settings)
     description = f"{SENTINEL}: my OTP is 482913 and the card 4111 1111 1111 1111"
@@ -309,7 +309,7 @@ async def test_the_description_is_redacted_before_storage_and_never_echoed_raw(
     repo = app.state.container.incident_repository
     record = next(iter(repo._records.values()))
     assert "482913" not in record.facts.model_dump_json()
-    assert "482913" not in raw_log_text() and SENTINEL not in raw_log_text()
+    assert "482913" not in scan_log_text() and SENTINEL not in scan_log_text()
 
 
 async def test_no_ai_is_called_by_create_get_or_patch(make_settings):
@@ -902,7 +902,9 @@ async def test_cors_allows_patch_and_the_session_header(make_settings):
     assert r.headers["access-control-allow-origin"] == "http://localhost:3000"
 
 
-async def test_no_secret_or_description_appears_in_any_log_line(make_settings, raw_log_text):
+async def test_no_secret_or_description_appears_in_any_log_line(
+    make_settings, raw_log_text, scan_log_text
+):
     async with api(build_app(make_settings)) as c:
         created = await create_incident(c, description=f"{SENTINEL} OTP 482913 pin 4455")
         iid = created["incident_id"]
@@ -910,7 +912,7 @@ async def test_no_secret_or_description_appears_in_any_log_line(make_settings, r
         await c.post(draft_url(iid), json=AI, headers=A)
         await c.get(f"{INCIDENTS}/{iid}", headers=A)
         await c.patch(f"{INCIDENTS}/{iid}", json={"action": "close"}, headers=A)
-    logged = raw_log_text()
+    logged = scan_log_text()  # well-formed timestamps, ids and durations cannot collide
     for leaked in (
         SENTINEL,
         "482913",
@@ -921,7 +923,7 @@ async def test_no_secret_or_description_appears_in_any_log_line(make_settings, r
         created["demo_reference"],
     ):
         assert leaked not in logged, leaked
-    assert "incident.created" in logged and iid in logged
+    assert "incident.created" in logged and iid in raw_log_text()
 
 
 class FailingRepository:

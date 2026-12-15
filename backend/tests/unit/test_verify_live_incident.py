@@ -702,3 +702,84 @@ def test_the_script_never_imports_a_database_driver_or_a_vendor_sdk():
     ):
         assert forbidden not in source
     assert os.environ.get("TEST_DATABASE_URL", "") not in source
+
+
+# ---- separated outcomes (Task 15.3 follow-up) ------------------------------------------------
+
+
+def test_a_failed_ai_draft_is_reported_as_template_only_persistence(make_settings, paths):
+    server = Backend(
+        make_settings, provider=type("P", (LiveLike,), {})(fail_with=ProviderOutputInvalid)
+    )
+    try:
+        code, _ = run_live(server.start(), paths)
+        report = load(paths[0])
+        outcomes = report["outcomes"]
+        assert code == 1
+        assert outcomes["template_generation"] == "pass"
+        assert outcomes["ai_generation"] == "fail"
+        assert outcomes["persisted_draft"] == "template"
+        assert outcomes["template_only_after_ai_failure"] is True
+        assert outcomes["ai_draft_persisted"] is False
+        assert outcomes["overall"] == "fail"
+        assert "ai.attempt_failed" in report["diagnostics_note"]
+        # The restart check of that saved incident passes, but never as AI draft persistence.
+        restart = restart_checker(server.start(), paths)
+        assert restart.verify_restart() == 0
+        after = load(paths[0])
+        assert after["restart_verification"]["status"] == "pass"
+        assert after["outcomes"]["restart_verification"] == "pass"
+        assert after["outcomes"]["ai_draft_persistence_after_restart"] == "not_verified"
+        assert after["outcomes"]["overall"] == "fail"
+        notes = after["restart_verification"]["record"]["notes"]
+        assert any("does not verify AI draft persistence" in n for n in notes)
+    finally:
+        server.stop()
+
+
+def test_a_passing_live_and_restart_run_is_the_only_overall_pass(backend, paths):
+    passing_live(backend, paths)
+    outcomes = load(paths[0])["outcomes"]
+    assert outcomes["ai_generation"] == "pass" and outcomes["persisted_draft"] == "ai_live"
+    assert outcomes["ai_draft_persisted"] is True and outcomes["overall"] == "pending_restart"
+    assert restart_checker(backend.start(), paths).verify_restart() == 0
+    outcomes = load(paths[0])["outcomes"]
+    assert outcomes["ai_draft_persistence_after_restart"] == "verified"
+    assert outcomes["overall"] == "pass"
+
+
+def test_the_expected_complaint_prompt_version_is_checked_against_the_response(backend, paths):
+    code, _ = run_live(backend.start(), paths, expected_complaint_prompt="v2")
+    report = load(paths[0])
+    assert code == 1 and "complaint prompt version is v2" in failed(report)
+    assert report["expected_complaint_prompt_version"] == "v2"
+    assert report["scenario"]["observed"]["complaint_prompt_version"] == "v1"
+
+
+def test_a_v2_backend_passes_with_the_v2_expectation(make_settings, paths):
+    server = Backend(make_settings)
+    original = server.make_settings
+    server.make_settings = lambda **v: original(**{**v, "complaint_prompt_version": "v2"})
+    try:
+        code, _ = run_live(server.start(), paths, expected_complaint_prompt="v2")
+        report = load(paths[0])
+        assert code == 0, failed(report)
+        assert report["scenario"]["observed"]["complaint_prompt_version"] == "v2"
+    finally:
+        server.stop()
+
+
+def test_main_accepts_an_expected_complaint_prompt_and_fresh_paths(backend, tmp_path, monkeypatch):
+    artifacts = tmp_path / "artifacts"
+    monkeypatch.setattr(runner, "ARTIFACTS", artifacts)
+    output, state = artifacts / "phase3_live_v2_results.json", artifacts / ".phase3_live_v2.json"
+    original = artifacts / "phase3_live_results.json"
+    artifacts.mkdir()
+    original.write_text('{"kept": true}')
+    args = ["--live", "--output", str(original), "--state-file", str(state)]
+    assert runner.main(args, http=backend.start()) == 2  # an existing report is never replaced
+    assert original.read_text() == '{"kept": true}' and not state.exists()
+    args = ["--live", "--expected-complaint-prompt", "v2", "--output", str(output)]
+    args += ["--state-file", str(state)]
+    assert runner.main(args, http=backend.start()) == 1  # the v1 backend does not match v2
+    assert load(output)["expected_complaint_prompt_version"] == "v2"

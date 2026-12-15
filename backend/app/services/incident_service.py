@@ -72,6 +72,7 @@ from app.services.incidents.facts import (
     FactsError,
     build_context,
     check_incident_date,
+    customer_today,
     resolve_financial_facts,
     sanitise_description,
 )
@@ -170,7 +171,7 @@ class IncidentService:
     ) -> tuple[CustomerFacts, list[str], IncidentContext, datetime | None]:
         """Sanitised facts, warnings, context and the earliest source expiry."""
         try:
-            check_incident_date(facts.incident_date, today=now.date())
+            check_incident_date(facts.incident_date, today=customer_today(now))
         except FactsError as exc:
             raise _field_error("body.incident_date", exc.code) from None
         cleaned = sanitise_description(
@@ -539,7 +540,9 @@ class IncidentService:
                     incident_id=str(record.id),
                     draft_mode=DraftMode.AI.value,
                     provider=self._provider.name,
+                    prompt_version=self._settings.complaint_prompt_version,
                     error_code=exc.app_code,
+                    **exc.diagnostic(),  # allow-listed stage, field and reason of the final error
                 )
                 raise exc.to_app_error() from None
 

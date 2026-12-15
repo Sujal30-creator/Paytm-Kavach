@@ -159,8 +159,8 @@
             "title": "Raise a UPI complaint in the Paytm app",
             "url": "https://paytm.com/support/upi/how-to-raise-upi-complaint-paytm",
             "phone": null,
-            "scope": "For a UPI payment made through the Paytm app: open Profile, then Help & Support, choose the transaction and the issue.",
-            "limitations": "Applies to payments made through the Paytm app. It does not state a refund time.",
+            "scope": "General support for a UPI payment made through the Paytm app: open Profile, then Help & Support, and follow the steps for the transaction.",
+            "limitations": "Applies to payments made through the Paytm app. Raising an issue there does not mean it will be accepted or resolved, and the page states no refund time.",
             "verification": "verified",
             "source_url": "https://paytm.com/support/upi/how-to-raise-upi-complaint-paytm",
             "last_checked": "2026-12-15"
@@ -194,7 +194,7 @@
         ],
         "meta": {
           "guidance_version": "2026-12-15.1",
-          "resources_version": "2026-12-15.1",
+          "resources_version": "2026-12-15.2",
           "schema_version": "1",
           "ai_used": false,
           "language": "en",

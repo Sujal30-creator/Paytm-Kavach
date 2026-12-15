@@ -104,6 +104,14 @@ def raw_log_text(log_lines: Callable[[], list[dict[str, Any]]]) -> Callable[[], 
     return lambda: json.dumps(log_lines(), ensure_ascii=False)
 
 
+@pytest.fixture
+def scan_log_text(log_lines: Callable[[], list[dict[str, Any]]]) -> Callable[[], str]:
+    """Captured logs for short numeric sentinel searches (see ``tests/log_scan.py``)."""
+    from tests.log_scan import searchable_log_text
+
+    return lambda: searchable_log_text(log_lines())
+
+
 def make_client(app: FastAPI) -> httpx.AsyncClient:
     transport = httpx.ASGITransport(app=app)
     return httpx.AsyncClient(transport=transport, base_url="http://testserver")

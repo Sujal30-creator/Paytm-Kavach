@@ -46,7 +46,7 @@ def assert_clean(text: str, *extra: str) -> None:
 
 @pytest.mark.parametrize("level", ["INFO", "DEBUG"])
 async def test_a_full_mock_journey_logs_no_description_session_draft_or_request_body(
-    make_settings, raw_log_text, level
+    make_settings, scan_log_text, level
 ):
     settings = {
         "log_level": level,
@@ -72,7 +72,7 @@ async def test_a_full_mock_journey_logs_no_description_session_draft_or_request_
         await c.get(f"{INCIDENTS}/{iid}", headers=B)  # a 404 path
         await c.post(INCIDENTS, json=create_body(reported_amount="abc"), headers=A)  # a 422 path
         await c.patch(f"{INCIDENTS}/{iid}", json={"action": "close"}, headers=A)
-    logged = raw_log_text()
+    logged = scan_log_text()
     assert_clean(logged)
     draft_texts = []
     for body in (template, ai):
@@ -87,7 +87,7 @@ async def test_a_full_mock_journey_logs_no_description_session_draft_or_request_
 
 @pytest.mark.parametrize("level", ["INFO", "DEBUG"])
 async def test_gemini_mode_logs_no_key_prompt_or_raw_model_output(
-    make_settings, monkeypatch, raw_log_text, level
+    make_settings, monkeypatch, scan_log_text, level
 ):
     bad = narrative(summary=f"I am writing to request help. {MODEL_OUTPUT} 4999")
     app, client = gemini_app(make_settings, monkeypatch, bad, bad, narrative())
@@ -99,7 +99,7 @@ async def test_gemini_mode_logs_no_key_prompt_or_raw_model_output(
         failed = await c.post(draft_url(created["incident_id"]), json=AI, headers=A)
         ok = await c.post(draft_url(created["incident_id"]), json=AI, headers=A)
     assert failed.status_code == 502 and ok.status_code == 200
-    logged = raw_log_text()
+    logged = scan_log_text()
     assert_clean(logged)
     assert MODEL_OUTPUT not in failed.text and MODEL_OUTPUT not in ok.text
     assert "ai_output_invalid" in logged or "draft_invalid" in logged or "attempt_failed" in logged

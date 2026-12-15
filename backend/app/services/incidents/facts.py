@@ -5,7 +5,7 @@ nothing here calls a model, a database or the network. Phase 2 comparison code i
 """
 
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 
 from app.core.redaction import redact_text
@@ -79,6 +79,19 @@ def sanitise_description(raw: str | None, *, max_chars: int) -> SanitisedDescrip
         redacted = redacted[:max_chars].rstrip()
         warnings.append("description_truncated")
     return SanitisedDescription(redacted or None, tuple(warnings))
+
+
+# The customer's calendar. Kavach serves customers in India (INR only, English and Hindi), so
+# "today" for an incident date is the India Standard Time date. IST has a fixed offset and no
+# daylight saving. The UTC date rejected "today" for 5.5 hours after midnight in India.
+CUSTOMER_UTC_OFFSET = timedelta(hours=5, minutes=30)
+
+
+def customer_today(now: datetime) -> date:
+    """The calendar date in India for an aware server time (the injected clock is always aware)."""
+    if now.tzinfo is None:
+        raise ValueError("an aware datetime is required")
+    return now.astimezone(timezone(CUSTOMER_UTC_OFFSET)).date()
 
 
 def check_incident_date(value: date | None, *, today: date) -> date | None:

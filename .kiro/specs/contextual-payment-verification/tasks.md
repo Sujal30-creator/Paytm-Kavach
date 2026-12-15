@@ -294,8 +294,12 @@ Complexity: S (manual, developer).
   - Requirements: PV-15.
   - Verification: developer-run read-only queries in the Supabase SQL editor.
   - Done when: the document records, without overclaiming, Data API exposure, RLS state and role privileges for `analysis_records`, `payment_confirmations`, `payment_assessments`, the connection role, and a decision on a `0003` RLS migration.
-  - [ ] 15.1 Write the checklist and the exact read-only queries of design section 15 in the document (agent). Make no connection.
+  - [x] 15.1 Write the checklist and the exact read-only queries of design section 15 in the document (agent). Make no connection.
+    - Done: `docs/supabase-security-review.md` (queries A1 to A15, a read-only backend-role diagnostic, dashboard review, Stage B queries, backup prerequisites, the `0003` decision). Nothing was executed and no connection was made. 15.2, 15, 16, 17 and Checkpoint 2.6 stay pending.
   - [ ] 15.2 The developer runs the queries and records results. Any exposure found is fixed by the developer before the live run.
+    - Progress (15 December 2026): the initial review ran and its developer-reported evidence is recorded in `docs/supabase-security-review.md` section 16. It found default privileges that would give `anon` and `authenticated` every privilege on the new tables. Left open: the fields listed in section 16.5 and the post-migration verification, so 15.2 is not closed.
+  - [x] 15.3 Remediation: migration `0003_restrict_application_table_privileges` (agent). RLS on the three application tables, revoke of `PUBLIC`, `anon` and `authenticated` privileges (role-guarded), in-migration fail-closed verification, security-preserving no-op downgrade. Verified on the local `kavach_test` only, including one-transaction rollback of `0002` and `0003` by failure injection.
+  - [ ] 15.4 Hosted application (developer, needs authorisation): manual backup, one `alembic upgrade head` from `0001` to `0003`, then the read-only queries of `supabase-security-review.md` section 18, and a check of hosted restricted-role behaviour. Not done.
 
 - [ ] 16. Live verification (Manual, authorised)
   - Objective: One consolidated run on the real stack.

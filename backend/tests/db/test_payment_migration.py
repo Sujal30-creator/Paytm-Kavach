@@ -50,7 +50,7 @@ async def test_0001_to_0002_and_back_keeps_phase_1_data(engine, test_database_ur
 async def test_a_repeated_upgrade_is_a_no_op(migrated, test_database_url):
     before = await version(migrated)
     await run_alembic(test_database_url, "upgrade", "head")
-    assert await version(migrated) == before == "0002"
+    assert await version(migrated) == before == "0003"  # head moved to 0003 (Milestone 2.6)
     assert PAYMENT_TABLES <= await tables(migrated)
 
 

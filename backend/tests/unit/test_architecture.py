@@ -63,6 +63,7 @@ def test_alembic_is_confined_to_the_migration_environment():
         "alembic/env.py",
         "alembic/versions/0001_create_analysis_records.py",
         "alembic/versions/0002_create_payment_tables.py",
+        "alembic/versions/0003_restrict_application_table_privileges.py",
     }
 
 

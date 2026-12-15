@@ -62,7 +62,7 @@
       ],
       "warning": {
         "headline": "The recipient could not be fully compared",
-        "body": "The message does not name a recipient, so the payee you chose could not be compared. The message does not appear to ask for a payment. This check uses only the details provided. It does not verify the recipient or approve or block any payment.",
+        "body": "The message does not name a recipient and no payee was entered, so the recipient could not be compared. The message does not appear to ask for a payment. This check uses only the details provided. It does not verify the recipient or approve or block any payment.",
         "language": "en",
         "template_version": "1",
         "limitation_notes": [

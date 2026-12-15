@@ -77,7 +77,7 @@
       ],
       "warning": {
         "headline": "Please confirm the amount first",
-        "body": "Please confirm which amount you were asked to pay before we compare it. The message does not name a recipient, so the payee you chose could not be compared. This check uses only the details provided. It does not verify the recipient or approve or block any payment.",
+        "body": "Please confirm which amount you were asked to pay before we compare it. The message does not name a recipient and no payee was entered, so the recipient could not be compared. This check uses only the details provided. It does not verify the recipient or approve or block any payment.",
         "language": "en",
         "template_version": "1",
         "limitation_notes": [

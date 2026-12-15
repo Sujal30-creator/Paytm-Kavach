@@ -21,9 +21,13 @@ checkpoint) has not been started. Do not describe Phase 2 as finished until it i
 - [x] Frontend guide, 22 generated examples with a drift test, and a demonstration script.
 
 ## Remaining (Milestone 2.6, needs your authorisation)
-- [ ] Supabase security review (Task 15): Row Level Security on `payment_confirmations` and
+- [x] Migration `0003` (RLS and privilege restriction on the three application tables) written and verified
+      on the local `kavach_test` only (15.3). It is intentionally not fully reversible.
+- [ ] Supabase security review (Task 15): the document and read-only queries are written (15.1,
+      `supabase-security-review.md`). **Not run.** 15.2 needs your results. Row Level Security on `payment_confirmations` and
       `payment_assessments`, the connection role, Data API exposure.
-- [ ] Hosted migration `0002` on Supabase (after the review and a backup).
+- [ ] Hosted migration: one `alembic upgrade head` from `0001` to `0003` (after a manual backup, since the free
+      plan has none), then the post-migration queries in `supabase-security-review.md` section 18.
 - [ ] Live verification (Task 16): Gemini analysis feeding the payment flow, on synthetic data only.
 - [ ] Phase 2 completion checklist and final checkpoint (Task 17).
 
@@ -46,3 +50,16 @@ checkpoint) has not been started. Do not describe Phase 2 as finished until it i
 - **Local-only database verification.** All PostgreSQL results come from a disposable local database.
   The hosted Supabase database has not been migrated or reviewed.
 - **Session id** is not authentication.
+
+## Security remediation status (15 December 2026)
+- Developer-reported review evidence is recorded in `supabase-security-review.md` section 16. The agent did not
+  run those checks.
+- **Existing hosted tables:** no client privileges reported, `analysis_records` RLS enabled.
+- **Future tables:** default privileges grant everything to `anon` and `authenticated`. `0003` fixes the three
+  application tables only. Default privileges and dashboard settings are unchanged.
+- **Local verification:** done (see the review document, 17.5). Real `anon` and `authenticated` roles do not exist
+  locally, so **hosted restricted-role behaviour is unverified**.
+- **Hosted migration:** pending. **Backup:** pending (manual, developer to confirm).
+- **Still unconfirmed:** the automatic-exposure toggle, other users of the Data API, API key custody, effective
+  `REFERENCES`/`TRIGGER`/`MAINTAIN` privileges and backend `UPDATE` on the existing tables.
+- **Remaining limitation:** `service_role` and `postgres` retain full privileges and bypass RLS.

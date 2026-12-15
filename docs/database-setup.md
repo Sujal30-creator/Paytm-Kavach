@@ -58,20 +58,30 @@ uv run pytest                          # the default suite never touches Postgre
 ```
 
 ## 4. Migrations (Alembic)
-Two migrations exist: `0001_create_analysis_records` and `0002_create_payment_tables` (Phase 2:
-`payment_confirmations` and `payment_assessments`, both with row level security enabled and no policies).
-The app
-**never** runs migrations. Run them yourself, from `backend/`:
+Three migrations exist:
+
+| Revision | File | What it does |
+|---|---|---|
+| `0001` | `0001_create_analysis_records` | the `analysis_records` table and its index |
+| `0002` | `0002_create_payment_tables` | `payment_confirmations` and `payment_assessments`, RLS enabled, no policies |
+| `0003` | `0003_restrict_application_table_privileges` | RLS on all three application tables and **revokes** `PUBLIC`, `anon` and `authenticated` privileges on them (roles that do not exist are skipped, so a plain local PostgreSQL works). It then verifies the result and fails the whole upgrade if anything is left. It does not touch `service_role`, `postgres`, ownership, default privileges, other tables or roles. See `supabase-security-review.md` section 17 |
+
+The app **never** runs migrations. Run them yourself, from `backend/`:
 ```bash
-uv run alembic upgrade head      # apply
-uv run alembic downgrade base    # reverse (drops the table: back up first on any real database)
-uv run alembic current           # show the revision
+uv run alembic upgrade head      # apply (0001 -> 0003 runs as ONE transaction)
+uv run alembic current           # show the revision (expect 0003 (head))
+uv run alembic downgrade base    # reverse (drops the tables: back up first on any real database)
 ```
+**Downgrade is not a full reversal of `0003`.** Its `downgrade()` does nothing on purpose, because the removed
+privileges were platform defaults that differ between installations and re-granting them would re-open access.
+After `downgrade 0002` or `downgrade 0001`, `analysis_records` keeps RLS enabled and the revoked privileges. Grant
+back exact privileges by hand if you ever need them. `downgrade 0001` still drops the payment tables and all
+their rows.
+
 The URL comes from `DATABASE_URL` through the application settings, never from `alembic.ini`.
 To run against a local database (no TLS), set `APP_ENV=local DB_SSL_MODE=disable` as well. **Alembic
 uses whatever `DATABASE_URL` your environment or `.env` holds**, so check it before running.
-
-### Applying 0002 to the local test database only
+### Applying the migrations to the local test database only
 Your shell may export a hosted `DATABASE_URL`, and Alembic reads it. Bind the process to the local database
 explicitly, and check the target first:
 ```bash
@@ -79,9 +89,12 @@ cd backend
 echo "$TEST_DATABASE_URL" | sed -E 's#//[^@]*@#//***@#'     # must be 127.0.0.1 ... /kavach_test
 DATABASE_URL="$TEST_DATABASE_URL" APP_ENV=local DB_SSL_MODE=disable uv run alembic upgrade head
 ```
-`downgrade 0001` removes both payment tables and keeps `analysis_records`. **Do not run 0002 against Supabase**
-until the Task 15 review is done (RLS, the connection role, a backup).
-
+### Hosted (Supabase) status
+**Not applied.** The hosted database is at `0001`. The planned step is a single `uv run alembic upgrade head`,
+which applies `0002` and `0003` together (one transaction, so there is never a committed state with payment
+tables and client privileges). Do not run `0002` alone. Prerequisites: a manual backup (the free plan has no
+automatic backup), the intended project and `DATABASE_URL` confirmed, and `supabase-security-review.md`
+sections 17.8 and 18. Hosted restricted-role behaviour has not been verified.
 ## 5. Running the app against PostgreSQL
 ```bash
 PERSISTENCE_MODE=postgres DATABASE_URL=<url> uv run uvicorn app.main:create_app --factory

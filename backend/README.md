@@ -22,7 +22,7 @@ app/
   ai/             provider interface, mock provider, Gemini provider, wire schema, prompts, retry
   core/           settings, logging, errors, middleware, limits, redaction
   maintenance.py  `purge-expired` command
-alembic/          migrations 0001 (analysis_records) and 0002 (payment_confirmations, payment_assessments)
+alembic/          migrations 0001 (analysis_records), 0002 (payment tables), 0003 (RLS and client-privilege restriction)
 tests/            unit, api, ai, db (mirrors app/)
 ```
 
@@ -261,7 +261,9 @@ as an explicit deploy step. Use one worker while `PERSISTENCE_MODE=memory`.
   - The significance thresholds are demonstration values. Nothing here has a measured accuracy or
     fraud-detection performance.
   - Hindi warning text is a first draft and has not been reviewed by native speakers.
-  - Migration `0002` has been run only against a disposable local database. It has not been applied
-    to Supabase, and Row Level Security on the new tables has not been reviewed there.
+  - Migrations `0002` and `0003` have been run only against a disposable local database. They have not
+    been applied to Supabase (the hosted database is at `0001`), and hosted restricted-role behaviour is
+    unverified. `0003` revokes `PUBLIC`, `anon` and `authenticated` privileges on the three application
+    tables and is intentionally not fully reversible. `service_role` and `postgres` keep full access.
   - No endpoint reads the current confirmation on its own (a stale pin is fixed by confirming again).
   - Rate and concurrency limits are in-process, and `purge-expired` is still manual.

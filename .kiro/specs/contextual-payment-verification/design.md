@@ -817,3 +817,20 @@ demonstration heuristics, not validated fraud thresholds.
 - **Hindi quality.** Not reviewed by native speakers. The tests check structure, numbers, wording rules and Unicode
   normalisation, not naturalness.
 
+## 29. Milestone 2.6 notes: privilege remediation and wording
+- **Evidence.** The developer-reported review (`docs/supabase-security-review.md` section 16) shows that default
+  privileges grant every table privilege to `anon` and `authenticated` for objects created by `postgres` and
+  `supabase_admin`, so the payment tables created by `0002` would inherit them (RLS hides rows but the grants stay).
+  The existing tables showed no client privileges, which the evidence cannot explain.
+- **`0003`.** One anonymous `DO` block (`build_restrict_sql`) acts on exactly three tables: enable RLS, `REVOKE ALL
+  PRIVILEGES ... FROM PUBLIC`, and the same for `anon` and `authenticated` when they exist in `pg_roles`. `ALL
+  PRIVILEGES` avoids hardcoding PostgreSQL 17 names. It then checks the table ACL and `has_table_privilege` for
+  the seven privileges that exist in every version, and raises on any leftover. No policy, no `FORCE` (the backend
+  is the owner with `BYPASSRLS`), no change to `service_role`.
+- **Downgrade.** No-op by design (section 17.3 of the review document). Not a full reversal.
+- **One transaction.** `env.py` runs the whole upgrade in one transaction and no migration commits. Shown with a
+  copied migration directory containing a failing `0004` (committed files untouched).
+- **Remaining.** `service_role` and `postgres` keep all privileges. Default privileges and the dashboard are
+  unchanged. A new future table must restrict itself.
+- **Wording.** `recipient_*_no_payee` sentences (English and Hindi) are used when the response has no proposed
+  recipient and the expected one is missing, masked or ambiguous. Reason codes and outcomes did not change.

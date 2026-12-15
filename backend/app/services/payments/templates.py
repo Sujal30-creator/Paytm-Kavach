@@ -122,6 +122,18 @@ EN = {
         "The recipient details in the {source} are unclear, so the payee you chose could not "
         "be compared."
     ),
+    "recipient_expected_missing_no_payee": (
+        "The {source} does not name a recipient and no payee was entered, so the recipient "
+        "could not be compared."
+    ),
+    "recipient_expected_masked_no_payee": (
+        "The recipient in the {source} is only partly visible and no payee was entered, so it "
+        "could not be compared."
+    ),
+    "recipient_expected_ambiguous_no_payee": (
+        "The recipient details in the {source} are unclear and no payee was entered, so they "
+        "could not be compared."
+    ),
     "recipient_expected_unlisted": (
         "The recipient named in the {source} is not in the synthetic demo directory, so it "
         "could not be compared."
@@ -274,6 +286,18 @@ HI = {
     "recipient_expected_ambiguous": (
         "इस {source} में प्राप्तकर्ता की जानकारी स्पष्ट नहीं है, इसलिए आपके चुने हुए "
         "प्राप्तकर्ता से तुलना नहीं हो सकी।"
+    ),
+    "recipient_expected_missing_no_payee": (
+        "इस {source} में प्राप्तकर्ता का नाम नहीं है और कोई प्राप्तकर्ता दर्ज भी नहीं किया गया, "
+        "इसलिए तुलना नहीं हो सकी।"
+    ),
+    "recipient_expected_masked_no_payee": (
+        "इस {source} में प्राप्तकर्ता की जानकारी केवल आंशिक रूप से दिख रही है और कोई प्राप्तकर्ता "
+        "दर्ज नहीं किया गया, इसलिए तुलना नहीं हो सकी।"
+    ),
+    "recipient_expected_ambiguous_no_payee": (
+        "इस {source} में प्राप्तकर्ता की जानकारी स्पष्ट नहीं है और कोई प्राप्तकर्ता दर्ज नहीं "
+        "किया गया, इसलिए तुलना नहीं हो सकी।"
     ),
     "recipient_expected_unlisted": (
         "इस {source} में बताया गया प्राप्तकर्ता सिंथेटिक डेमो निर्देशिका में नहीं है, इसलिए तुलना नहीं हो सकी।"
@@ -477,6 +501,9 @@ def _recipient_sentence(
         proposed = (view.proposed.display_name if view.proposed else None) or t["a_different_payee"]
         return t["recipient_mismatch"].format(source=source, expected=expected, proposed=proposed)
     reason = signal.reason if signal.reason in RECIPIENT_REASONS else "not_evaluated"
+    # When no payee was entered, "the payee you chose" would be wrong: say so explicitly.
+    if view.proposed is None and f"recipient_{reason}_no_payee" in t:
+        reason = f"{reason}_no_payee"
     text = t[f"recipient_{reason}"].format(source=source)
     return text + t["review_recipient"] if signal.severity is SignalSeverity.REVIEW else text
 

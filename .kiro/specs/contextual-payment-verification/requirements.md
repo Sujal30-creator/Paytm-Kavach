@@ -354,3 +354,15 @@ Tasks: 18.
   assessment SHALL be returned as stored and SHALL NOT be recomputed.
 - PV-12.6 Concurrent confirmation writes SHALL be serialised by compare-and-swap so that one current confirmation
   exists per analysis and no revision repeats.
+
+## Amendments from Milestone 2.6 (security remediation)
+- PV-15.5 A migration `0003` SHALL enable Row Level Security on `analysis_records`, `payment_confirmations` and
+  `payment_assessments`, and SHALL revoke all privileges on those three tables from `PUBLIC`, `anon` and
+  `authenticated` (the last two only when the role exists). It SHALL create no policy, grant nothing, change no
+  other object and not change `service_role`, ownership or default privileges.
+- PV-15.6 `0003` SHALL verify its result and fail, rolling the whole upgrade back, if RLS is off or a client role
+  still holds any privilege, directly or by inheritance.
+- PV-15.7 The hosted upgrade from `0001` SHALL be a single transaction covering `0002` and `0003`.
+- PV-15.8 `0003` SHALL NOT claim to be reversible: its downgrade keeps the restrictions. Hosted restricted-role
+  behaviour SHALL be reported as unverified until it is tested on the hosted database.
+- PV-09.9 A warning SHALL NOT refer to "the payee you chose" when no payee was entered.

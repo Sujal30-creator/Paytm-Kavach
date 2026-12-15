@@ -1,8 +1,10 @@
 # Supabase security review (Task 15)
 
-**Status (15 December 2026): initial review evidence recorded, remediation migration `0003` written and
-verified on a local PostgreSQL only, hosted migration NOT applied, hosted verification of the result
-PENDING.** Task 15 is not complete.
+**Status (15 December 2026): migration `0003` has been applied to the hosted database by the developer
+(`0001` to `0003`), and the post-migration metadata checks passed (section 20). Task 15's acceptance
+criteria are met at the metadata level, as developer-reported evidence. An actual restricted-role Data API
+request, the hosted schema constraints, and several dashboard fields were NOT verified and are listed in
+section 20.4.** The agent did not run any hosted check.
 
 - Sections 1 to 14 are the review procedure prepared in Task 15.1. The agent did not connect to
   Supabase or run any SQL in it, and did not read `.env`.
@@ -1311,4 +1313,93 @@ behaviour (an actual request with the public key) is still a separate step.**
 | 15.4 post-migration verification (section 18) | pending (developer) |
 | Hosted restricted-role verification | pending, and not covered by catalogue queries |
 | Unconfirmed fields (16.5) | pending |
-| Task 15 as a whole | **not complete** |
+| Task 15 as a whole | **superseded by section 20: complete at the metadata level (15 December 2026, developer-reported). Optional hardening is Task 15.5** |
+
+## 20. Hosted migration evidence (developer-reported, 15 December 2026)
+
+**Everything here was collected by the developer. The agent did not connect to Supabase, run these queries or
+see the raw results.** "Passed" means the reported value matches the expected value. The query numbers below
+are the developer's own numbering (Query 11 to 16), not the A/B/C labels of the earlier sections.
+
+### 20.1 Before the migration
+
+| Item | Reported |
+|---|---|
+| Hosted Alembic revision | `0001` |
+| Connection | Supabase Session Pooler. PostgreSQL 17.12 |
+| Backend role | `postgres`, bypasses RLS |
+| `analysis_records` | RLS enabled. Anonymous and authenticated CRUD and `TRUNCATE` denied |
+
+### 20.2 Backup (not stored, not committed)
+
+| Item | Reported |
+|---|---|
+| What | a custom-format dump of the `public` schema |
+| Size | 12400 bytes |
+| Checks | `pg_restore --list` succeeded, and the whole archive decoded to `/dev/null` without error. `analysis_records` and `alembic_version` definitions and data entries were present |
+| Not done | no restore into another database, so restorability is **listed and decoded, not restored** |
+
+The archive must not be stored in the repository or shared.
+
+### 20.3 The migration and what was checked afterwards
+
+| Step | Reported | Status |
+|---|---|---|
+| Command | `AI_PROVIDER=mock PERSISTENCE_MODE=postgres uv run alembic upgrade 0003`, exit status 0. This applied `0002` and `0003` in one Alembic upgrade (one transaction, see section 17.4) | done |
+| `alembic current` | `0003 (head)` | PASS (reported) |
+| Query 11 | `alembic_version = 0003` | PASS (reported) |
+| Query 12 | `analysis_records`, `payment_confirmations`, `payment_assessments`: owner `postgres`, RLS **true**, FORCE RLS **false** | PASS (reported) |
+| Query 13 | for each of the three tables and both `anon` and `authenticated`: `SELECT`, `INSERT`, `UPDATE`, `DELETE`, `TRUNCATE`, `REFERENCES`, `TRIGGER`, `MAINTAIN` all **false**. 3 tables x 2 roles x 8 privileges = **48 effective checks, all false** | PASS (reported). This closes the gap noted in 16.5 for `REFERENCES`, `TRIGGER`, `MAINTAIN` on these tables |
+| Query 14 | no `PUBLIC` table grants | PASS (reported) |
+| Query 15 | no application RLS policies | PASS (reported) |
+| Query 16 | `postgres` has `SELECT`, `INSERT`, `UPDATE`, `DELETE` on all three tables | PASS (reported). This also settles the backend `UPDATE` gap from 16.5 |
+| Hosted mock HTTP run (`AI_PROVIDER=mock`, `PERSISTENCE_MODE=postgres`, `PROMPT_VERSION=v1`) | readiness: ready, database operational, analysis store operational, mock provider operational | PASS (reported) |
+| English demonstration | 10/10 passed | PASS (reported) |
+| Hindi demonstration | 10/10 passed | PASS (reported) |
+| Backend stopped afterwards | yes | |
+
+The mock runs use the real application, the real hosted database and the mock AI provider. They show that
+confirmation, correction, assessment, retrieval, session isolation and the Hindi warnings work against the
+migrated hosted tables. They do **not** show anything about Gemini.
+
+### 20.4 What these results do and do not establish
+
+| Topic | Status |
+|---|---|
+| Metadata-level permission verification: RLS on, no `PUBLIC` grants, no `anon`/`authenticated` effective privileges, no policies, ownership, backend privileges | **done** (developer-reported) |
+| **Actual restricted-role Data API verification** (a request with the public key against the REST endpoint is refused) | **not done.** The metadata says `anon` and `authenticated` hold no privileges, so a request is expected to be denied, but it was not tried. Optional for this synthetic demonstration (see 20.5) |
+| Hosted schema constraints, columns and indexes (queries B1, B2, B3 of section 11) | **not independently queried.** The mock runs exercise the tables functionally, which is not the same as checking the constraint definitions. Local verification covered them |
+| "Automatically expose new tables" dashboard setting | **unconfirmed.** It only affects tables created in the future |
+| Other users of the project's Data API (D4) | **unconfirmed** (not reported). The Data API stays enabled and `public` stays exposed |
+| API key custody (who holds the secret/service key) | **unconfirmed** |
+| Backend role `postgres` has `BYPASSRLS` | **accepted, by design.** RLS protects only against the Data API roles. It does not constrain the backend, so the backend must stay trusted and its credentials private |
+| `service_role` keeps every privilege and `BYPASSRLS` | **accepted limitation** (section 17.6). Its secret key must stay server-side. It was not changed |
+| Future tables | default privileges still grant to `anon` and `authenticated`. Any new table in `public` needs its own restriction |
+| Manual purge | expired rows are hidden but removed only by `python -m app.maintenance purge-expired`. No scheduler exists |
+| TLS certificate identity | `DB_SSL_MODE=require` encrypts but does not verify the server certificate. Unchanged limitation |
+| Backup restorability | listed and fully decoded, not restored |
+
+### 20.5 Is anything still mandatory for Task 15?
+
+Task 15's acceptance criterion (tasks.md): *the document records, without overclaiming, Data API exposure, RLS
+state and role privileges for the three tables, the connection role, and a decision on a `0003` migration.*
+
+- Data API exposure: recorded (enabled, `public` and `graphql_public` exposed).
+- RLS state and role privileges of the three tables: recorded after the migration (20.3).
+- Connection role: `postgres` (owner, `BYPASSRLS`), recorded.
+- Decision on `0003`: made, implemented, applied and verified at the metadata level.
+
+**No mandatory check remains for the synthetic hackathon verification.** The items in 20.4 are either recorded
+limitations or optional hardening. Two inexpensive optional checks you may run if you want stronger evidence
+(neither blocks anything):
+
+1. **Restricted-role request.** From your own machine, using the project's *public* (publishable/anon) key, which
+   is designed to be public, and **never the secret key**:
+   ```bash
+   curl -s -o /dev/null -w "%{http_code}\n" \
+     -H "apikey: $SUPABASE_PUBLISHABLE_KEY" \
+     "https://<project-ref>.supabase.co/rest/v1/analysis_records?select=id&limit=1"
+   ```
+   Expected: `401`, `403` or an error body about permissions (not `200` with rows). Do not paste the key or the
+   project reference anywhere. Record only the status code.
+2. **Hosted schema.** Run queries B1, B2 and B3 (section 11) and compare with the expectations there.

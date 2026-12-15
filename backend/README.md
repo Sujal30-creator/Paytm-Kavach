@@ -138,6 +138,71 @@ check passes, 1 when one fails and 2 when it refuses to run. It refuses any non-
 any backend that is not in mock AI mode, so it cannot make a paid AI call. It uses the standard
 library only.
 
+### Live Phase 2 verification (Task 16.2, run by the developer)
+`scripts/verify_live_payment_journey.py` checks the whole payment journey against a **live** local server
+(real Gemini, real PostgreSQL). It is separate from the mock demo script above, talks to the server over HTTP
+only, never contacts Gemini or the database itself, and never starts or stops the server. Everything is synthetic.
+The agent has **not** run it live (the offline tests use a test-double backend only). The developer ran it on
+15 December 2026 and the result is recorded in `docs/phase2-live-integration.md`.
+
+1. **Start the server in live mode** (terminal 1). `GEMINI_API_KEY` and `DATABASE_URL` come from your own
+   untracked `backend/.env` or environment. Never put them in a command you share.
+   ```bash
+   cd backend
+   AI_PROVIDER=gemini PERSISTENCE_MODE=postgres PROMPT_VERSION=v2 GEMINI_MODEL=gemini-3.1-flash-lite \
+     uv run uvicorn app.main:create_app --factory --port 8000
+   ```
+2. **Dry run** (terminal 2, the default; sends nothing, needs no credentials). It validates the fixtures and the
+   request bodies, and prints the plan: 3 analysis requests and at most 6 provider attempts.
+   ```bash
+   uv run python -m scripts.verify_live_payment_journey
+   ```
+3. **Live run.** Checks readiness first and refuses a mock or in-memory server. Sends exactly three analysis
+   requests (electricity text, Hindi screenshot, gas text), then assesses, confirms, retrieves and checks session
+   isolation. The runner never repeats a failed analysis. The backend itself retries a transient failure once per
+   request, so three requests can cause up to six Gemini attempts (this is billable).
+   ```bash
+   uv run python -m scripts.verify_live_payment_journey --live
+   ```
+4. **Restart the backend:** stop Uvicorn (Ctrl+C) and start it again with the same command as step 1.
+5. **Verify persistence** (no analysis is re-submitted, so Gemini is not called):
+   ```bash
+   uv run python -m scripts.verify_live_payment_journey --verify-restart
+   ```
+
+Options: `--base-url` (loopback only, default `http://127.0.0.1:8000`), `--output` (default
+`artifacts/evaluations/phase2_live_results.json`), `--expected-model` (default `gemini-3.1-flash-lite`: the
+backend must report exactly this model), `--state-file`, `--keep-state`.
+
+Exit status: `0` all passed, `1` a check failed or a scenario was incomplete, `2` the run was refused (non-loopback
+target, wrong server mode, an existing report, a missing fixture, or missing state).
+
+**Files** (both under `backend/artifacts/evaluations/`, git-ignored, mode `0600`):
+
+| File | Holds | Share it? |
+|---|---|---|
+| `phase2_live_results.json` | the sanitised report: date, provider, model, prompt version, scenarios, amounts, outcomes, signal codes, recipient status, durations, failure categories, restart result. **No** session id, message text, image, key, database URL or model response | yes, after you read it |
+| `.phase2_live_session.json` | the reusable demo-session id, record ids and digests of the stored results, needed only for step 5 | **no.** Removed automatically after a passing step 5. Delete it by hand with `rm artifacts/evaluations/.phase2_live_session.json` |
+
+An existing report is never overwritten: choose another `--output` or move the old file. The report is rewritten
+after every scenario, so finished scenarios survive a later failure.
+
+**Reading a failure** (`failure_category` in the report):
+
+| Category | Meaning | What to do |
+|---|---|---|
+| `configuration` | the server reported mock output, another provider, model or prompt version, or non-durable storage | fix the server settings. Mock output is never accepted as live evidence and stops the run |
+| `provider_failure` | a Gemini or provider error code (`ai_*`) such as `ai_output_invalid` or `ai_timeout` | not a payment-logic bug. Do not edit the fixture. Re-run later if you wish (a new report path) |
+| `http_error` | any other unexpected HTTP status or connection failure | read the status and error code in the report |
+| `model_extraction` | Gemini returned a different amount, grounding, language, no candidate, or no comparable recipient identifier | a model result, not a comparison bug. The expectation is not weakened and the scenario is not counted as passed |
+| `deterministic_comparison` | the amounts, difference, outcome or signal differ from the expected values although the extraction was right | a real defect in the payment rules or response. Investigate |
+| `safety` | an assessment reported an AI call, an executed payment or a verification | investigate immediately |
+| `persistence` | a saved record differs from the original, is missing, or expired (records last 24 hours) | check the database and the time between runs |
+| `session_isolation` | another session could read a record | investigate immediately |
+
+The report is a synthetic smoke check of three scenarios. It measures no accuracy, precision, recall or fraud
+detection. Record the outcome in `docs/phase2-live-integration.md`.
+
 ## Configuration
 
 All settings are environment variables (or `backend/.env`, which is ignored by Git). Copy

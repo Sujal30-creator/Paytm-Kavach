@@ -366,3 +366,13 @@ Tasks: 18.
 - PV-15.8 `0003` SHALL NOT claim to be reversible: its downgrade keeps the restrictions. Hosted restricted-role
   behaviour SHALL be reported as unverified until it is tested on the hosted database.
 - PV-09.9 A warning SHALL NOT refer to "the payee you chose" when no payee was entered.
+
+## Amendments recorded at closure (15 December 2026)
+- PV-08.1 lists 12 signals. The implementation has 13 (`significant_customer_correction`, added in Milestone 2.4).
+- PV-10.6 asks for OpenAPI examples. OpenAPI carries descriptions, error responses, the no-execution statement and
+  a money example. Full response examples are in `docs/examples/payments/` and the integration guide, not inline.
+- PV-11.1 asks for one reversible migration `0002`. Three migrations exist. `0003` is a security remediation whose
+  downgrade intentionally keeps the restrictions.
+- PV-18.3 (RLS on `analysis_records`) was satisfied by `0003`. PV-18.1 and PV-18.2 are deferred.
+- Evidence for every requirement is in `docs/phase2-completion-checklist.md` section 5.
+

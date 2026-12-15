@@ -394,6 +394,26 @@ already explains it.
 - Hindi text for warnings is supported. Other languages are not.
 - Voice, trusted contacts, anomaly detection and grievances are later phases.
 
+## 13a. Live mode (real Gemini) notes
+
+Everything above also holds in live mode. What differs:
+
+- **Extraction can vary.** With `AI_PROVIDER=gemini` the amount, grounding, language and recipient come from a
+  model reading. The same message can in principle be read differently on another run. A recipient handle that the
+  model does not extract gives `recipient.expected = null` and `not_comparable`, not a mismatch. Design the UI to
+  handle every `recipient.status`, not only the demo ones.
+- **Screenshots always need confirmation.** An amount read from a screenshot has grounding `not_checkable`, so the
+  first assessment returns `confirmation_required` (section 10). This does not depend on the mode.
+- **Latency.** One live run on hosted PostgreSQL observed about 6 seconds for an analysis (text or screenshot) and
+  about 2.5 to 5 seconds for an assessment flow (network round trips to the database). Single observations only.
+  Show progress indicators. The backend gives up an analysis after its AI budget (45 seconds by default) with
+  `ai_timeout` or `ai_provider_unavailable` (section 9 of `frontend-handoff.md`).
+- **Provider errors.** `ai_output_invalid`, `ai_provider_error`, `ai_timeout`, `ai_rate_limited` can occur on
+  analysis. Assessment and confirmation never call a provider, so they cannot return them.
+- **Expiry.** Everything saved for a session lasts 24 hours from the analysis. After that every id returns `404`.
+- **Not a statement about accuracy.** The live run behind this guide covered three synthetic journeys. No accuracy,
+  fraud-detection performance or production readiness is claimed.
+
 ## 14. TypeScript
 
 These types match the implemented JSON. They are representative: your `fetch` layer can be tighter.

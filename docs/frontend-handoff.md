@@ -4,8 +4,28 @@ This is everything needed to build against the backend **without a Gemini key or
 project**. The backend runs in **mock mode**: it is offline and deterministic. It recognises
 only the sample messages listed below. All data is synthetic.
 
-What is available in this milestone: text analysis (`POST`), retrieval (`GET`), health.
-Live Gemini text analysis now exists behind `AI_PROVIDER=gemini`; it returns the same response shape with `meta.provider = "gemini"`, `meta.execution_mode = "live"` and `meta.model` set. Screenshot upload (`POST /api/v1/analysis/image`, section 9a) is available in the same two modes. Durable storage arrives in a later milestone. The response shape described here does not change when they arrive.
+Current state (Phase 2 closed): the backend has **nine endpoints**, all documented here or in
+[`payment-api-integration.md`](payment-api-integration.md):
+
+| # | Endpoint | Guide |
+|---|---|---|
+| 1 | `GET /health` | section 5 |
+| 2 | `GET /api/v1/health/ready` | section 5 |
+| 3 | `POST /api/v1/analysis/text` | section 5 |
+| 4 | `POST /api/v1/analysis/image` | section 9a |
+| 5 | `GET /api/v1/analysis/{analysis_id}` | section 5 |
+| 6 | `POST /api/v1/analysis/{analysis_id}/confirm` | Phase 2 guide |
+| 7 | `POST /api/v1/payments/assess` | Phase 2 guide |
+| 8 | `GET /api/v1/payments/assessments/{assessment_id}` | Phase 2 guide |
+| 9 | `GET /api/v1/demo/merchants` | Phase 2 guide |
+
+Two modes return the same response shapes. **Mock mode** (`AI_PROVIDER=mock`, the default) is offline and
+deterministic. **Live mode** (`AI_PROVIDER=gemini`) returns `meta.provider = "gemini"`,
+`meta.execution_mode = "live"` and `meta.model`, and the extraction is a model reading, so it can vary between
+runs. Storage is in memory by default (restart deletes records) or durable with `PERSISTENCE_MODE=postgres`
+(`meta.persistence = "durable"`). The response shapes do not change between these modes. Observed on one live run
+against hosted PostgreSQL (a single observation, not a guarantee): an analysis took about 6 seconds and an
+assessment 2.5 to 5 seconds, so show a loading state.
 
 **Phase 2 (payment verification, confirmation, English and Hindi warnings) has its own guide:
 [`payment-api-integration.md`](payment-api-integration.md)**, with TypeScript types, a client, examples under

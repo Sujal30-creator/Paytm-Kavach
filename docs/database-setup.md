@@ -90,11 +90,13 @@ echo "$TEST_DATABASE_URL" | sed -E 's#//[^@]*@#//***@#'     # must be 127.0.0.1 
 DATABASE_URL="$TEST_DATABASE_URL" APP_ENV=local DB_SSL_MODE=disable uv run alembic upgrade head
 ```
 ### Hosted (Supabase) status
-**Not applied.** The hosted database is at `0001`. The planned step is a single `uv run alembic upgrade head`,
-which applies `0002` and `0003` together (one transaction, so there is never a committed state with payment
-tables and client privileges). Do not run `0002` alone. Prerequisites: a manual backup (the free plan has no
-automatic backup), the intended project and `DATABASE_URL` confirmed, and `supabase-security-review.md`
-sections 17.8 and 18. Hosted restricted-role behaviour has not been verified.
+**Applied on 15 December 2026 by the developer** (developer-reported): `alembic upgrade 0003` from `0001`, exit 0,
+`alembic current` = `0003 (head)`. `0002` and `0003` ran in one transaction. A manual backup was taken first (the
+free plan has no automatic backup). Post-migration metadata checks passed: RLS on the three application tables,
+no `PUBLIC`, `anon` or `authenticated` privileges, no policies, backend privileges present. See
+`supabase-security-review.md` section 20. Not verified: an actual restricted-role Data API request, the hosted
+constraints and indexes, the "Automatically expose new tables" setting. The live Gemini verification is separate
+(`phase2-live-integration.md`).
 ## 5. Running the app against PostgreSQL
 ```bash
 PERSISTENCE_MODE=postgres DATABASE_URL=<url> uv run uvicorn app.main:create_app --factory

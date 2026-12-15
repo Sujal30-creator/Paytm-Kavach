@@ -834,3 +834,29 @@ demonstration heuristics, not validated fraud thresholds.
   unchanged. A new future table must restrict itself.
 - **Wording.** `recipient_*_no_payee` sentences (English and Hindi) are used when the response has no proposed
   recipient and the expected one is missing, masked or ambiguous. Reason codes and outcomes did not change.
+
+## 30. Live verification runner (Milestone 2.6)
+- `scripts/verify_live_payment_journey.py` is a separate script (the mock demo script is unchanged). It talks to a
+  running local server over HTTP only. It refuses non-loopback targets, never follows redirects, ignores proxy
+  environment variables, and has a 90 s per-request timeout (the backend's AI budget is 45 s).
+- **Modes:** `--dry-run` (default, no network), `--live`, `--verify-restart`. `--live` requires readiness `ready`,
+  provider `gemini`, mode `live`, persistence `postgres`, and database and analysis store `operational`. Mock output
+  is never accepted: a mock response in a live run stops the run.
+- **Requests:** three analysis requests (electricity text, Hindi screenshot, gas text), up to six provider attempts
+  under the default retry setting. The runner never repeats a failed analysis.
+- **Classification:** failures are `configuration`, `provider_failure`, `http_error`, `model_extraction`,
+  `deterministic_comparison`, `safety`, `persistence` or `session_isolation`. A missing extracted recipient is a
+  model extraction failure, not a comparison failure, and the expectation is never weakened.
+- **Files (git-ignored, mode 0600):** a sanitised report (no session id, messages, keys, URLs or model responses) and a
+  separate session-state file (the reusable session id plus digests of the stored results). The report is never
+  overwritten. The state is removed after a passing restart verification.
+- **Restart verification** re-reads, never re-submits: no analysis request is sent, so no AI call can happen.
+
+## 31. Closure notes (Milestone 2.6)
+- Phase 2 closed on 15 December 2026 for the synthetic hackathon MVP. Evidence and the requirements traceability are
+  in `docs/phase2-completion-checklist.md`. The live run is in `docs/phase2-live-integration.md`.
+- Known non-blocking items: `payment_service.py` reaches `app.ai` transitively through `analysis_service.AnalysisNotFound`
+  (no AI object is used, and a move to `app/core` is a future cleanup); OpenAPI has no inline response examples; no
+  read-only current-confirmation endpoint; Hindi text unreviewed.
+- Deferred: optional Task 18 (18.3, 18.4) and Task 15.5.
+

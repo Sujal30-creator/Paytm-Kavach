@@ -287,7 +287,7 @@ Dependencies: Milestone 2.5. Files: `docs/supabase-security-review.md`, `docs/ph
 `docs/phase2-completion-checklist.md`. Deliverables: recorded Supabase review and one consolidated live run.
 Complexity: S (manual, developer).
 
-- [ ] 15. Supabase security review (Manual, authorised)
+- [x] 15. Supabase security review (Manual, authorised)
   - Objective: Know what the database exposes before storing Phase 2 data there.
   - Depends on: 10.
   - Files: `docs/supabase-security-review.md`.
@@ -296,32 +296,36 @@ Complexity: S (manual, developer).
   - Done when: the document records, without overclaiming, Data API exposure, RLS state and role privileges for `analysis_records`, `payment_confirmations`, `payment_assessments`, the connection role, and a decision on a `0003` RLS migration.
   - [x] 15.1 Write the checklist and the exact read-only queries of design section 15 in the document (agent). Make no connection.
     - Done: `docs/supabase-security-review.md` (queries A1 to A15, a read-only backend-role diagnostic, dashboard review, Stage B queries, backup prerequisites, the `0003` decision). Nothing was executed and no connection was made. 15.2, 15, 16, 17 and Checkpoint 2.6 stay pending.
-  - [ ] 15.2 The developer runs the queries and records results. Any exposure found is fixed by the developer before the live run.
-    - Progress (15 December 2026): the initial review ran and its developer-reported evidence is recorded in `docs/supabase-security-review.md` section 16. It found default privileges that would give `anon` and `authenticated` every privilege on the new tables. Left open: the fields listed in section 16.5 and the post-migration verification, so 15.2 is not closed.
+  - [x] 15.2 The developer runs the queries and records results. Any exposure found is fixed by the developer before the live run.
+    - Progress (15 December 2026): the initial review ran and its developer-reported evidence is recorded in `docs/supabase-security-review.md` section 16. It found default privileges that would give `anon` and `authenticated` every privilege on the new tables. The exposure was fixed by `0003` and re-checked after the hosted migration (section 20). Fields still unconfirmed are listed in section 20.4 and are recorded limitations or optional hardening.
   - [x] 15.3 Remediation: migration `0003_restrict_application_table_privileges` (agent). RLS on the three application tables, revoke of `PUBLIC`, `anon` and `authenticated` privileges (role-guarded), in-migration fail-closed verification, security-preserving no-op downgrade. Verified on the local `kavach_test` only, including one-transaction rollback of `0002` and `0003` by failure injection.
-  - [ ] 15.4 Hosted application (developer, needs authorisation): manual backup, one `alembic upgrade head` from `0001` to `0003`, then the read-only queries of `supabase-security-review.md` section 18, and a check of hosted restricted-role behaviour. Not done.
-
-- [ ] 16. Live verification (Manual, authorised)
+  - [x] 15.4 Hosted application (developer): manual backup (custom-format `public` dump, listed and decoded, not restored), `alembic upgrade 0003` (exit 0, `alembic current` = `0003 (head)`), and the post-migration metadata queries (revision, owner, RLS and FORCE flags, 48 effective `anon`/`authenticated` privilege checks all false, no `PUBLIC` grants, no policies, backend privileges) all as expected. Developer-reported, section 20 of `docs/supabase-security-review.md`.
+  - [ ]* 15.5 Optional hardening, not required for the synthetic demonstration: an actual restricted-role Data API request with the public key, hosted schema queries B1 to B3, confirm the "Automatically expose new tables" setting, other users of the Data API, API key custody.
+    - Accepted limitations: the backend role bypasses RLS, `service_role` keeps full access, default privileges for future tables are unchanged, manual purge, `DB_SSL_MODE=require` does not verify the certificate.
+- [x] 16. Live verification (Manual, authorised)
   - Objective: One consolidated run on the real stack.
   - Depends on: 14, 15.
   - Files: `docs/phase2-live-integration.md`.
   - Requirements: PV-11.7, PV-17.
   - Verification: the developer's run, recorded.
-  - Done when: migration `0002` is applied on Supabase by the developer, and scenarios A and C (confirmation, restart, retrieval) and a recipient mismatch run with `AI_PROVIDER=gemini` and `PERSISTENCE_MODE=postgres`, with results recorded and no accuracy claim.
-  - [ ] 16.1 Developer: `uv run alembic upgrade head` and `alembic current` (expect `0002`).
-  - [ ] 16.2 Developer: live text analysis of the 499 message, assess with 4999, confirm and assess a screenshot, restart the app and retrieve the assessment (if GET is implemented), other session returns 404.
-  - [ ] 16.3 Record outcomes, limitations and the date in `docs/phase2-live-integration.md`.
+  - Done when: the migrations (`0002` and `0003`, applied together) are on Supabase, and scenarios A and C (confirmation, restart, retrieval) and a recipient mismatch run with `AI_PROVIDER=gemini` and `PERSISTENCE_MODE=postgres`, with results recorded and no accuracy claim.
+  - [x] 16.1 Developer: `uv run alembic upgrade 0003` and `alembic current`. Done 15 December 2026: exit 0, `0003 (head)` (developer-reported). The hosted mock demonstrations (English 10/10 and Hindi 10/10) also passed against the migrated database.
+  - [x] 16.2 Developer: run `scripts/verify_live_payment_journey.py` (dry run, then `--live`, restart Uvicorn, then `--verify-restart`). It covers live text analysis of the 499 message, assess with 4999, confirm and assess a screenshot, restart the app and retrieve the assessment (if GET is implemented), other session returns 404.
+    - Done 15 December 2026 (developer-run, developer-provided; sanitised report read by the agent): live Gemini (`gemini-3.1-flash-lite`, prompt `v2`) with hosted PostgreSQL at `0003`. Scenarios A, B and C passed, restart verification passed for all three with 0 analysis requests, session isolation passed. Three synthetic journeys only, no accuracy claim.
+  - [x] 16.3 Record outcomes, limitations and the date in `docs/phase2-live-integration.md` (the developer ran the runner and the page was completed from the sanitised report).
+    - Recorded in `docs/phase2-live-integration.md` (no session ids, record ids, keys or connection strings).
 
-- [ ] 17. Phase 2 completion checklist and final checkpoint
+- [x] 17. Phase 2 completion checklist and final checkpoint
   - Objective: Close Phase 2 with evidence.
   - Depends on: 16.
   - Files: `docs/phase2-completion-checklist.md`.
   - Requirements: all P0 requirements, definition of done.
   - Verification: `uv sync --locked`, `uv run ruff check .`, `uv run ruff format --check .`, `uv run pytest`, `-m db` locally.
   - Done when: every definition-of-done item has evidence and the open limitations are listed.
-  - [ ] 17.1 Map each PV requirement to implementation, test and evidence, as in `docs/phase1-completion-checklist.md`.
-  - [ ] 17.2 Architecture review: dependency direction, no AI import in payment code, no float, no new dependency, no Phase 3 or 4 feature.
-  - Checkpoint 2.6 (final)
+  - [x] 17.1 Map each PV requirement to implementation, test and evidence, as in `docs/phase1-completion-checklist.md`.
+  - [x] 17.2 Architecture review: dependency direction, no AI import in payment code, no float, no new dependency, no Phase 3 or 4 feature.
+  - [x] Checkpoint 2.6 (final)
+    - Closed 15 December 2026. `docs/phase2-completion-checklist.md` records the evidence. Optional Task 18 and 15.5 are deferred. Phase 2 is complete for the synthetic hackathon MVP. No Phase 3 work was started.
     - Verification: the commands above plus the recorded manual runs.
     - Expected: Phase 2 complete. The synthetic directory, advisory-only behaviour and unverified thresholds are stated limitations.
     - Proceed when: the developer approves Phase 2.
@@ -334,7 +338,7 @@ Complexity: S (manual, developer).
   - Moved out of this task by review: Hindi templates (now 14.5) and related-amount matching (now 2.4 and 4.2, P0). Numbers 18.1 and 18.2 are intentionally unused.
   - [ ]* 18.3 `sensitive_data_requested` info signal for credential requests.
   - [ ]* 18.4 Cap assessments per analysis (for example 20) with a documented error.
-  - [ ]* 18.5 Migration `0003` enabling Row Level Security on `analysis_records` after the Supabase review.
+  - [x]* 18.5 Migration `0003` enabling Row Level Security on `analysis_records` after the Supabase review. Satisfied by the security migration `0003` (broader scope: it also revokes client privileges and covers the two payment tables), applied locally and on the hosted database. 18.3 and 18.4 remain deferred, so Task 18 stays open.
 
 ---
 ## Summary

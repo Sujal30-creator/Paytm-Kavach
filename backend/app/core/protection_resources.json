@@ -1,0 +1,206 @@
+{
+  "version": "2026-12-15.1",
+  "hindi_note": "Hindi text is machine-authored and needs human review during frontend integration.",
+  "resources": [
+    {
+      "id": "cybercrime_portal",
+      "organisation": {"en": "National Cyber Crime Reporting Portal and helpline", "hi": "राष्ट्रीय साइबर अपराध रिपोर्टिंग पोर्टल और हेल्पलाइन"},
+      "kind": "helpline_and_portal",
+      "title": {"en": "Report financial cyber fraud", "hi": "वित्तीय साइबर धोखाधड़ी की रिपोर्ट करें"},
+      "url": "https://www.cybercrime.gov.in/",
+      "phone": "1930",
+      "scope": {
+        "en": "For reporting cyber fraud where money has been lost.",
+        "hi": "उन साइबर धोखाधड़ी मामलों की रिपोर्ट के लिए, जिनमें पैसे का नुकसान हुआ है।"
+      },
+      "limitations": {
+        "en": "Not meant for ordinary payment mistakes. Reporting does not guarantee recovery of money.",
+        "hi": "सामान्य भुगतान की गलतियों के लिए नहीं है। रिपोर्ट करने से पैसे वापस मिलने की गारंटी नहीं है।"
+      },
+      "applies_to": {
+        "categories": ["unauthorised_transaction", "impersonation", "sensitive_information_shared", "suspicious_payment_request"],
+        "payment_statuses": ["made_by_customer", "made_without_customer_authorisation"],
+        "payment_methods": ["upi", "card", "net_banking", "wallet", "cash_or_other", "unknown"]
+      },
+      "source_url": "https://sancharsaathi.gov.in/",
+      "supported_by": [
+        {
+          "claim": "If someone has already lost money to financial fraud or is a cyber-crime victim, they should report it to the cyber-crime helpline 1930 or the cyber-crime website.",
+          "source_url": "https://sancharsaathi.gov.in/"
+        }
+      ],
+      "direct_page_readable": false,
+      "last_checked": "2026-12-15",
+      "verification": "verified",
+      "notes": "Phone and URL are quoted on the Department of Telecommunications Sanchar Saathi page. cybercrime.gov.in itself returned no readable text to the fetch tool."
+    },
+    {
+      "id": "sanchar_saathi_chakshu",
+      "organisation": {"en": "Sanchar Saathi (Department of Telecommunications)", "hi": "संचार साथी (दूरसंचार विभाग)"},
+      "kind": "portal",
+      "title": {"en": "Report a suspected fraud call, SMS or WhatsApp message", "hi": "संदिग्ध धोखाधड़ी वाली कॉल, एसएमएस या व्हाट्सऐप संदेश की रिपोर्ट करें"},
+      "url": "https://sancharsaathi.gov.in/",
+      "phone": null,
+      "scope": {
+        "en": "For reporting a suspicious communication received by call, SMS or WhatsApp.",
+        "hi": "कॉल, एसएमएस या व्हाट्सऐप से मिले संदिग्ध संदेश की रिपोर्ट के लिए।"
+      },
+      "limitations": {
+        "en": "Not for reporting financial loss. It does not promise any action on a report.",
+        "hi": "आर्थिक नुकसान की रिपोर्ट के लिए नहीं है। यह किसी रिपोर्ट पर कार्रवाई का वादा नहीं करता।"
+      },
+      "applies_to": {
+        "categories": ["suspicious_payment_request", "impersonation", "sensitive_information_shared"],
+        "payment_statuses": ["not_made", "made_by_customer", "made_without_customer_authorisation", "unknown"],
+        "payment_methods": ["upi", "card", "net_banking", "wallet", "cash_or_other", "unknown"]
+      },
+      "source_url": "https://sancharsaathi.gov.in/",
+      "supported_by": [
+        {
+          "claim": "Chakshu lets users report suspected fraud communication received through call, SMS or WhatsApp. It is not for reporting financial loss and does not undertake to act on reports.",
+          "source_url": "https://sancharsaathi.gov.in/"
+        }
+      ],
+      "direct_page_readable": true,
+      "last_checked": "2026-12-15",
+      "verification": "verified",
+      "notes": "Not a loss complaint portal."
+    },
+    {
+      "id": "sanchar_saathi_trusted_contacts",
+      "organisation": {"en": "Sanchar Saathi (Department of Telecommunications)", "hi": "संचार साथी (दूरसंचार विभाग)"},
+      "kind": "directory",
+      "title": {"en": "Find verified contact details of banks and financial institutions", "hi": "बैंकों और वित्तीय संस्थानों के सत्यापित संपर्क विवरण खोजें"},
+      "url": "https://sancharsaathi.gov.in/",
+      "phone": null,
+      "scope": {
+        "en": "A Trusted Contact Details module listing contact details of banks and financial institutions.",
+        "hi": "बैंकों और वित्तीय संस्थानों के संपर्क विवरण वाला ट्रस्टेड कॉन्टैक्ट डिटेल्स मॉड्यूल।"
+      },
+      "limitations": {
+        "en": "Use it to find an official contact. It does not contact the bank for you.",
+        "hi": "आधिकारिक संपर्क खोजने के लिए उपयोग करें। यह आपकी ओर से बैंक से संपर्क नहीं करता।"
+      },
+      "applies_to": {
+        "categories": ["sensitive_information_shared", "unauthorised_transaction", "impersonation", "suspicious_payment_request", "incorrect_amount", "incorrect_recipient", "duplicate_payment", "other"],
+        "payment_statuses": ["not_made", "made_by_customer", "made_without_customer_authorisation", "unknown"],
+        "payment_methods": ["upi", "card", "net_banking", "wallet", "cash_or_other", "unknown"]
+      },
+      "source_url": "https://sancharsaathi.gov.in/",
+      "supported_by": [
+        {
+          "claim": "The Sanchar Saathi site offers a Trusted Contact Details module with verified contact details of banks and financial institutions.",
+          "source_url": "https://sancharsaathi.gov.in/"
+        }
+      ],
+      "direct_page_readable": true,
+      "last_checked": "2026-12-15",
+      "verification": "verified",
+      "notes": "No phone number is stored. The module is the source."
+    },
+    {
+      "id": "paytm_app_upi_complaint",
+      "organisation": {"en": "Paytm", "hi": "Paytm"},
+      "kind": "in_app_process",
+      "title": {"en": "Raise a UPI complaint in the Paytm app", "hi": "Paytm ऐप में UPI शिकायत दर्ज करें"},
+      "url": "https://paytm.com/support/upi/how-to-raise-upi-complaint-paytm",
+      "phone": null,
+      "scope": {
+        "en": "For a UPI payment made through the Paytm app: open Profile, then Help & Support, choose the transaction and the issue.",
+        "hi": "Paytm ऐप से किए गए UPI भुगतान के लिए: Profile खोलें, फिर Help & Support, लेन-देन और समस्या चुनें।"
+      },
+      "limitations": {
+        "en": "Applies to payments made through the Paytm app. It does not state a refund time.",
+        "hi": "Paytm ऐप से किए गए भुगतान पर लागू है। यह धन-वापसी की कोई समय-सीमा नहीं बताता।"
+      },
+      "applies_to": {
+        "categories": ["incorrect_amount", "incorrect_recipient", "duplicate_payment", "unauthorised_transaction"],
+        "payment_statuses": ["made_by_customer", "made_without_customer_authorisation"],
+        "payment_methods": ["upi", "unknown"]
+      },
+      "source_url": "https://paytm.com/support/upi/how-to-raise-upi-complaint-paytm",
+      "supported_by": [
+        {
+          "claim": "In the Paytm app, go to Profile, then Help & Support, then select the transaction and the issue to raise a UPI complaint.",
+          "source_url": "https://paytm.com/support/upi/how-to-raise-upi-complaint-paytm"
+        },
+        {
+          "claim": "The page covers a wrong UPI transfer and unauthorized or suspicious UPI transactions.",
+          "source_url": "https://paytm.com/support/upi/how-to-raise-upi-complaint-paytm"
+        }
+      ],
+      "direct_page_readable": true,
+      "last_checked": "2026-12-15",
+      "verification": "verified",
+      "notes": "No phone number. The page states no refund time."
+    },
+    {
+      "id": "rbi_awareness",
+      "organisation": {"en": "Reserve Bank of India", "hi": "भारतीय रिज़र्व बैंक"},
+      "kind": "portal",
+      "title": {"en": "RBI Kehta Hai awareness material", "hi": "RBI कहता है जागरूकता सामग्री"},
+      "url": null,
+      "phone": null,
+      "scope": {"en": "General awareness about not sharing OTP, PIN or card details.", "hi": "OTP, PIN या कार्ड विवरण साझा न करने की सामान्य जानकारी।"},
+      "limitations": {"en": "Internal only until confirmed from complete authoritative material.", "hi": "पूर्ण आधिकारिक सामग्री से पुष्टि होने तक केवल आंतरिक।"},
+      "applies_to": {"categories": [], "payment_statuses": [], "payment_methods": []},
+      "source_url": "https://rbi.org.in/",
+      "supported_by": [],
+      "direct_page_readable": false,
+      "last_checked": "2026-12-15",
+      "verification": "verified_excerpt",
+      "notes": "RBI leaflets were unreadable to the fetch tool. Only search excerpts were seen. Not returned to customers."
+    },
+    {
+      "id": "rbi_cms",
+      "organisation": {"en": "Reserve Bank of India", "hi": "भारतीय रिज़र्व बैंक"},
+      "kind": "portal",
+      "title": {"en": "RBI Complaint Management System", "hi": "RBI शिकायत प्रबंधन प्रणाली"},
+      "url": null,
+      "phone": null,
+      "scope": {"en": "Usage conditions are not verified.", "hi": "उपयोग की शर्तें सत्यापित नहीं हैं।"},
+      "limitations": {"en": "Pending verification. Not returned to customers.", "hi": "सत्यापन लंबित। ग्राहकों को नहीं दिखाया जाता।"},
+      "applies_to": {"categories": [], "payment_statuses": [], "payment_methods": []},
+      "source_url": "https://cms.rbi.org.in/",
+      "supported_by": [],
+      "direct_page_readable": true,
+      "last_checked": "2026-12-15",
+      "verification": "pending",
+      "notes": "The page mentions a contact centre number, but scope and conditions are unverified, so no phone is stored."
+    },
+    {
+      "id": "npci_upi_dispute",
+      "organisation": {"en": "NPCI", "hi": "NPCI"},
+      "kind": "portal",
+      "title": {"en": "NPCI UPI dispute redressal", "hi": "NPCI UPI विवाद निवारण"},
+      "url": null,
+      "phone": null,
+      "scope": {"en": "Not verified.", "hi": "सत्यापित नहीं।"},
+      "limitations": {"en": "Pending verification. NPCI pages returned HTTP 403.", "hi": "सत्यापन लंबित। NPCI पेज HTTP 403 लौटाते हैं।"},
+      "applies_to": {"categories": [], "payment_statuses": [], "payment_methods": []},
+      "source_url": "https://www.npci.org.in/",
+      "supported_by": [],
+      "direct_page_readable": false,
+      "last_checked": "2026-12-15",
+      "verification": "pending",
+      "notes": "Only secondary excerpts exist. No helpline number is used."
+    },
+    {
+      "id": "rbi_liability_rules",
+      "organisation": {"en": "Reserve Bank of India", "hi": "भारतीय रिज़र्व बैंक"},
+      "kind": "portal",
+      "title": {"en": "RBI customer liability rules for unauthorised electronic transactions", "hi": "अनधिकृत इलेक्ट्रॉनिक लेन-देन पर RBI की ग्राहक देयता संबंधी नियम"},
+      "url": null,
+      "phone": null,
+      "scope": {"en": "Superseded. Never summarised as a universal rule or a fixed timeline.", "hi": "प्रतिस्थापित। सार्वभौमिक नियम या निश्चित समय-सीमा के रूप में कभी नहीं बताया जाता।"},
+      "limitations": {"en": "The 2017 circular was consolidated into 2025 directions with amendments applying from later dates.", "hi": "2017 का परिपत्र 2025 के निर्देशों में समेकित हो गया और संशोधन बाद की तिथियों से लागू होते हैं।"},
+      "applies_to": {"categories": [], "payment_statuses": [], "payment_methods": []},
+      "source_url": "https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=13543",
+      "supported_by": [],
+      "direct_page_readable": true,
+      "last_checked": "2026-12-15",
+      "verification": "superseded",
+      "notes": "Internal record only. Rules depend on conditions and dates, so they are not presented as universal."
+    }
+  ]
+}

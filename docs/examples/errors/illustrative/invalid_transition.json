@@ -1,0 +1,8 @@
+{
+  "error": {
+    "code": "invalid_transition",
+    "message": "This change is not allowed for the incident's state.",
+    "details": null,
+    "request_id": "0123456789abcdef"
+  }
+}

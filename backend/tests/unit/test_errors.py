@@ -38,7 +38,13 @@ PHASE2_EXPECTED = {
     "stale_confirmation": 409,
     "assessment_not_found": 404,
 }
-EXPECTED = {**PHASE1_EXPECTED, **PHASE2_EXPECTED}
+PHASE3_EXPECTED = {
+    "incident_not_found": 404,
+    "incident_closed": 409,
+    "invalid_transition": 409,
+    "draft_limit_reached": 409,
+}
+EXPECTED = {**PHASE1_EXPECTED, **PHASE2_EXPECTED, **PHASE3_EXPECTED}
 
 
 def test_registry_keeps_the_nineteen_phase_1_codes_unchanged():
@@ -48,7 +54,7 @@ def test_registry_keeps_the_nineteen_phase_1_codes_unchanged():
         assert ERROR_SPECS[code].status == status
 
 
-def test_registry_is_exactly_the_phase_1_and_phase_2_codes():
+def test_registry_is_exactly_the_phase_1_to_3_codes():
     assert {code: spec.status for code, spec in ERROR_SPECS.items()} == EXPECTED
 
 

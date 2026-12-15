@@ -55,6 +55,13 @@ ERROR_SPECS: dict[str, ErrorSpec] = {
         409, "That confirmation has been replaced. Please confirm the amount again."
     ),
     "assessment_not_found": ErrorSpec(404, "No assessment was found with this identifier."),
+    # Phase 3: incident assistance
+    "incident_not_found": ErrorSpec(404, "No incident was found with this identifier."),
+    "incident_closed": ErrorSpec(409, "This incident is closed and can no longer be changed."),
+    "invalid_transition": ErrorSpec(409, "This change is not allowed for the incident's state."),
+    "draft_limit_reached": ErrorSpec(
+        409, "The limit of AI-assisted drafts for this incident has been reached."
+    ),
     "internal_error": ErrorSpec(500, "An unexpected error occurred."),
 }
 

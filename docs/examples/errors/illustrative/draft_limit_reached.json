@@ -1,0 +1,8 @@
+{
+  "error": {
+    "code": "draft_limit_reached",
+    "message": "The limit of AI-assisted drafts for this incident has been reached.",
+    "details": null,
+    "request_id": "0123456789abcdef"
+  }
+}

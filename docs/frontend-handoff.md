@@ -325,6 +325,15 @@ are listed here so the registry and this document stay in step.
 | `stale_confirmation` | 409 | That confirmation has been replaced. Please confirm the amount again. | - |
 | `assessment_not_found` | 404 | No assessment was found with this identifier. | - |
 
+Phase 3 adds the incident codes below. They are registered now. The incident endpoints arrive in a later milestone.
+
+| Code | HTTP | Message | `Retry-After` |
+|---|---|---|---|
+| `incident_not_found` | 404 | No incident was found with this identifier. | - |
+| `incident_closed` | 409 | This incident is closed and can no longer be changed. | - |
+| `invalid_transition` | 409 | This change is not allowed for the incident's state. | - |
+| `draft_limit_reached` | 409 | The limit of AI-assisted drafts for this incident has been reached. | - |
+
 Real captures from the mock backend are in [`examples/errors/`](examples/errors/):
 `validation_error`, `invalid_session`, `analysis_not_found`, `payload_too_large`,
 `unsupported_media_type`, `invalid_image`, `not_found`, `method_not_allowed`.

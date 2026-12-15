@@ -52,6 +52,10 @@ def test_the_design_table_covers_every_phase_1_code_and_matches_the_registry():
         "unsupported_currency",
         "stale_confirmation",
         "assessment_not_found",
+        "incident_not_found",
+        "incident_closed",
+        "invalid_transition",
+        "draft_limit_reached",
     }
 
 

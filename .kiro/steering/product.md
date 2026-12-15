@@ -46,7 +46,7 @@ Example: a message says an electricity bill of INR 499 is due. The payment scree
 ## Roadmap and MVP scope
 1. Phase 1: Backend and AI foundation (config, health, AI provider interface, mock provider, DB base).
 2. Phase 2: Payment simulation and contextual payment intelligence. This is the MVP core.
-3. Phase 3: Grievance management and frontend integration.
+3. Phase 3: Protect and Resolve (incident assistance, complaint drafting, demo reference; real complaint submission and tracking are out of scope) and frontend integration.
 4. Phase 4: Advanced ML (Isolation Forest anomaly detection), multilingual voice assistance, trusted contacts, RAG, AI evaluation.
 5. Phase 5: Testing, deployment, presentation.
 

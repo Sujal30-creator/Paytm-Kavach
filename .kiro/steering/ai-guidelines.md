@@ -6,13 +6,14 @@ inclusion: always
 
 ## Provider abstraction
 - Application code depends on one provider-independent interface in `app/ai/providers/base`, not on a vendor SDK.
+- The interface also exposes a future complaint-drafting operation. Its input has enumerated values and no customer free text, and Python validates its output.
 - Implementations: `mock`, `gemini` (initial), `openai` (optional). Selected by the `AI_PROVIDER` setting.
 - The interface accepts text and optional image inputs plus a target Pydantic schema, and returns a validated model instance.
 - Model identifiers, timeouts, retries and token limits come from settings. Never hardcode them.
 - The mock provider is deterministic, offline, and returns schema-valid outputs. It is for development and tests only.
 
 ## Structured outputs
-- Every AI task has a Pydantic output model in `app/ai/schemas`.
+- Every AI task has a Pydantic output model in `app/ai/wire.py`.
 - Request structured/JSON output from the provider where supported, then always validate with Pydantic. Provider-side schema enforcement does not replace validation.
 - Unknown values are `null`. Do not make fields required when the source may not contain them.
 - Amounts are `Decimal` (parsed from strings), never `float`. Include currency as a separate field.

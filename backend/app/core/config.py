@@ -80,6 +80,7 @@ class Settings(BaseSettings):
     # Input limits
     max_text_chars: int = Field(default=4000, ge=100, le=20000)
     max_image_bytes: int = Field(default=5_242_880, ge=1024, le=20_971_520)
+    max_incident_description_chars: int = Field(default=500, ge=100, le=1000)
     # Raw bytes accepted for the small JSON bodies of confirm and assess (16 KiB by default).
     max_json_body_bytes: int = Field(default=16_384, ge=1024, le=1_048_576)
     max_image_width: int = Field(default=4096, ge=64, le=16384)

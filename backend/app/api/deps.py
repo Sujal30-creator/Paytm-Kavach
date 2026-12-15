@@ -11,6 +11,7 @@ from app.core.errors import AppError
 from app.core.logging import session_prefix_var
 from app.repositories.base import session_key as hash_session_key
 from app.services.analysis_service import AnalysisService
+from app.services.incident_service import IncidentService
 from app.services.payment_service import PaymentService
 
 SESSION_HEADER = "X-Demo-Session-Id"
@@ -87,3 +88,27 @@ def get_payment_service(container: ContainerDep) -> PaymentService:
 
 
 PaymentServiceDep = Annotated[PaymentService, Depends(get_payment_service)]
+
+
+def get_incident_service(container: ContainerDep) -> IncidentService:
+    if (
+        container.provider is None
+        or container.repository is None
+        or container.payment_repository is None
+        or container.incident_repository is None
+    ):
+        raise AppError("internal_error")
+    return IncidentService(
+        incident_repository=container.incident_repository,
+        analysis_repository=container.repository,  # type: ignore[arg-type]
+        payment_repository=container.payment_repository,
+        provider=container.provider,
+        settings=container.settings,
+        clock=container.clock,
+        admission=container.admission,
+        retry_policy=container.retry_policy,
+        retry_runtime=container.retry_runtime,
+    )
+
+
+IncidentServiceDep = Annotated[IncidentService, Depends(get_incident_service)]

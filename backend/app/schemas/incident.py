@@ -17,10 +17,12 @@ from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
+    StrictBool,
     field_validator,
     model_validator,
 )
 
+from app.schemas.analysis import Persistence
 from app.schemas.payment import SUPPORTED_CURRENCY, MoneyString, parse_payment_amount
 
 INCIDENT_SCHEMA_VERSION = "1"
@@ -313,7 +315,7 @@ class CreateIncidentRequest(CustomerFacts):
     primary_category: IncidentCategory  # type: ignore[assignment]
     payment_status: PaymentStatus  # type: ignore[assignment]
     sensitive_info_shared: SensitiveSharing  # type: ignore[assignment]
-    customer_confirmed: bool
+    customer_confirmed: StrictBool
 
     @field_validator("customer_confirmed")
     @classmethod
@@ -330,7 +332,7 @@ class UpdateFactsAction(BaseModel):
 
     action: Literal["update_facts"]
     facts: CustomerFacts
-    customer_confirmed: bool
+    customer_confirmed: StrictBool
 
     @field_validator("customer_confirmed")
     @classmethod
@@ -374,7 +376,7 @@ class DraftRequest(BaseModel):
 
     mode: DraftMode = DraftMode.TEMPLATE
     language: Language = Language.EN
-    consent_external_ai: bool = False
+    consent_external_ai: StrictBool = False
 
     @model_validator(mode="after")
     def _consent(self) -> "DraftRequest":
@@ -536,8 +538,13 @@ class ProtectionPlan(BaseModel):
 
 
 class SourceInfo(BaseModel):
+    """The linked analysis or assessment, if any. A source that expires also ends the incident
+    (it then returns ``incident_not_found``), so ``removed_early`` only means the source record was
+    removed before its expiry (for example evicted from a full in-memory store)."""
+
     model_config = ConfigDict(frozen=True)
 
+    source_state: Literal["not_linked", "available", "removed_early"]
     source_available: bool
     source_expires_at: datetime | None = None
 
@@ -564,7 +571,7 @@ class DraftGeneration(BaseModel):
     model: str | None = None
     prompt_version: str | None = None
     template_version: str | None = None
-    consent_external_ai: bool = False
+    consent_external_ai: StrictBool = False
 
     @model_validator(mode="after")
     def _consistent(self) -> "DraftGeneration":
@@ -636,3 +643,79 @@ class DraftView(BaseModel):
     generation: DraftGeneration
     facts_digest: str
     generated_at: datetime
+
+
+# ---- incident response (Milestone 3.4) ---------------------------------------------------------
+
+DEMO_NOTICE = (
+    "Demo only. Nothing is submitted, no bank, company or authority is contacted, "
+    "and no payment is made."
+)
+MAX_AI_DRAFTS_DEFAULT = 3
+
+
+class DraftState(StrEnum):
+    """What the client may show. A stale draft is never returned as current content."""
+
+    NONE = "none"
+    CURRENT = "current"
+    STALE = "stale"  # facts changed after generation. ``draft`` is null until a new one is made
+
+
+class DraftQuota(BaseModel):
+    """AI drafting operations for this incident. Template drafts are not counted."""
+
+    model_config = ConfigDict(frozen=True)
+
+    used: int
+    limit: int
+    remaining: int
+
+
+class ExternalSubmissionView(BaseModel):
+    """What the customer says they did elsewhere. Kavach has not verified it."""
+
+    model_config = ConfigDict(frozen=True)
+
+    channel: str
+    reported_at: datetime
+    reported_by: Literal["customer"] = "customer"
+    verified: Literal[False] = False
+    note: str
+
+
+class IncidentMeta(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    request_id: str
+    persistence: Persistence
+    schema_version: str = INCIDENT_SCHEMA_VERSION
+    demo_only: Literal[True] = True
+    notice: str = DEMO_NOTICE
+    complaint_submitted: Literal[False] = False
+    payment_executed: Literal[False] = False
+
+
+class IncidentResponse(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    incident_id: UUID
+    demo_reference: str
+    status: IncidentStatus
+    revision: int
+    language: Language
+    facts: CustomerFacts
+    intended_amount_provenance: Provenance | None = None
+    plan: ProtectionPlan
+    draft_state: DraftState
+    draft: DraftView | None = None
+    stale_draft_notice: str | None = None
+    ai_drafts: DraftQuota
+    external_submission: ExternalSubmissionView | None = None
+    timeline: list[TimelineEvent]
+    source: SourceInfo
+    warnings: list[str] = Field(default_factory=list)
+    created_at: datetime
+    updated_at: datetime
+    expires_at: datetime
+    meta: IncidentMeta

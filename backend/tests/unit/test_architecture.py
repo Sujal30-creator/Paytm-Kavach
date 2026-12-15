@@ -53,6 +53,7 @@ def test_only_database_modules_import_sqlalchemy_and_asyncpg():
         "app/db/models.py",
         "app/repositories/postgres.py",
         "app/repositories/postgres_payments.py",
+        "app/repositories/postgres_incidents.py",
     }
     assert importers(("sqlalchemy", "asyncpg")) == allowed
 
@@ -64,6 +65,7 @@ def test_alembic_is_confined_to_the_migration_environment():
         "alembic/versions/0001_create_analysis_records.py",
         "alembic/versions/0002_create_payment_tables.py",
         "alembic/versions/0003_restrict_application_table_privileges.py",
+        "alembic/versions/0004_create_incidents.py",
     }
 
 

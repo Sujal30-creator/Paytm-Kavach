@@ -22,6 +22,7 @@ from alembic import command
 from app.core.config import Settings
 from app.db.engine import build_engine
 from app.repositories.postgres import PostgresRepository
+from app.repositories.postgres_incidents import PostgresIncidentRepository
 from app.repositories.postgres_payments import PostgresPaymentRepository
 
 REQUIRED_DATABASE = "kavach_test"
@@ -126,6 +127,7 @@ async def migrated(engine: AsyncEngine, test_database_url: str) -> AsyncEngine:
     await run_alembic(test_database_url, "upgrade", "head")
     async with engine.begin() as connection:
         await connection.execute(text("TRUNCATE TABLE analysis_records CASCADE"))
+        await connection.execute(text("TRUNCATE TABLE incidents"))  # no FK to analysis_records
     return engine
 
 
@@ -137,3 +139,8 @@ async def repository(migrated: AsyncEngine) -> PostgresRepository:
 @pytest.fixture
 async def payment_repository(migrated: AsyncEngine) -> PostgresPaymentRepository:
     return PostgresPaymentRepository(migrated)
+
+
+@pytest.fixture
+async def incident_repository(migrated: AsyncEngine) -> PostgresIncidentRepository:
+    return PostgresIncidentRepository(migrated)

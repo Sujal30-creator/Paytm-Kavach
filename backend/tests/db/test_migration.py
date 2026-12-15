@@ -41,6 +41,7 @@ async def test_upgrade_downgrade_and_reupgrade(engine, test_database_url):
         "analysis_records",
         "payment_confirmations",
         "payment_assessments",
+        "incidents",
         "alembic_version",
     }
 

@@ -1,0 +1,12 @@
+{
+  "primary_category": "suspicious_payment_request",
+  "payment_status": "not_made",
+  "sensitive_info_shared": "no",
+  "reported_problems": [
+    "suspicious_request"
+  ],
+  "language": "en",
+  "customer_confirmed": true,
+  "analysis_id": "00000000-0000-4000-8000-000000000001",
+  "assessment_id": "00000000-0000-4000-8000-000000000002"
+}

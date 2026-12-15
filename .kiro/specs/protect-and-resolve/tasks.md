@@ -1,6 +1,6 @@
 # Phase 3 tasks: Protect and Resolve
 
-Status: Milestones 3.2 (tasks 1 to 3) and 3.3 (tasks 4 to 6) implemented and checked offline on 15 December 2026. Tasks 7 onward have not been started. Spec: `requirements.md` (PI-xx) and `design.md`.
+Status: Milestones 3.2 (tasks 1 to 3), 3.3 (tasks 4 to 6) and 3.4 (tasks 7 to 11) implemented and checked on 15 December 2026 (migration 0004 verified on the local `kavach_test` database only, never hosted). Tasks 12 onward have not been started. Spec: `requirements.md` (PI-xx) and `design.md`.
 Branch `sujal-backend-branch`. Work from `backend/`. The agent never connects to Supabase, runs live AI, reads `.env`, or
 commits. Hosted and live steps are the developer's.
 
@@ -107,64 +107,64 @@ Files: `app/repositories/{incidents,postgres_incidents}.py`, `app/db/models.py`,
 `app/services/{incident_service,incidents/lifecycle}.py`, `app/api/v1/{protection,incidents,router}.py`, `app/api/deps.py`,
 `app/core/{container,logging}.py`, `app/main.py`, `app/maintenance.py`, tests.
 
-- [ ] 7. Incident repository contract, in-memory implementation and lifecycle
+- [x] 7. Incident repository contract, in-memory implementation and lifecycle
   - Objective: storage interface with one shared contract suite, and the lifecycle rules.
   - Depends on: 1.
   - Files: `app/repositories/incidents.py`, `services/incidents/lifecycle.py`, `tests/incident_repository_contract.py`, `tests/unit/test_incident_{repository,lifecycle}.py`.
   - Requirements: PI-01, PI-10, PI-12.
   - Verification: `uv run pytest tests/unit -k "incident_repository or incident_lifecycle"`.
   - Done when: the contract passes for memory (session scope, expiry boundary, compare-and-swap, bounded purge, copies) and every lifecycle transition and rejection is tested.
-  - [ ] 7.1 `IncidentRecord`, the `IncidentRepository` protocol, typed errors (`RevisionConflict`, `ReferenceCollision`) and `InMemoryIncidentRepository` (bounded, logical expiry).
-  - [ ] 7.2 `lifecycle.py`: transition table, timeline events from the injected clock, closed read-only, revision cap.
-  - [ ] 7.3 The shared contract suite and the lifecycle tests.
+  - [x] 7.1 `IncidentRecord`, the `IncidentRepository` protocol, typed errors (`RevisionConflict`, `ReferenceCollision`) and `InMemoryIncidentRepository` (bounded, logical expiry).
+  - [x] 7.2 `lifecycle.py`: transition table, timeline events from the injected clock, closed read-only, revision cap.
+  - [x] 7.3 The shared contract suite and the lifecycle tests.
 
-- [ ] 8. Migration 0004 and the PostgreSQL repository
+- [x] 8. Migration 0004 and the PostgreSQL repository
   - Objective: one secured table, verified on the disposable local database only.
   - Depends on: 7.
   - Files: `app/db/models.py`, `alembic/versions/0004_create_incidents.py`, `app/repositories/postgres_incidents.py`, `app/maintenance.py`, `tests/unit/test_architecture.py`, `tests/db/test_incident_{migration,repository}.py`.
   - Requirements: PI-12.
   - Verification: `TEST_DATABASE_URL=<local kavach_test> uv run pytest -m db`.
   - Done when: `0003` to `0004` upgrades and downgrades locally, RLS is on, no PUBLIC or client privilege remains (catalogue check, fail-closed verification proven with a predefined role), the contract passes for PostgreSQL, and `purge-expired` removes expired incidents.
-  - [ ] 8.1 `IncidentRow` and migration `0004` (table, checks, unique reference, expiry index, then the `0003`-style RLS block for this table only: no grants, no `FORCE`, no default-privilege change). The downgrade drops the table. Run only locally.
-  - [ ] 8.2 `PostgresIncidentRepository`: short sessions, compare-and-swap `UPDATE ... WHERE revision = :expected`, unique-reference violation mapping, sanitised errors.
-  - [ ] 8.3 `db` tests: migration up and down, schema and constraints, RLS flag, no PUBLIC or client privileges, the shared contract, concurrent updates, restart durability, source expiry independence, purge, no raw data columns.
-  - [ ] 8.4 Allow-list `postgres_incidents.py` and the new migration in the architecture test, and extend `purge-expired` to incidents.
+  - [x] 8.1 `IncidentRow` and migration `0004` (table, checks, unique reference, expiry index, then the `0003`-style RLS block for this table only: no grants, no `FORCE`, no default-privilege change). The downgrade drops the table. Run only locally.
+  - [x] 8.2 `PostgresIncidentRepository`: short sessions, compare-and-swap `UPDATE ... WHERE revision = :expected`, unique-reference violation mapping, sanitised errors.
+  - [x] 8.3 `db` tests: migration up and down, schema and constraints, RLS flag, no PUBLIC or client privileges, the shared contract, concurrent updates, restart durability, source expiry independence, purge, no raw data columns.
+  - [x] 8.4 Allow-list `postgres_incidents.py` and the new migration in the architecture test, and extend `purge-expired` to incidents.
 
-- [ ] 9. IncidentService, wiring, limits and CORS
+- [x] 9. IncidentService, wiring, limits and CORS
   - Objective: orchestration with ownership and the AI path.
   - Depends on: 3, 5, 6, 7.
-  - Files: `app/services/incident_service.py`, `app/api/deps.py`, `app/core/container.py`, `app/main.py`, `tests/unit/test_incident_service.py`.
+  - Files: `app/services/incident_service.py`, `app/api/deps.py`, `app/core/container.py`, `app/main.py`, `tests/api/test_incidents.py`, `tests/api/test_incidents_gemini.py`.
   - Requirements: PI-01, PI-05, PI-06, PI-08, PI-10, PI-13.
-  - Verification: `uv run pytest tests/unit/test_incident_service.py tests/api/test_cors.py tests/api/test_body_limit.py`.
+  - Verification: `uv run pytest tests/api/test_incidents.py tests/api/test_incidents_gemini.py tests/api/test_cors.py`. The service is tested through the real HTTP stack with stub and failing repositories (deviation: no separate `test_incident_service.py`).
   - Done when: the service creates, reads, patches and drafts through stub repositories and providers with correct ownership, error mapping and no write before the pure computation.
-  - [ ] 9.1 `IncidentService`: `plan`, `create` (ownership of analysis and assessment, assessment-belongs-to-analysis, prefill, confirmation, reference generation with collision retry), `get`, `patch` with the lifecycle.
-  - [ ] 9.2 Draft path: consent check, cap, `template` mode, `ai` mode under `LiveAdmission` and `call_with_budget`, validators, atomic save of draft and timeline, no fallback, `ai_*` errors untouched.
-  - [ ] 9.3 Wiring: `incident_repository` in `AppContainer` and `create_app` (memory or PostgreSQL, shared engine, closed at shutdown), `get_incident_service`, body-limit patterns for the four new routes, `PATCH` in `ALLOWED_METHODS`.
-  - [ ] 9.4 Unit tests with stubs: repository failures map to 503, closed and invalid transitions, draft cap, consent, no AI call on get or patch, source expiry yields `source_available = false`.
+  - [x] 9.1 `IncidentService`: `plan`, `create` (ownership of analysis and assessment, assessment-belongs-to-analysis, prefill, confirmation, reference generation with collision retry), `get`, `patch` with the lifecycle.
+  - [x] 9.2 Draft path: consent check, cap, `template` mode, `ai` mode under `LiveAdmission` and `call_with_budget`, validators, atomic save of draft and timeline, no fallback, `ai_*` errors untouched.
+  - [x] 9.3 Wiring: `incident_repository` in `AppContainer` and `create_app` (memory or PostgreSQL, shared engine, closed at shutdown), `get_incident_service`, body-limit patterns for the four new routes, `PATCH` in `ALLOWED_METHODS`.
+  - [x] 9.4 Unit tests with stubs: repository failures map to 503, closed and invalid transitions, draft cap, consent, no AI call on get or patch, a source removed early (for example evicted from memory) yields `source_state = removed_early` and `source_available = false`, while a source that expires ends the incident (`incident_not_found`).
 
-- [ ] 10. Endpoints and OpenAPI
+- [x] 10. Endpoints and OpenAPI
   - Objective: the five routes, thin.
   - Depends on: 9.
   - Files: `app/api/v1/{protection,incidents,router}.py`, `tests/api/test_openapi.py`.
   - Requirements: PI-11.
   - Verification: `uv run pytest tests/api`.
   - Done when: the five endpoints answer as in design section 10 and the nine existing endpoints are unchanged.
-  - [ ] 10.1 Routes for plan (200), create (201 and `Location`), get (200), draft (200), patch (200) with `response_model`s and the error responses.
-  - [ ] 10.2 OpenAPI summaries, descriptions and the "demo only, nothing is submitted" statement, money as strings, language enum, new schemas.
-  - [ ] 10.3 Compatibility check: the existing path list, schemas and Phase 1 and 2 API tests pass, additive test amendments only.
+  - [x] 10.1 Routes for plan (200), create (201 and `Location`), get (200), draft (200), patch (200) with `response_model`s and the error responses.
+  - [x] 10.2 OpenAPI summaries, descriptions and the "demo only, nothing is submitted" statement, money as strings, language enum, new schemas.
+  - [x] 10.3 Compatibility check: the existing path list, schemas and Phase 1 and 2 API tests pass, additive test amendments only.
 
-- [ ] 11. API and integration tests
+- [x] 11. API and integration tests
   - Objective: scenarios A to J through HTTP.
   - Depends on: 10.
   - Files: `tests/api/test_incidents.py`, `tests/api/test_protection_plan.py`, `tests/db/test_incident_app_postgres.py`.
   - Requirements: PI-01 to PI-15.
   - Verification: `uv run pytest tests/api -k "incident or protection"` and `-m db`.
   - Done when: every scenario of design section 18 passes and every error code of section 10.1 is reached.
-  - [ ] 11.1 Scenarios A to G through the API (mock mode): plan, create from an assessment, independent incident, wrong amount (4500.00), wrong recipient, sensitive information, missing information, Hindi plan and draft with identical numbers.
-  - [ ] 11.2 Ownership, expiry and validation: other-session 404s (identical bodies), expired incident and sources, body limit and CORS `PATCH`, closed incident, invalid transitions, stale draft after `update_facts`.
-  - [ ] 11.3 AI paths: consent required, cap reached, provider unavailable (scenario J) with the plan still readable and an explicit template retry, no mock fallback in live mode, no AI call on `GET` or `PATCH`, privacy sentinels in logs and bodies.
-  - [ ] 11.4 `db`: memory and PostgreSQL give identical API bodies, retrieval after an application restart (scenario H), purge of expired incidents.
-- [ ] Checkpoint 3.4
+  - [x] 11.1 Scenarios A to G through the API (mock mode): plan, create from an assessment, independent incident, wrong amount (4500.00), wrong recipient, sensitive information, missing information, Hindi plan and draft with identical numbers.
+  - [x] 11.2 Ownership, expiry and validation: other-session 404s (identical bodies), expired incident and sources, body limit and CORS `PATCH`, closed incident, invalid transitions, stale draft after `update_facts`.
+  - [x] 11.3 AI paths: consent required, cap reached, provider unavailable (scenario J) with the plan still readable and an explicit template retry, no mock fallback in live mode, no AI call on `GET` or `PATCH`, privacy sentinels in logs and bodies.
+  - [x] 11.4 `db`: memory and PostgreSQL give identical API bodies, retrieval after an application restart (scenario H), purge of expired incidents.
+- [x] Checkpoint 3.4
   - Completed: repositories, migration `0004` (local only), service, five endpoints, scenario tests.
   - Verification: `uv sync --locked`, `ruff check`, `ruff format --check`, `uv run pytest`, and `uv run pytest -m db` on the validated local database.
   - Proceed when: scenarios A to J pass and the developer approves the API shape.

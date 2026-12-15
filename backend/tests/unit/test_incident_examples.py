@@ -3,8 +3,17 @@
 import json
 
 import pytest
+from pydantic import TypeAdapter
 
-from app.schemas.incident import CreateIncidentRequest, DraftView, ProtectionPlan
+from app.schemas.incident import (
+    CreateIncidentRequest,
+    DraftRequest,
+    DraftView,
+    IncidentResponse,
+    PatchRequest,
+    PlanRequest,
+    ProtectionPlan,
+)
 from tests.incident_examples import EXAMPLES_DIR, build_examples, render
 
 EXAMPLES = build_examples()
@@ -28,9 +37,22 @@ def test_examples_validate_against_the_implemented_schemas_and_use_current_field
             assert plan.meta.ai_used is False
         elif name.startswith("draft_"):
             DraftView.model_validate(value)
-        else:
+        elif name.startswith("incident_"):
+            response = IncidentResponse.model_validate(value)
+            assert response.meta.demo_only and response.meta.complaint_submitted is False
+            assert response.meta.request_id == "0123456789abcdef"
+            assert response.demo_reference in ("KVC-DEMO-ABCDEFGH", "KVC-DEMO-JKLMNPQR")
+        elif name.startswith("request_plan_"):
+            PlanRequest.model_validate(value)
+        elif name.startswith("request_incident_create_") or name.startswith("create_request_"):
             CreateIncidentRequest.model_validate(value)
             assert "payment_status" in value and "primary_category" in value
+        elif name.startswith("request_incident_draft_"):
+            DraftRequest.model_validate(value)
+        elif name.startswith("request_incident_"):
+            TypeAdapter(PatchRequest).validate_python(value)
+        else:
+            raise AssertionError(f"unclassified example {name}")
 
 
 def test_no_example_directory_file_is_orphaned():

@@ -1,0 +1,111 @@
+{
+  "language": "en",
+  "classification": {
+    "primary_category": "other",
+    "primary_source": "suggested",
+    "suggested_primary": "other",
+    "other_reason": "no_rule_matched",
+    "additional_concerns": [],
+    "concerns": [],
+    "observations": [
+      {
+        "code": "significant_overpayment",
+        "applies_to": "proposed_payment_only"
+      },
+      {
+        "code": "amount_mismatch",
+        "applies_to": "proposed_payment_only"
+      }
+    ],
+    "complete": true
+  },
+  "situation": {
+    "key": "not_made_with_proposal",
+    "headline": "You have not paid yet.",
+    "summary": "The payment screen shows ₹4,999. The amount on record for this request is ₹499. Please check the amount and the recipient before you go ahead.",
+    "note": null
+  },
+  "discrepancy": null,
+  "context": {
+    "analysis_available": true,
+    "assessment_available": true,
+    "financial_intent": "payment_request",
+    "message_category": "utility_bill",
+    "urgency_present": false,
+    "prefilled_intended_amount": {
+      "amount": "499.00",
+      "currency": "INR",
+      "provenance": "prefilled_from_assessment",
+      "source": "grounded_text"
+    },
+    "proposed_amount": {
+      "amount": "4999.00",
+      "currency": "INR",
+      "provenance": "proposed_payment",
+      "source": null
+    },
+    "assessment_outcome": "strong_warning",
+    "assessment_signals": [
+      "significant_overpayment",
+      "amount_mismatch"
+    ],
+    "recipient_signal": "identifier_match"
+  },
+  "actions": [
+    {
+      "code": "do_not_pay_until_checked",
+      "priority": "immediate",
+      "basis": "general_practice",
+      "text": "Do not pay yet. First check the amount and who is asking for the money.",
+      "resource_ids": []
+    },
+    {
+      "code": "never_share_secrets",
+      "priority": "immediate",
+      "basis": "general_practice",
+      "text": "Never share an OTP, UPI PIN, card PIN, CVV or password with anyone, even if they say they are from a bank or Paytm.",
+      "resource_ids": []
+    },
+    {
+      "code": "recheck_amount_and_payee",
+      "priority": "immediate",
+      "basis": "general_practice",
+      "text": "Before you confirm, compare the amount and the recipient on the payment screen with what you were told.",
+      "resource_ids": []
+    },
+    {
+      "code": "save_evidence",
+      "priority": "follow_up",
+      "basis": "general_practice",
+      "text": "Keep screenshots, messages, the transaction date and any reference number. Do not edit them.",
+      "resource_ids": []
+    }
+  ],
+  "resources": [],
+  "needs_more_information": [],
+  "next_steps": [
+    "create_incident"
+  ],
+  "limitations": [
+    {
+      "code": "guidance_is_general",
+      "text": "These steps are general guidance. They are not specific to your bank or account."
+    },
+    {
+      "code": "not_legal_or_financial_advice",
+      "text": "This is not legal or financial advice."
+    },
+    {
+      "code": "demo_no_complaint_submitted",
+      "text": "This is a demo. No complaint has been submitted to any bank, company or authority."
+    }
+  ],
+  "meta": {
+    "guidance_version": "2026-12-15.1",
+    "resources_version": "2026-12-15.1",
+    "schema_version": "1",
+    "ai_used": false,
+    "language": "en",
+    "translation_note": null
+  }
+}

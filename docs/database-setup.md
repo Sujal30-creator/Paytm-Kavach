@@ -65,11 +65,12 @@ Three migrations exist:
 | `0001` | `0001_create_analysis_records` | the `analysis_records` table and its index |
 | `0002` | `0002_create_payment_tables` | `payment_confirmations` and `payment_assessments`, RLS enabled, no policies |
 | `0003` | `0003_restrict_application_table_privileges` | RLS on all three application tables and **revokes** `PUBLIC`, `anon` and `authenticated` privileges on them (roles that do not exist are skipped, so a plain local PostgreSQL works). It then verifies the result and fails the whole upgrade if anything is left. It does not touch `service_role`, `postgres`, ownership, default privileges, other tables or roles. See `supabase-security-review.md` section 17 |
+| `0004` | `0004_create_incidents` | One new table, `incidents` (Phase 3). Created and secured in the same transaction with the `0003` approach: RLS on, no policy, `PUBLIC`, `anon` and `authenticated` privileges revoked, then verified fail-closed (including `MAINTAIN` on PostgreSQL 17 and later). No foreign key to `analysis_records` or the payment tables. **The downgrade drops only `incidents` and so deletes every stored incident.** Verified locally only (Milestone 3.4). It has NOT been applied to the hosted database, which needs a separate, explicit developer decision |
 
 The app **never** runs migrations. Run them yourself, from `backend/`:
 ```bash
-uv run alembic upgrade head      # apply (0001 -> 0003 runs as ONE transaction)
-uv run alembic current           # show the revision (expect 0003 (head))
+uv run alembic upgrade head      # apply (each upgrade runs as ONE transaction)
+uv run alembic current           # show the revision (expect 0004 (head) once 0004 is applied)
 uv run alembic downgrade base    # reverse (drops the tables: back up first on any real database)
 ```
 **Downgrade is not a full reversal of `0003`.** Its `downgrade()` does nothing on purpose, because the removed

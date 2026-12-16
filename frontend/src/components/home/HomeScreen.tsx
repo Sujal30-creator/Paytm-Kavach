@@ -1,0 +1,186 @@
+"use client";
+
+import {
+  CheckIcon,
+  ChevronDownIcon,
+  DocumentIcon,
+  LifebuoyIcon,
+  LockIcon,
+  MessageIcon,
+  ShieldIcon,
+  UploadImageIcon,
+} from "@/components/Icons";
+import { Button } from "@/components/ui/Button";
+import type { Copy } from "@/lib/copy";
+import { SAMPLE_MESSAGES } from "@/lib/samples";
+import type { Language } from "@/lib/types";
+
+export type InputMode = "text" | "image";
+
+interface HomeScreenProps {
+  copy: Copy;
+  language: Language;
+  onStartCheck: (mode: InputMode, sampleId?: string) => void;
+  /**
+   * Opens the guided help journey. It is undefined until that journey exists, in which case the entry is shown
+   * with an honest "not available yet" status instead of a button that does nothing.
+   */
+  onStartHelp?: () => void;
+}
+
+export function HomeScreen({ copy, language, onStartCheck, onStartHelp }: HomeScreenProps) {
+  const home = copy.home;
+  const helpAvailable = Boolean(onStartHelp);
+
+  return (
+    <div className="k-home">
+      <div className="k-home__primary">
+        <section className="k-intro" aria-labelledby="home-heading">
+          <h1 id="home-heading" tabIndex={-1} data-screen-heading className="k-h1">
+            {home.headline}
+          </h1>
+          <p className="k-lead">{home.lead}</p>
+        </section>
+
+        <section className="k-card k-check" aria-labelledby="check-heading">
+          <h2 id="check-heading" className="k-h2">
+            {home.checkTitle}
+          </h2>
+          <p className="k-muted">{home.checkLead}</p>
+          <div className="k-choices">
+            <button type="button" className="k-choice" onClick={() => onStartCheck("text")}>
+              <span className="k-choice__icon">
+                <MessageIcon aria-hidden="true" />
+              </span>
+              <span className="k-choice__text">
+                <strong>{home.pasteTitle}</strong>
+                <small>{home.pasteHint}</small>
+              </span>
+            </button>
+            <button type="button" className="k-choice" onClick={() => onStartCheck("image")}>
+              <span className="k-choice__icon">
+                <UploadImageIcon aria-hidden="true" />
+              </span>
+              <span className="k-choice__text">
+                <strong>{home.uploadTitle}</strong>
+                <small>{home.uploadHint}</small>
+              </span>
+            </button>
+          </div>
+
+          <details className="k-samples">
+            <summary className="k-samples__summary">
+              <span>{home.samplesTitle}</span>
+              <ChevronDownIcon className="k-samples__chevron" />
+            </summary>
+            <p className="k-hint">{home.samplesHint}</p>
+            <ul className="k-samples__list">
+              {SAMPLE_MESSAGES.filter((sample) => sample.onHome).map((sample) => (
+                <li key={sample.id}>
+                  <button
+                    type="button"
+                    className="k-sample"
+                    lang={sample.id === "hindi_financial" ? "hi" : undefined}
+                    onClick={() => onStartCheck("text", sample.id)}
+                  >
+                    {language === "hi" ? sample.labelHi : sample.label}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </details>
+        </section>
+
+        <section className="k-privacy" aria-labelledby="privacy-heading">
+          <h2 id="privacy-heading" className="k-h3">
+            <LockIcon aria-hidden="true" /> {home.privacyTitle}
+          </h2>
+          <ul className="k-privacy__list">
+            <li>
+              <CheckIcon aria-hidden="true" />
+              {home.privacyDemo}
+            </li>
+            <li>
+              <CheckIcon aria-hidden="true" />
+              {home.privacySynthetic}
+            </li>
+            <li>
+              <CheckIcon aria-hidden="true" />
+              {home.privacySecrets}
+            </li>
+          </ul>
+        </section>
+      </div>
+
+      <div className="k-home__secondary">
+        <section className="k-card k-help" aria-labelledby="help-heading">
+          <div className="k-help__head">
+            <span className="k-help__icon">
+              <LifebuoyIcon aria-hidden="true" />
+            </span>
+            <h2 id="help-heading" className="k-h3">
+              {home.helpTitle}
+            </h2>
+          </div>
+          <p className="k-muted">{home.helpBody}</p>
+          {helpAvailable ? (
+            <Button variant="secondary" block onClick={onStartHelp}>
+              {home.helpAction}
+            </Button>
+          ) : (
+            <>
+              <Button variant="secondary" block disabled aria-describedby="help-unavailable">
+                {home.helpAction}
+              </Button>
+              <p id="help-unavailable" className="k-status-note">
+                <span className="k-chip k-chip--neutral">{home.helpStatus}</span>
+                <span>{home.helpUnavailable}</span>
+              </p>
+            </>
+          )}
+        </section>
+
+        <section className="k-coverage" aria-labelledby="coverage-heading">
+          <h2 id="coverage-heading" className="k-h3">
+            {home.coverageTitle}
+          </h2>
+          <ul className="k-coverage__list">
+            <CoverageItem icon={<ShieldIcon />} title={home.prevent.title} body={home.prevent.body} status={home.availableNow} available />
+            <CoverageItem icon={<LifebuoyIcon />} title={home.protect.title} body={home.protect.body} status={home.comingNext} available={false} />
+            <CoverageItem icon={<DocumentIcon />} title={home.resolve.title} body={home.resolve.body} status={home.comingNext} available={false} />
+          </ul>
+        </section>
+
+      </div>
+    </div>
+  );
+}
+
+function CoverageItem({
+  icon,
+  title,
+  body,
+  status,
+  available,
+}: {
+  icon: React.ReactNode;
+  title: string;
+  body: string;
+  status: string;
+  available: boolean;
+}) {
+  return (
+    <li className="k-coverage__item">
+      <span className="k-coverage__icon" aria-hidden="true">
+        {icon}
+      </span>
+      <span className="k-coverage__text">
+        <span className="k-coverage__title">
+          <strong>{title}</strong>
+          <span className={`k-chip ${available ? "k-chip--positive" : "k-chip--neutral"}`}>{status}</span>
+        </span>
+        <span className="k-muted">{body}</span>
+      </span>
+    </li>
+  );
+}

@@ -1,9 +1,5 @@
-import { KavachWorkbench } from "@/components/KavachWorkbench";
+import { KavachApp } from "@/components/KavachApp";
 
 export default function Home() {
-  return (
-    <main className="min-h-screen bg-slate-50 text-slate-950">
-      <KavachWorkbench />
-    </main>
-  );
+  return <KavachApp />;
 }

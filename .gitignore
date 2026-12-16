@@ -14,7 +14,9 @@ dist/
 downloads/
 eggs/
 .eggs/
-lib/
+# Python build output only. Scoped so that frontend/src/lib/ (TypeScript source) is not ignored.
+/lib/
+/backend/lib/
 lib64/
 parts/
 sdist/

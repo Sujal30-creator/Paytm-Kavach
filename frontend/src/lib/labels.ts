@@ -1,70 +1,5 @@
 import type { Language, Outcome, RecipientStatus, Severity } from "./types";
 
-export interface SampleFixture {
-  id: string;
-  label: string;
-  tag: string;
-  text: string;
-  suggestedMerchantId?: string;
-  suggestedAmount?: string;
-  hint: string;
-}
-
-export const SAMPLE_MESSAGES: SampleFixture[] = [
-  {
-    id: "pay_electricity_499_pending",
-    label: "₹499 Electricity Bill",
-    tag: "Primary demo",
-    text: "Your electricity bill of INR 499 is pending. Please complete payment to sunrise.power@kavachdemo before 20 December.",
-    suggestedMerchantId: "mch_sunrise_power",
-    suggestedAmount: "4999.00",
-    hint: "Try entering ₹4,999 to Sunrise Power Ltd to see the ₹4,500 overpayment warning.",
-  },
-  {
-    id: "pay_gas_799_to_handle",
-    label: "₹799 Gas Bill",
-    tag: "Recipient conflict",
-    text: "Your gas bill of INR 799 is due. Please pay nilgiri.gas@kavachdemo before 20 December.",
-    suggestedMerchantId: "mch_greenfield_water",
-    suggestedAmount: "799.00",
-    hint: "Try choosing Greenfield Water Board with ₹799 to see a recipient conflict at equal amounts.",
-  },
-  {
-    id: "multiple_amounts_ambiguous",
-    label: "₹500 or ₹1,000",
-    tag: "Competing amounts",
-    text: "Transfer either INR 500 or INR 1000.",
-    suggestedAmount: "500.00",
-    hint: "Triggers confirmation_required so you can choose between competing amounts.",
-  },
-  {
-    id: "multiple_amounts_unambiguous",
-    label: "₹1,500 Total / ₹500 Due",
-    tag: "Partial payment",
-    text: "Your outstanding bill is INR 1500. You have already paid INR 1000. Please pay the remaining INR 500.",
-    suggestedAmount: "1500.00",
-    hint: "Enter ₹1,500 to see Kavach explain that ₹1,500 matches the bill total instead of the ₹500 balance.",
-  },
-  {
-    id: "pay_confirmation_water",
-    label: "₹1,250 Water Receipt",
-    tag: "Already paid",
-    text: "We have received your payment of INR 1250 for the water bill. Thank you.",
-    suggestedMerchantId: "mch_greenfield_water",
-    suggestedAmount: "1250.00",
-    hint: "Shows review_required because the message states payment was already received.",
-  },
-  {
-    id: "hindi_financial",
-    label: "₹1,200 Hindi Bill",
-    tag: "Devanagari",
-    text: "आपका बिजली बिल ₹ 1,200 बकाया है। कृपया 15 तारीख तक भुगतान करें।",
-    suggestedMerchantId: "mch_ujala_vidyut",
-    suggestedAmount: "1200.00",
-    hint: "Hindi electricity bill fixture with unclear recipient.",
-  },
-];
-
 export const OUTCOME_META: Record<
   Outcome,
   {
@@ -206,4 +141,18 @@ export function labelSignalCode(code: string): string {
 
 export function labelEnum(value: string): string {
   return value.replace(/_/g, " ");
+}
+
+const PURPOSE_HINDI: Record<string, string> = {
+  "electricity bill": "बिजली बिल",
+  "gas bill": "गैस बिल",
+  "water bill": "पानी का बिल",
+  "payment request": "भुगतान अनुरोध",
+  "loan repayment": "ऋण वापसी",
+};
+
+/** The payment purpose read from a request, in the customer's language where a translation exists. */
+export function labelPurpose(purpose: string, language: Language): string {
+  if (language === "en") return purpose;
+  return PURPOSE_HINDI[purpose.toLowerCase()] ?? purpose;
 }

@@ -1,16 +1,22 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Paytm Kavach — Demo Payment Review",
+  title: "Paytm Kavach — Check before you pay",
   description:
-    "AI-powered financial trust assistant prototype for comparing payment messages and screenshots before paying.",
+    "A demonstration of AI-assisted payment protection: compare a payment request with the payment you are about to make. Synthetic data only.",
+};
+
+export const viewport: Viewport = {
+  themeColor: "#071D3B",
+  width: "device-width",
+  initialScale: 1,
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className="h-full antialiased">
-      <body className="min-h-full font-sans text-slate-900">{children}</body>
+    <html lang="en">
+      <body>{children}</body>
     </html>
   );
 }

@@ -283,3 +283,19 @@ export interface ApiErrorBody {
     request_id: string;
   };
 }
+
+export type DependencyStatus = "operational" | "configured" | "unavailable" | "disabled";
+
+export interface ReadinessModes {
+  ai_provider: "mock" | "gemini";
+  ai_execution_mode: "mock" | "live";
+  persistence: "memory" | "postgres";
+}
+
+/** GET /api/v1/health/ready. A 503 answer uses this body too (it is not the error envelope). */
+export interface ReadinessResponse {
+  status: "ready" | "not_ready";
+  version: string;
+  modes: ReadinessModes;
+  dependencies: Record<string, DependencyStatus>;
+}

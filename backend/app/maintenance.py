@@ -2,7 +2,8 @@
 
     uv run python -m app.maintenance purge-expired
 
-``purge-expired`` physically deletes analysis records whose retention period has ended. Reads
+``purge-expired`` physically deletes analysis records and incidents whose retention period has ended
+(incidents have no foreign key to their source, so they are purged explicitly). Reads
 already hide expired records, so this only reclaims space. It deletes in batches of
 ``CLEANUP_BATCH_SIZE``, prints only a count, never prints connection details or stored data,
 refuses to run in memory mode, and is never scheduled automatically.
@@ -41,14 +42,33 @@ def _default_repository(settings: Settings) -> Any:
     return PostgresRepository(build_engine(settings, null_pool=True))
 
 
-async def _run_purge(settings: Settings, factory: Callable[[Settings], Any], now: datetime) -> int:
-    repository = factory(settings)
+def _default_incident_repository(settings: Settings) -> Any:
+    from app.db.engine import build_engine
+    from app.repositories.postgres_incidents import PostgresIncidentRepository
+
+    return PostgresIncidentRepository(build_engine(settings, null_pool=True))
+
+
+async def _purge_with(repository: Any, settings: Settings, now: datetime) -> int:
     try:
         return await purge_expired(repository, batch_size=settings.cleanup_batch_size, now=now)
     finally:
         closer = getattr(repository, "aclose", None)
         if closer is not None:
             await closer()
+
+
+async def _run_purge(
+    settings: Settings,
+    factory: Callable[[Settings], Any],
+    now: datetime,
+    incident_factory: Callable[[Settings], Any] | None = None,
+) -> tuple[int, int]:
+    """Returns ``(analysis records deleted, incidents deleted)``."""
+    incidents = 0
+    if incident_factory is not None:
+        incidents = await _purge_with(incident_factory(settings), settings, now)
+    return await _purge_with(factory(settings), settings, now), incidents
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -63,6 +83,7 @@ def main(
     *,
     settings: Settings | None = None,
     repository_factory: Callable[[Settings], Any] = _default_repository,
+    incident_factory: Callable[[Settings], Any] | None = None,
     clock: Callable[[], datetime] = utc_now,
 ) -> int:
     build_parser().parse_args(argv)  # only one command exists, so it is purge-expired
@@ -78,14 +99,20 @@ def main(
             file=sys.stderr,
         )
         return 2
+    if incident_factory is None and repository_factory is _default_repository:
+        incident_factory = _default_incident_repository  # injected test repositories opt out
     try:
-        count = asyncio.run(_run_purge(settings, repository_factory, clock()))
+        count, incidents = asyncio.run(
+            _run_purge(settings, repository_factory, clock(), incident_factory)
+        )
     except RepositoryUnavailable:
         print("error: the database is unavailable. Nothing was deleted.", file=sys.stderr)
         return 1
     except RepositoryError:
         print("error: the cleanup failed. Check the database and try again.", file=sys.stderr)
         return 1
+    if incidents:
+        print(f"Deleted {incidents} expired incident(s).")
     print(f"Deleted {count} expired analysis record(s).")
     return 0
 

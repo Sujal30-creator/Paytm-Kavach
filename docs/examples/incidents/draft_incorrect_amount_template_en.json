@@ -1,0 +1,123 @@
+{
+  "language": "en",
+  "draft_kind": "payment_complaint",
+  "subject": "Request to review a payment with an incorrect amount",
+  "summary": "I am writing to request a review of a payment with an incorrect amount. Please see the details below.",
+  "confirmed_details": [
+    {
+      "code": "concern",
+      "label": "Concern",
+      "value": "Payment with an incorrect amount",
+      "amount": null,
+      "currency": null,
+      "provenance": null,
+      "provenance_note": null
+    },
+    {
+      "code": "payment_status",
+      "label": "Payment status",
+      "value": "A payment was made by me, as I report",
+      "amount": null,
+      "currency": null,
+      "provenance": null,
+      "provenance_note": null
+    },
+    {
+      "code": "reported_amount",
+      "label": "Amount I report paying",
+      "value": "₹4,999",
+      "amount": "4999.00",
+      "currency": "INR",
+      "provenance": "customer_entered",
+      "provenance_note": "Entered by me"
+    },
+    {
+      "code": "intended_amount",
+      "label": "Amount I intended",
+      "value": "₹499",
+      "amount": "499.00",
+      "currency": "INR",
+      "provenance": "customer_entered",
+      "provenance_note": "Entered by me"
+    },
+    {
+      "code": "incident_date",
+      "label": "Date I report",
+      "value": "2026-12-14",
+      "amount": null,
+      "currency": null,
+      "provenance": null,
+      "provenance_note": null
+    },
+    {
+      "code": "payment_method",
+      "label": "Payment method",
+      "value": "UPI",
+      "amount": null,
+      "currency": null,
+      "provenance": null,
+      "provenance_note": null
+    },
+    {
+      "code": "problems",
+      "label": "Problems I selected",
+      "value": "a wrong amount",
+      "amount": null,
+      "currency": null,
+      "provenance": null,
+      "provenance_note": null
+    }
+  ],
+  "discrepancy": {
+    "intended_amount": "499.00",
+    "reported_amount": "4999.00",
+    "difference": "4500.00",
+    "direction": "over",
+    "currency": "INR",
+    "basis": "customer_reported",
+    "direction_text": "The amount in my report is higher than the amount I intended.",
+    "text": "I intended an amount of ₹499, but the amount in my report is ₹4,999, a difference of ₹4,500."
+  },
+  "requested_assistance": "Please review this payment and advise what steps are available to set the amount right.",
+  "evidence_checklist": [
+    "A screenshot or receipt of the payment, if you have one",
+    "The date and time shown in your payment app or bank statement",
+    "The message, call details or request connected to the payment, if any",
+    "The transaction reference shown in your app, only if you already have it"
+  ],
+  "missing_information": [],
+  "missing_information_text": [],
+  "copy_text": "Subject: Request to review a payment with an incorrect amount\n\nI am writing to request a review of a payment with an incorrect amount. Please see the details below.\n\nDetails I am reporting:\n- Concern: Payment with an incorrect amount\n- Payment status: A payment was made by me, as I report\n- Amount I report paying: ₹4,999 (Entered by me)\n- Amount I intended: ₹499 (Entered by me)\n- Date I report: 2026-12-14\n- Payment method: UPI\n- Problems I selected: a wrong amount\n\nI intended an amount of ₹499, but the amount in my report is ₹4,999, a difference of ₹4,500.\nThe amount in my report is higher than the amount I intended.\n\nPlease review this payment and advise what steps are available to set the amount right.\n\nEvidence I can share:\n- A screenshot or receipt of the payment, if you have one\n- The date and time shown in your payment app or bank statement\n- The message, call details or request connected to the payment, if any\n- The transaction reference shown in your app, only if you already have it\n\nNote: This is a draft prepared by Kavach for you to review. It has not been sent to anyone. Kavach does not submit complaints, and this draft is not an official acknowledgement. Check every detail and change anything that is not right before you use it.\nThe wording comes from Kavach's fixed templates. No AI was used.",
+  "review_notice": "This is a draft prepared by Kavach for you to review. It has not been sent to anyone. Kavach does not submit complaints, and this draft is not an official acknowledgement. Check every detail and change anything that is not right before you use it.",
+  "generation_notice": "The wording comes from Kavach's fixed templates. No AI was used.",
+  "limitations": [
+    {
+      "code": "draft_for_your_review",
+      "text": "This draft needs your review before any use."
+    },
+    {
+      "code": "not_submitted",
+      "text": "Nothing has been submitted to any bank, company or authority."
+    },
+    {
+      "code": "no_complaint_number",
+      "text": "This draft has no complaint number. Any number is given by the organisation you contact."
+    },
+    {
+      "code": "not_legal_or_financial_advice",
+      "text": "This is not legal or financial advice."
+    }
+  ],
+  "generation": {
+    "mode": "template",
+    "execution": "template",
+    "ai_used": false,
+    "provider": null,
+    "model": null,
+    "prompt_version": null,
+    "template_version": "1",
+    "consent_external_ai": false
+  },
+  "facts_digest": "828154cb26ee497fd546cafff9e2009bc15493d24c5f5bab47445ffbf5e94815",
+  "generated_at": "2026-12-15T10:00:00Z"
+}

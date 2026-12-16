@@ -6,6 +6,8 @@ criteria are met at the metadata level, as developer-reported evidence. An actua
 request, the hosted schema constraints, and several dashboard fields were NOT verified and are listed in
 section 20.4.** The agent did not run any hosted check.
 
+**Phase 3 (15 December 2026): migration `0004` (the `incidents` table) has also been applied by the developer.
+Section 21 records the evidence and its limits.**
 - Sections 1 to 14 are the review procedure prepared in Task 15.1. The agent did not connect to
   Supabase or run any SQL in it, and did not read `.env`.
 - **Section 16 records the evidence the developer reported** after running the review. The agent did not
@@ -1403,3 +1405,78 @@ limitations or optional hardening. Two inexpensive optional checks you may run i
    Expected: `401`, `403` or an error body about permissions (not `200` with rows). Do not paste the key or the
    project reference anywhere. Record only the status code.
 2. **Hosted schema.** Run queries B1, B2 and B3 (section 11) and compare with the expectations there.
+
+## 21. Hosted migration 0004 evidence (Phase 3 Task 15.1, 15 December 2026)
+**Who collected what.** The developer ran the tools. The agent did not connect to Supabase, run the migration or
+take the backup. The agent read the two sanitised reports and the backup manifest on disk
+(`backend/artifacts/evaluations/incident_migration_preflight.json`, `incident_migration_postflight.json`, and the
+manifest beside the archive) and did **not** open, decode, hash or restore the archive. The reports are produced by
+`scripts/verify_incident_migration.py`. The agent cannot independently prove they came from the hosted database, so
+this is developer evidence, not independent verification. Offline tests of the tools (synthetic metadata, and the
+disposable local database) show the tools work. They show nothing about Supabase.
+
+### 21.1 Developer-reported figures compared with the reports
+| Reported | Found in the artifacts | Result |
+|---|---|---|
+| `alembic current` 0003, `alembic heads` 0004 (head) before | Preflight P01 revision `0003`, P02 repository head `0004` | consistent |
+| Preflight passed | `status: pass`, 18 checks (P01 to P18), none failed, 14 read-only statements, read-only transaction confirmed | consistent |
+| `pg_dump` and `pg_restore` 17.12 | Manifest: `pg_dump (PostgreSQL) 17.12 (Homebrew)`. Server 17.12. `pg_restore` version is not in any artifact | `pg_dump` consistent, `pg_restore` developer-reported only |
+| Backup at revision 0003, size 32443 bytes | Manifest: revision `0003`, 32443 bytes, format `custom`. The archive file on disk is 32443 bytes | consistent |
+| Table-of-contents and full-decode validation passed | Manifest lists both validations. `restore_tested: false` | consistent |
+| No restoration test | `restore_tested: false` | consistent |
+| Postflight revision 0004, status passed, read-only confirmed | `status: pass`, Q01 revision `0004`, 18 statements, `read_only_confirmed: true`. All 21 checks pass | consistent |
+| Application ready, mock AI, postgres persistence, database and analysis store operational | no artifact | **developer-reported only** |
+| English demo 10/10, 77 checks. Hindi demo 10/10, 77 checks. Combined 20/20 and 154 | no artifact. 77 + 77 = 154 | **developer-reported only** |
+| `alembic upgrade 0004` exit status | not reported. Revision `0004` in the postflight shows it took effect | inferred, not stated |
+
+Timeline from the reports: preflight 16:40:02Z, backup 16:40:35Z (12.2 s), postflight 16:41:55Z. The postflight
+"incidents is empty" check passed, so it ran before the demonstrations.
+
+### 21.2 Hosted state of `incidents` after the migration (postflight, all required checks PASS)
+| Item | Result |
+|---|---|
+| Alembic revision | `0004` |
+| Table | `public.incidents`, an ordinary table, owned by `postgres` (the owner of the three earlier tables) |
+| RLS | enabled |
+| FORCE RLS | **off**, as the migration intends (it does not use `FORCE`) |
+| Policies | none |
+| `PUBLIC` grants | none |
+| `anon` and `authenticated` effective privileges | none of the eight (`SELECT`, `INSERT`, `UPDATE`, `DELETE`, `TRUNCATE`, `REFERENCES`, `TRIGGER`, `MAINTAIN`). `MAINTAIN` was checked because the server is 17.12 |
+| Grantees | only roles the earlier tables already grant to. The preflight shows those as `postgres` and `service_role`. The postflight does not store the incidents grantee list itself, so this is the check's result, not a listed fact |
+| Backend connection role | `postgres`: not a superuser, **bypasses RLS**, has schema `USAGE` and `CREATE`, and has `SELECT`, `INSERT`, `UPDATE`, `DELETE` on `incidents` |
+| Columns | 19, with the expected types and nullability |
+| Constraints | 18: 1 primary key, 1 unique, 16 checks, no foreign key (compared by name and kind) |
+| Indexes | `pk_incidents`, `uq_incidents_demo_reference`, `ix_incidents_expires_at` (btree on `expires_at`) |
+| Rows | 0 before the demonstrations |
+
+### 21.3 The earlier three tables and the project defaults
+| Item | Result |
+|---|---|
+| Owner, RLS, FORCE RLS, ACL fingerprint, policies, grantees of `analysis_records`, `payment_confirmations`, `payment_assessments` | unchanged from the preflight snapshot (RLS on, FORCE RLS off, no policies, grantees `postgres` and `service_role`) |
+| `anon` and `authenticated` on those tables | still no privilege, and no `PUBLIC` grant |
+| Database default privileges | unchanged: the same fingerprint before and after, 300 entries |
+| PostgreSQL server version | 17.12 before and after |
+
+### 21.4 Backup
+| Item | Detail |
+|---|---|
+| Archive | `~/Documents/Paytm-Kavach-Backups/kavach-hosted-20261215T164035Z-rev0003.dump` and its `.manifest.json`, mode 0600, outside the repository, never committed |
+| Scope | schema `public` only: the three application tables, their data, `alembic_version`, and their grants and RLS settings |
+| Excluded | Supabase-managed schemas (auth, storage, realtime and others) and cluster roles |
+| Validated | `pg_dump` exit status, non-empty file, `pg_restore --list`, a complete decode to a discard destination. A SHA-256 is in the manifest |
+| **Not done** | **No restore into any database.** The archive is known to decode. It is not known to restore |
+
+### 21.5 Limitations that remain
+| Topic | Status |
+|---|---|
+| Backend role | privileged: `postgres` bypasses RLS. RLS protects only against the Data API roles, so backend credentials must stay private |
+| `service_role` | keeps its privileges and `BYPASSRLS`. Its secret key must stay server-side |
+| Restricted-role Data API request | **not tried**, for `incidents` or the earlier tables. Metadata only |
+| TLS certificate identity | `DB_SSL_MODE=require` encrypts the client-to-pooler leg and does **not** verify the certificate. `pg_stat_ssl` (TLS 1.3) describes only the pooler-to-database leg |
+| Future tables | the 300 default privilege entries are unchanged. A new table in `public` can inherit client grants. `0004` revoked them for `incidents` explicitly, and any later table needs its own restriction |
+| Constraint and index definitions | compared by name, kind and the expiry index's method, not by full definition text |
+| Backup | not restore-tested. Excludes Supabase-managed schemas and roles |
+| Expiry | expired incidents are hidden at once but removed only by `python -m app.maintenance purge-expired`. No scheduler |
+| Demonstration rows | the hosted demos wrote synthetic incident rows. They expire after 24 hours or can be purged |
+| Data | synthetic throughout |
+| Certification | this is a metadata check for a hackathon prototype. It is **not** an independent security audit or certification |

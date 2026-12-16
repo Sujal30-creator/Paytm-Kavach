@@ -1,0 +1,17 @@
+{
+  "action": "update_facts",
+  "customer_confirmed": true,
+  "facts": {
+    "primary_category": "incorrect_amount",
+    "payment_status": "made_by_customer",
+    "sensitive_info_shared": "no",
+    "reported_amount": "5999.00",
+    "intended_amount": "499.00",
+    "payment_method": "upi",
+    "incident_date": "2026-12-14",
+    "reported_problems": [
+      "wrong_amount"
+    ],
+    "language": "en"
+  }
+}

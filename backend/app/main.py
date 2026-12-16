@@ -26,9 +26,11 @@ from app.core.limits import ConcurrencyGuard, LiveAdmission, SlidingWindowRateLi
 from app.core.logging import configure_logging, get_logger, log_event
 from app.core.middleware import BodyLimitMiddleware, RequestContextMiddleware
 from app.db.engine import build_engine
+from app.repositories.incidents import InMemoryIncidentRepository
 from app.repositories.memory import InMemoryRepository
 from app.repositories.payments import InMemoryPaymentRepository
 from app.repositories.postgres import PostgresRepository
+from app.repositories.postgres_incidents import PostgresIncidentRepository
 from app.repositories.postgres_payments import PostgresPaymentRepository
 from app.services.image_input import MULTIPART_OVERHEAD_BYTES, ImageProcessor
 
@@ -39,11 +41,13 @@ Paytm Kavach backend: extracts structured financial information from messages an
 sent to Google's Gemini service for processing. Do not submit real personal or financial data.
 In mock mode nothing leaves this server.
 
+Phase 3 adds guidance and incident endpoints (`/protection/plan`, `/incidents`). They are a demo:
+nothing is submitted to any bank, company or authority and no payment is made.
 The readiness endpoint `GET /api/v1/health/ready` returns its readiness report as the body of a
 503 response. This is an intentional exception to the standard error envelope.
 """
 
-ALLOWED_METHODS = ["GET", "POST", "OPTIONS"]
+ALLOWED_METHODS = ["GET", "POST", "PATCH", "OPTIONS"]
 ALLOWED_HEADERS = ["Content-Type", "X-Demo-Session-Id", "X-Request-ID", "Accept"]
 EXPOSED_HEADERS = ["X-Request-ID", "Location", "Retry-After"]
 CORS_MAX_AGE_SECONDS = 600
@@ -68,6 +72,7 @@ def create_app(
     provider: ProviderLike | None = None,
     repository: RepositoryLike | None = None,
     payment_repository: Any | None = None,
+    incident_repository: Any | None = None,
     log_stream: IO[str] | None = None,
     clock: Callable[[], datetime] = utc_now,
 ) -> FastAPI:
@@ -101,6 +106,15 @@ def create_app(
                 payment_repository = InMemoryPaymentRepository(
                     max_records=settings.memory_max_records
                 )
+        if incident_repository is None:
+            if settings.persistence_mode == "postgres":
+                # The same shared pool as the other repositories. Still lazy, no fallback.
+                engine = getattr(repository, "engine", None) or build_engine(settings)
+                incident_repository = PostgresIncidentRepository(engine)
+            else:
+                incident_repository = InMemoryIncidentRepository(
+                    max_records=settings.memory_max_records
+                )
         admission = retry_policy = None
         if provider is not None and provider.execution_mode == "live":
             # Live (billable) requests get a shared retry budget and process-local limits.
@@ -117,6 +131,7 @@ def create_app(
             admission=admission,
             retry_policy=retry_policy,
             payment_repository=payment_repository,
+            incident_repository=incident_repository,
         )
     except ConfigurationError as exc:
         if not from_environment:
@@ -168,13 +183,25 @@ def create_app(
                 settings.max_image_bytes + MULTIPART_OVERHEAD_BYTES
             ),
             ("POST", f"{settings.api_v1_prefix}/payments/assess"): settings.max_json_body_bytes,
+            ("POST", f"{settings.api_v1_prefix}/protection/plan"): settings.max_json_body_bytes,
+            ("POST", f"{settings.api_v1_prefix}/incidents"): settings.max_json_body_bytes,
         },
         pattern_limits=[
             (
                 "POST",
+                re.compile(rf"{re.escape(settings.api_v1_prefix)}/incidents/[^/]+/draft"),
+                settings.max_json_body_bytes,
+            ),
+            (
+                "PATCH",
+                re.compile(rf"{re.escape(settings.api_v1_prefix)}/incidents/[^/]+"),
+                settings.max_json_body_bytes,
+            ),
+            (
+                "POST",
                 re.compile(rf"{re.escape(settings.api_v1_prefix)}/analysis/[^/]+/confirm"),
                 settings.max_json_body_bytes,
-            )
+            ),
         ],
     )
     app.add_middleware(RequestContextMiddleware)

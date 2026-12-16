@@ -35,9 +35,15 @@ class AppContainer:
     retry_runtime: Any | None = None  # RetryRuntime, replaceable in tests
     image_processor: Any | None = None  # ImageProcessor: bounded screenshot processing
     payment_repository: Any | None = None  # PaymentRepository (Phase 2)
+    incident_repository: Any | None = None  # IncidentRepository (Phase 3)
 
     async def aclose(self) -> None:
-        for resource in (self.provider, self.repository, self.payment_repository):
+        for resource in (
+            self.provider,
+            self.repository,
+            self.payment_repository,
+            self.incident_repository,
+        ):
             closer: Any = getattr(resource, "aclose", None)
             if callable(closer):
                 await closer()
@@ -52,6 +58,7 @@ def build_container(
     admission: Any | None = None,
     retry_policy: Any | None = None,
     payment_repository: Any | None = None,
+    incident_repository: Any | None = None,
 ) -> AppContainer:
     """Build the container, refusing capabilities that do not exist in this build.
 
@@ -77,4 +84,5 @@ def build_container(
         admission=admission,
         retry_policy=retry_policy,
         payment_repository=payment_repository,
+        incident_repository=incident_repository,
     )

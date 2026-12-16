@@ -165,14 +165,15 @@ async def test_a_repeated_upgrade_head_is_stable(migrated, test_database_url):
         ),
     )
     assert before == after
-    assert await scalar(migrated, "select version_num from alembic_version") == "0003"
+    assert await scalar(migrated, "select version_num from alembic_version") == "0004"
 
 
-async def test_the_script_directory_head_is_0003(test_database_url):
+async def test_the_script_directory_head_is_0004(test_database_url):
     from alembic.script import ScriptDirectory
 
     script = ScriptDirectory.from_config(alembic_config(test_database_url))
-    assert script.get_heads() == ["0003"]
+    assert script.get_heads() == ["0004"]  # Milestone 3.4 moved the head to 0004
+    assert script.get_revision("0004").down_revision == "0003"
     assert script.get_revision("0003").down_revision == "0002"
 
 
@@ -221,7 +222,7 @@ async def test_the_migration_runs_on_a_database_without_the_supabase_roles(migra
         migrated, "select count(*) from pg_roles where rolname in ('anon', 'authenticated')"
     )
     assert roles == 0  # a normal local PostgreSQL: the role guard made the loop empty
-    assert await scalar(migrated, "select version_num from alembic_version") == "0003"
+    assert await scalar(migrated, "select version_num from alembic_version") == "0004"
 
 
 async def test_the_role_loop_revokes_from_an_existing_role(migrated):
@@ -295,14 +296,14 @@ async def test_downgrade_keeps_the_restrictions(engine, test_database_url, resto
 # ---- one transaction for the whole chain --------------------------------------------------------
 @pytest.fixture
 def failing_script_dir(tmp_path):
-    """A COPY of the alembic directory with an extra revision 0004 that always fails. The committed
+    """A COPY of the alembic directory with an extra revision 0099 that always fails. The committed
     migrations are not modified."""
     target = tmp_path / "alembic"
     shutil.copytree(BACKEND / "alembic", target, ignore=shutil.ignore_patterns("__pycache__"))
-    (target / "versions" / "0004_always_fails.py").write_text(
+    (target / "versions" / "0099_always_fails.py").write_text(
         '"""failure injection for a test"""\n'
         "from alembic import op\n"
-        "revision = '0004'\ndown_revision = '0003'\nbranch_labels = None\ndepends_on = None\n\n\n"
+        "revision = '0099'\ndown_revision = '0004'\nbranch_labels = None\ndepends_on = None\n\n\n"
         "def upgrade():\n    op.execute('select 1')\n"
         "    raise RuntimeError('injected failure')\n\n\n"
         "def downgrade():\n    pass\n",
@@ -324,7 +325,7 @@ async def test_0002_and_0003_are_one_transaction_a_later_failure_rolls_both_back
 ):
     await at_revision(engine, test_database_url, "0001")
     with pytest.raises(Exception, match="injected failure"):
-        await upgrade_with(failing_script_dir, test_database_url, "0004")
+        await upgrade_with(failing_script_dir, test_database_url, "0099")
     # neither 0002 nor 0003 is committed: no payment tables, still at revision 0001
     assert await scalar(engine, "select to_regclass('public.payment_confirmations')") is None
     assert await scalar(engine, "select to_regclass('public.payment_assessments')") is None
@@ -339,7 +340,7 @@ async def test_a_failure_after_0003_leaves_the_database_at_0002_unchanged(
     await grant_public(engine)
     before = await public_grants(engine)
     with pytest.raises(Exception, match="injected failure"):
-        await upgrade_with(failing_script_dir, test_database_url, "0004")
+        await upgrade_with(failing_script_dir, test_database_url, "0099")
     assert await scalar(engine, "select version_num from alembic_version") == "0002"
     assert await public_grants(engine) == before  # 0003's revokes were rolled back with it
 

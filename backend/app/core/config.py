@@ -15,6 +15,7 @@ from pydantic import Field, SecretStr, ValidationError, field_validator, model_v
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from pydantic_settings.exceptions import SettingsError
 
+COMPLAINT_PROMPT_NAMESPACE = "complaint"
 PROMPTS_DIR = Path(__file__).resolve().parents[1] / "ai" / "prompts"
 _PROMPT_VERSION_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,31}$")
 _ORIGIN_RE = re.compile(r"^https?://[A-Za-z0-9.\-]+(:\d{1,5})?$")
@@ -70,6 +71,7 @@ class Settings(BaseSettings):
     gemini_model: str | None = None
     gemini_temperature: float | None = Field(default=None, ge=0, le=2)
     prompt_version: str = Field(default="v1", min_length=1, max_length=32)
+    complaint_prompt_version: str = Field(default="v1", min_length=1, max_length=32)
     ai_request_timeout_seconds: float = Field(default=45, ge=5, le=120)
     ai_attempt_timeout_seconds: float = Field(default=25, ge=2, le=60)
     ai_max_retries: int = Field(default=1, ge=0, le=2)
@@ -80,6 +82,8 @@ class Settings(BaseSettings):
     # Input limits
     max_text_chars: int = Field(default=4000, ge=100, le=20000)
     max_image_bytes: int = Field(default=5_242_880, ge=1024, le=20_971_520)
+    incident_max_ai_drafts: int = Field(default=3, ge=1, le=10)
+    max_incident_description_chars: int = Field(default=500, ge=100, le=1000)
     # Raw bytes accepted for the small JSON bodies of confirm and assess (16 KiB by default).
     max_json_body_bytes: int = Field(default=16_384, ge=1024, le=1_048_576)
     max_image_width: int = Field(default=4096, ge=64, le=16384)
@@ -127,14 +131,28 @@ class Settings(BaseSettings):
     @classmethod
     def _prompt_version_exists(cls, value: str) -> str:
         directory = PROMPTS_DIR / value
-        if not _PROMPT_VERSION_RE.match(value) or not directory.is_dir():
+        if (
+            not _PROMPT_VERSION_RE.match(value)
+            or not directory.is_dir()
+            or value == COMPLAINT_PROMPT_NAMESPACE
+        ):
             available = sorted(
-                p.name for p in PROMPTS_DIR.iterdir() if p.is_dir() and p.name[0] != "_"
+                p.name
+                for p in PROMPTS_DIR.iterdir()
+                if p.is_dir() and p.name[0] != "_" and p.name != COMPLAINT_PROMPT_NAMESPACE
             )
             raise ValueError(
                 f"no prompt directory with this name under app/ai/prompts (available: "
                 f"{', '.join(available) or 'none'})"
             )
+        return value
+
+    @field_validator("complaint_prompt_version")
+    @classmethod
+    def _complaint_prompt_version_exists(cls, value: str) -> str:
+        directory = PROMPTS_DIR / COMPLAINT_PROMPT_NAMESPACE / value
+        if not _PROMPT_VERSION_RE.match(value) or not directory.is_dir():
+            raise ValueError("no complaint prompt directory with this name")
         return value
 
     @field_validator("gemini_model")

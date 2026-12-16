@@ -251,6 +251,10 @@ out/
 backend/uploads/
 backend/logs/
 backend/artifacts/
+# Database backups (kept outside the repository; never commit one by accident)
+*.dump
+*.dump.partial
+*.dump.manifest.json
 
 # Operating system
 .DS_Store

@@ -1,0 +1,27 @@
+{
+  "description": "There is no draft to review yet.",
+  "request": {
+    "method": "PATCH",
+    "path": "/api/v1/incidents/00000000-0000-4000-8000-000000000001",
+    "headers": [
+      "X-Demo-Session-Id"
+    ],
+    "body": {
+      "action": "mark_reviewed"
+    }
+  },
+  "response": {
+    "status": 409,
+    "location": null,
+    "body": {
+      "error": {
+        "code": "invalid_transition",
+        "message": "This change is not allowed for the incident's state.",
+        "details": {
+          "reason": "mark_reviewed_not_allowed_from_guidance_available"
+        },
+        "request_id": "0123456789abcdef"
+      }
+    }
+  }
+}

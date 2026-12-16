@@ -1,0 +1,205 @@
+{
+  "incident_id": "00000000-0000-4000-8000-000000000001",
+  "demo_reference": "KVC-DEMO-ABCDEFGH",
+  "status": "guidance_available",
+  "revision": 1,
+  "language": "en",
+  "facts": {
+    "primary_category": "incorrect_amount",
+    "payment_status": "made_by_customer",
+    "sensitive_info_shared": "no",
+    "shared_info_types": [],
+    "reported_problems": [
+      "wrong_amount"
+    ],
+    "reported_amount": "4999.00",
+    "intended_amount": "499.00",
+    "currency": "INR",
+    "payment_method": "upi",
+    "incident_date": "2026-12-14",
+    "description": null,
+    "analysis_id": null,
+    "assessment_id": null,
+    "language": "en"
+  },
+  "intended_amount_provenance": "customer_entered",
+  "plan": {
+    "language": "en",
+    "classification": {
+      "primary_category": "incorrect_amount",
+      "primary_source": "customer_accepted_suggestion",
+      "suggested_primary": "incorrect_amount",
+      "other_reason": null,
+      "additional_concerns": [],
+      "concerns": [
+        {
+          "category": "incorrect_amount",
+          "basis": "customer_reported",
+          "reason_code": "customer_reported_problem"
+        }
+      ],
+      "observations": [],
+      "complete": true
+    },
+    "situation": {
+      "key": "made_by_customer_amounts",
+      "headline": "You reported a payment that differs from what you meant to pay.",
+      "summary": "You reported paying ₹4,999. You said you meant to pay ₹499. The difference is ₹4,500. These steps can help you raise it with the right place. We cannot say whether any money will be returned.",
+      "note": null
+    },
+    "discrepancy": {
+      "difference": "4500.00",
+      "direction": "over",
+      "basis": "customer_reported",
+      "currency": "INR"
+    },
+    "context": {
+      "analysis_available": false,
+      "assessment_available": false,
+      "financial_intent": null,
+      "message_category": null,
+      "urgency_present": false,
+      "prefilled_intended_amount": null,
+      "proposed_amount": null,
+      "assessment_outcome": null,
+      "assessment_signals": [],
+      "recipient_signal": null
+    },
+    "actions": [
+      {
+        "code": "contact_provider_now",
+        "priority": "immediate",
+        "basis": "general_practice",
+        "text": "Contact your bank or payment app as soon as you can, using its official app or official contact.",
+        "resource_ids": []
+      },
+      {
+        "code": "find_official_contact",
+        "priority": "immediate",
+        "basis": "official_guidance",
+        "text": "To find official contact details of banks and financial institutions, use the Trusted Contact Details module at https://sancharsaathi.gov.in/.",
+        "resource_ids": [
+          "sanchar_saathi_trusted_contacts"
+        ]
+      },
+      {
+        "code": "save_evidence",
+        "priority": "follow_up",
+        "basis": "general_practice",
+        "text": "Keep screenshots, messages, the transaction date and any reference number. Do not edit them.",
+        "resource_ids": []
+      },
+      {
+        "code": "raise_provider_complaint",
+        "priority": "follow_up",
+        "basis": "general_practice",
+        "text": "Raise a complaint with your bank or payment app and ask what steps they follow for this kind of problem.",
+        "resource_ids": []
+      },
+      {
+        "code": "raise_upi_complaint_in_app",
+        "priority": "follow_up",
+        "basis": "official_guidance",
+        "text": "If you paid in the Paytm app, open Profile, then Help & Support, and choose the transaction and the issue. Steps: https://paytm.com/support/upi/how-to-raise-upi-complaint-paytm. The page does not state a refund time.",
+        "resource_ids": [
+          "paytm_app_upi_complaint"
+        ]
+      }
+    ],
+    "resources": [
+      {
+        "id": "sanchar_saathi_trusted_contacts",
+        "organisation": "Sanchar Saathi (Department of Telecommunications)",
+        "kind": "directory",
+        "title": "Find verified contact details of banks and financial institutions",
+        "url": "https://sancharsaathi.gov.in/",
+        "phone": null,
+        "scope": "A Trusted Contact Details module listing contact details of banks and financial institutions.",
+        "limitations": "Use it to find an official contact. It does not contact the bank for you.",
+        "verification": "verified",
+        "source_url": "https://sancharsaathi.gov.in/",
+        "last_checked": "2026-12-15"
+      },
+      {
+        "id": "paytm_app_upi_complaint",
+        "organisation": "Paytm",
+        "kind": "in_app_process",
+        "title": "Raise a UPI complaint in the Paytm app",
+        "url": "https://paytm.com/support/upi/how-to-raise-upi-complaint-paytm",
+        "phone": null,
+        "scope": "General support for a UPI payment made through the Paytm app: open Profile, then Help & Support, and follow the steps for the transaction.",
+        "limitations": "Applies to payments made through the Paytm app. Raising an issue there does not mean it will be accepted or resolved, and the page states no refund time.",
+        "verification": "verified",
+        "source_url": "https://paytm.com/support/upi/how-to-raise-upi-complaint-paytm",
+        "last_checked": "2026-12-15"
+      }
+    ],
+    "needs_more_information": [],
+    "next_steps": [
+      "create_incident",
+      "prepare_complaint_draft"
+    ],
+    "limitations": [
+      {
+        "code": "guidance_is_general",
+        "text": "These steps are general guidance. They are not specific to your bank or account."
+      },
+      {
+        "code": "not_legal_or_financial_advice",
+        "text": "This is not legal or financial advice."
+      },
+      {
+        "code": "demo_no_complaint_submitted",
+        "text": "This is a demo. No complaint has been submitted to any bank, company or authority."
+      },
+      {
+        "code": "some_official_channels_not_verified",
+        "text": "Some official channels, such as the UPI dispute process of NPCI, could not be verified yet, so no contact for them is listed. Use the official channel of your bank or payment app."
+      }
+    ],
+    "meta": {
+      "guidance_version": "2026-12-15.1",
+      "resources_version": "2026-12-15.2",
+      "schema_version": "1",
+      "ai_used": false,
+      "language": "en",
+      "translation_note": null
+    }
+  },
+  "draft_state": "none",
+  "draft": null,
+  "stale_draft_notice": null,
+  "ai_drafts": {
+    "used": 0,
+    "limit": 3,
+    "remaining": 3
+  },
+  "external_submission": null,
+  "timeline": [
+    {
+      "code": "incident_created",
+      "at": "2026-12-15T10:30:00Z",
+      "actor": "customer",
+      "channel": null,
+      "mode": null
+    }
+  ],
+  "source": {
+    "source_state": "not_linked",
+    "source_available": false,
+    "source_expires_at": null
+  },
+  "warnings": [],
+  "created_at": "2026-12-15T10:30:00Z",
+  "updated_at": "2026-12-15T10:30:00Z",
+  "expires_at": "2026-12-16T10:30:00Z",
+  "meta": {
+    "request_id": "0123456789abcdef",
+    "persistence": "ephemeral",
+    "schema_version": "1",
+    "demo_only": true,
+    "notice": "Demo only. Nothing is submitted, no bank, company or authority is contacted, and no payment is made.",
+    "complaint_submitted": false,
+    "payment_executed": false
+  }
+}

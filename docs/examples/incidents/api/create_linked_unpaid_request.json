@@ -1,0 +1,235 @@
+{
+  "description": "An incident linked to a Phase 2 assessment. Nothing was paid, so there is no loss.",
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/incidents",
+    "headers": [
+      "X-Demo-Session-Id"
+    ],
+    "body": {
+      "analysis_id": "00000000-0000-4000-8000-000000000001",
+      "assessment_id": "00000000-0000-4000-8000-000000000002",
+      "primary_category": "suspicious_payment_request",
+      "payment_status": "not_made",
+      "sensitive_info_shared": "no",
+      "reported_problems": [
+        "suspicious_request"
+      ],
+      "language": "en",
+      "customer_confirmed": true
+    }
+  },
+  "response": {
+    "status": 201,
+    "location": "/api/v1/incidents/00000000-0000-4000-8000-000000000003",
+    "body": {
+      "incident_id": "00000000-0000-4000-8000-000000000003",
+      "demo_reference": "KVC-DEMO-ABCDEFGH",
+      "status": "guidance_available",
+      "revision": 1,
+      "language": "en",
+      "facts": {
+        "primary_category": "suspicious_payment_request",
+        "payment_status": "not_made",
+        "sensitive_info_shared": "no",
+        "shared_info_types": [],
+        "reported_problems": [
+          "suspicious_request"
+        ],
+        "reported_amount": null,
+        "intended_amount": null,
+        "currency": "INR",
+        "payment_method": "unknown",
+        "incident_date": null,
+        "description": null,
+        "analysis_id": "00000000-0000-4000-8000-000000000001",
+        "assessment_id": "00000000-0000-4000-8000-000000000002",
+        "language": "en"
+      },
+      "intended_amount_provenance": null,
+      "plan": {
+        "language": "en",
+        "classification": {
+          "primary_category": "suspicious_payment_request",
+          "primary_source": "customer_accepted_suggestion",
+          "suggested_primary": "suspicious_payment_request",
+          "other_reason": null,
+          "additional_concerns": [],
+          "concerns": [
+            {
+              "category": "suspicious_payment_request",
+              "basis": "customer_reported",
+              "reason_code": "customer_reported_problem"
+            }
+          ],
+          "observations": [
+            {
+              "code": "significant_overpayment",
+              "applies_to": "proposed_payment_only"
+            },
+            {
+              "code": "amount_mismatch",
+              "applies_to": "proposed_payment_only"
+            }
+          ],
+          "complete": true
+        },
+        "situation": {
+          "key": "not_made_with_proposal",
+          "headline": "You have not paid yet.",
+          "summary": "The payment screen shows ₹4,999. The amount on record for this request is ₹499. Please check the amount and the recipient before you go ahead.",
+          "note": null
+        },
+        "discrepancy": null,
+        "context": {
+          "analysis_available": true,
+          "assessment_available": true,
+          "financial_intent": "payment_request",
+          "message_category": "utility_bill",
+          "urgency_present": false,
+          "prefilled_intended_amount": {
+            "amount": "499.00",
+            "currency": "INR",
+            "provenance": "prefilled_from_assessment",
+            "source": "grounded_text"
+          },
+          "proposed_amount": {
+            "amount": "4999.00",
+            "currency": "INR",
+            "provenance": "proposed_payment",
+            "source": null
+          },
+          "assessment_outcome": "strong_warning",
+          "assessment_signals": [
+            "significant_overpayment",
+            "amount_mismatch"
+          ],
+          "recipient_signal": "identifier_match"
+        },
+        "actions": [
+          {
+            "code": "do_not_pay_until_checked",
+            "priority": "immediate",
+            "basis": "general_practice",
+            "text": "Do not pay yet. First check the amount and who is asking for the money.",
+            "resource_ids": []
+          },
+          {
+            "code": "never_share_secrets",
+            "priority": "immediate",
+            "basis": "general_practice",
+            "text": "Never share an OTP, UPI PIN, card PIN, CVV or password with anyone, even if they say they are from a bank or Paytm.",
+            "resource_ids": []
+          },
+          {
+            "code": "do_not_click_links",
+            "priority": "immediate",
+            "basis": "general_practice",
+            "text": "Do not open links or install apps that came with this message. Go to your bank or payment app directly.",
+            "resource_ids": []
+          },
+          {
+            "code": "recheck_amount_and_payee",
+            "priority": "immediate",
+            "basis": "general_practice",
+            "text": "Before you confirm, compare the amount and the recipient on the payment screen with what you were told.",
+            "resource_ids": []
+          },
+          {
+            "code": "save_evidence",
+            "priority": "follow_up",
+            "basis": "general_practice",
+            "text": "Keep screenshots, messages, the transaction date and any reference number. Do not edit them.",
+            "resource_ids": []
+          },
+          {
+            "code": "report_suspicious_message",
+            "priority": "follow_up",
+            "basis": "official_guidance",
+            "text": "You can report the suspicious call, SMS or WhatsApp message at https://sancharsaathi.gov.in/. This is for the message only, not for reporting a loss of money.",
+            "resource_ids": [
+              "sanchar_saathi_chakshu"
+            ]
+          }
+        ],
+        "resources": [
+          {
+            "id": "sanchar_saathi_chakshu",
+            "organisation": "Sanchar Saathi (Department of Telecommunications)",
+            "kind": "portal",
+            "title": "Report a suspected fraud call, SMS or WhatsApp message",
+            "url": "https://sancharsaathi.gov.in/",
+            "phone": null,
+            "scope": "For reporting a suspicious communication received by call, SMS or WhatsApp.",
+            "limitations": "Not for reporting financial loss. It does not promise any action on a report.",
+            "verification": "verified",
+            "source_url": "https://sancharsaathi.gov.in/",
+            "last_checked": "2026-12-15"
+          }
+        ],
+        "needs_more_information": [],
+        "next_steps": [
+          "create_incident"
+        ],
+        "limitations": [
+          {
+            "code": "guidance_is_general",
+            "text": "These steps are general guidance. They are not specific to your bank or account."
+          },
+          {
+            "code": "not_legal_or_financial_advice",
+            "text": "This is not legal or financial advice."
+          },
+          {
+            "code": "demo_no_complaint_submitted",
+            "text": "This is a demo. No complaint has been submitted to any bank, company or authority."
+          }
+        ],
+        "meta": {
+          "guidance_version": "2026-12-15.1",
+          "resources_version": "2026-12-15.2",
+          "schema_version": "1",
+          "ai_used": false,
+          "language": "en",
+          "translation_note": null
+        }
+      },
+      "draft_state": "none",
+      "draft": null,
+      "stale_draft_notice": null,
+      "ai_drafts": {
+        "used": 0,
+        "limit": 3,
+        "remaining": 3
+      },
+      "external_submission": null,
+      "timeline": [
+        {
+          "code": "incident_created",
+          "at": "2026-12-15T10:00:00Z",
+          "actor": "customer",
+          "channel": null,
+          "mode": null
+        }
+      ],
+      "source": {
+        "source_state": "available",
+        "source_available": true,
+        "source_expires_at": "2026-12-16T10:00:00Z"
+      },
+      "warnings": [],
+      "created_at": "2026-12-15T10:00:00Z",
+      "updated_at": "2026-12-15T10:00:00Z",
+      "expires_at": "2026-12-16T10:00:00Z",
+      "meta": {
+        "request_id": "0123456789abcdef",
+        "persistence": "ephemeral",
+        "schema_version": "1",
+        "demo_only": true,
+        "notice": "Demo only. Nothing is submitted, no bank, company or authority is contacted, and no payment is made.",
+        "complaint_submitted": false,
+        "payment_executed": false
+      }
+    }
+  }
+}

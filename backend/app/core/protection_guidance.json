@@ -1,0 +1,288 @@
+{
+  "version": "2026-12-15.1",
+  "hindi_note": "Hindi text is machine-authored and needs human review during frontend integration.",
+  "actions": [
+    {
+      "code": "do_not_pay_until_checked",
+      "priority": "immediate",
+      "basis": "general_practice",
+      "resource_ids": [],
+      "text": {
+        "en": "Do not pay yet. First check the amount and who is asking for the money.",
+        "hi": "अभी भुगतान न करें। पहले राशि और पैसे मांगने वाले की जाँच करें।"
+      }
+    },
+    {
+      "code": "never_share_secrets",
+      "priority": "immediate",
+      "basis": "general_practice",
+      "resource_ids": [],
+      "text": {
+        "en": "Never share an OTP, UPI PIN, card PIN, CVV or password with anyone, even if they say they are from a bank or Paytm.",
+        "hi": "OTP, UPI PIN, कार्ड PIN, CVV या पासवर्ड किसी के साथ साझा न करें, चाहे वह खुद को बैंक या Paytm का बताए।"
+      }
+    },
+    {
+      "code": "do_not_click_links",
+      "priority": "immediate",
+      "basis": "general_practice",
+      "resource_ids": [],
+      "text": {
+        "en": "Do not open links or install apps that came with this message. Go to your bank or payment app directly.",
+        "hi": "इस संदेश के साथ आए लिंक न खोलें और ऐप इंस्टॉल न करें। सीधे अपने बैंक या पेमेंट ऐप पर जाएँ।"
+      }
+    },
+    {
+      "code": "recheck_amount_and_payee",
+      "priority": "immediate",
+      "basis": "general_practice",
+      "resource_ids": [],
+      "text": {
+        "en": "Before you confirm, compare the amount and the recipient on the payment screen with what you were told.",
+        "hi": "पुष्टि करने से पहले भुगतान स्क्रीन की राशि और प्राप्तकर्ता को उससे मिलाएँ जो आपको बताया गया था।"
+      }
+    },
+    {
+      "code": "contact_provider_now",
+      "priority": "immediate",
+      "basis": "general_practice",
+      "resource_ids": [],
+      "text": {
+        "en": "Contact your bank or payment app as soon as you can, using its official app or official contact.",
+        "hi": "जितनी जल्दी हो सके अपने बैंक या पेमेंट ऐप से उसके आधिकारिक ऐप या आधिकारिक संपर्क के ज़रिए बात करें।"
+      }
+    },
+    {
+      "code": "find_official_contact",
+      "priority": "immediate",
+      "basis": "official_guidance",
+      "resource_ids": [
+        "sanchar_saathi_trusted_contacts"
+      ],
+      "text": {
+        "en": "To find official contact details of banks and financial institutions, use the Trusted Contact Details module at {url}.",
+        "hi": "बैंकों और वित्तीय संस्थानों के आधिकारिक संपर्क विवरण खोजने के लिए {url} पर ट्रस्टेड कॉन्टैक्ट डिटेल्स मॉड्यूल का उपयोग करें।"
+      }
+    },
+    {
+      "code": "report_cyber_fraud",
+      "priority": "immediate",
+      "basis": "official_guidance",
+      "resource_ids": [
+        "cybercrime_portal"
+      ],
+      "text": {
+        "en": "If you have lost money to fraud, you can report it on the cyber-crime helpline {phone} or at {url}. Reporting does not guarantee that money is returned.",
+        "hi": "यदि धोखाधड़ी से आपके पैसे गए हैं, तो आप साइबर अपराध हेल्पलाइन {phone} पर या {url} पर रिपोर्ट कर सकते हैं। रिपोर्ट करने से पैसे वापस मिलने की गारंटी नहीं है।"
+      }
+    },
+    {
+      "code": "do_not_send_more_money",
+      "priority": "immediate",
+      "basis": "general_practice",
+      "resource_ids": [],
+      "text": {
+        "en": "Do not send more money to anyone who asks for it to release, recover or fix this payment.",
+        "hi": "जो भी इस भुगतान को छुड़ाने, वापस दिलाने या ठीक करने के नाम पर और पैसे मांगे, उसे पैसे न भेजें।"
+      }
+    },
+    {
+      "code": "reset_credentials_officially",
+      "priority": "immediate",
+      "basis": "general_practice",
+      "resource_ids": [],
+      "text": {
+        "en": "Change the PIN or password you shared. Use only the official app of your bank or payment app.",
+        "hi": "आपने जो PIN या पासवर्ड साझा किया है, उसे बदलें। इसके लिए केवल अपने बैंक या पेमेंट ऐप का आधिकारिक ऐप उपयोग करें।"
+      }
+    },
+    {
+      "code": "replace_card",
+      "priority": "immediate",
+      "basis": "general_practice",
+      "resource_ids": [],
+      "text": {
+        "en": "Ask your bank, through its official contact, to block the card whose details you shared and to issue a new one.",
+        "hi": "जिस कार्ड का विवरण आपने साझा किया है, उसे बंद करने और नया कार्ड जारी करने के लिए अपने बैंक के आधिकारिक संपर्क से कहें।"
+      }
+    },
+    {
+      "code": "save_evidence",
+      "priority": "follow_up",
+      "basis": "general_practice",
+      "resource_ids": [],
+      "text": {
+        "en": "Keep screenshots, messages, the transaction date and any reference number. Do not edit them.",
+        "hi": "स्क्रीनशॉट, संदेश, लेन-देन की तारीख और कोई भी संदर्भ संख्या सँभालकर रखें। उन्हें बदलें नहीं।"
+      }
+    },
+    {
+      "code": "raise_provider_complaint",
+      "priority": "follow_up",
+      "basis": "general_practice",
+      "resource_ids": [],
+      "text": {
+        "en": "Raise a complaint with your bank or payment app and ask what steps they follow for this kind of problem.",
+        "hi": "अपने बैंक या पेमेंट ऐप में शिकायत दर्ज करें और पूछें कि इस तरह की समस्या में वे कौन-से कदम अपनाते हैं।"
+      }
+    },
+    {
+      "code": "raise_upi_complaint_in_app",
+      "priority": "follow_up",
+      "basis": "official_guidance",
+      "resource_ids": [
+        "paytm_app_upi_complaint"
+      ],
+      "text": {
+        "en": "If you paid in the Paytm app, open Profile, then Help & Support, and choose the transaction and the issue. Steps: {url}. The page does not state a refund time.",
+        "hi": "यदि आपने Paytm ऐप से भुगतान किया था, तो Profile खोलें, फिर Help & Support, और लेन-देन व समस्या चुनें। चरण: {url}। पेज धन-वापसी की कोई समय-सीमा नहीं बताता।"
+      }
+    },
+    {
+      "code": "report_suspicious_message",
+      "priority": "follow_up",
+      "basis": "official_guidance",
+      "resource_ids": [
+        "sanchar_saathi_chakshu"
+      ],
+      "text": {
+        "en": "You can report the suspicious call, SMS or WhatsApp message at {url}. This is for the message only, not for reporting a loss of money.",
+        "hi": "आप संदिग्ध कॉल, एसएमएस या व्हाट्सऐप संदेश की रिपोर्ट {url} पर कर सकते हैं। यह केवल संदेश की रिपोर्ट के लिए है, पैसे के नुकसान की रिपोर्ट के लिए नहीं।"
+      }
+    },
+    {
+      "code": "watch_account_alerts",
+      "priority": "follow_up",
+      "basis": "general_practice",
+      "resource_ids": [],
+      "text": {
+        "en": "Watch your account alerts and statements for transactions you do not recognise.",
+        "hi": "अपने खाते के अलर्ट और स्टेटमेंट में ऐसे लेन-देन देखते रहें जिन्हें आप नहीं पहचानते।"
+      }
+    },
+    {
+      "code": "provide_more_details",
+      "priority": "follow_up",
+      "basis": "general_practice",
+      "resource_ids": [],
+      "text": {
+        "en": "Answer the open questions so that these steps can fit your situation better.",
+        "hi": "खुले प्रश्नों के उत्तर दें, ताकि ये कदम आपकी स्थिति के अनुसार बेहतर हो सकें।"
+      }
+    }
+  ],
+  "situations": {
+    "not_made": {
+      "en": {
+        "headline": "No payment has been made.",
+        "summary": "You told us that no payment has gone out. These steps can help you stay careful before you pay anything."
+      },
+      "hi": {
+        "headline": "कोई भुगतान नहीं हुआ है।",
+        "summary": "आपने बताया कि कोई भुगतान नहीं हुआ है। ये कदम कुछ भी भुगतान करने से पहले सावधान रहने में मदद कर सकते हैं।"
+      }
+    },
+    "not_made_with_proposal": {
+      "en": {
+        "headline": "You have not paid yet.",
+        "summary": "The payment screen shows {proposed}. The amount on record for this request is {expected}. Please check the amount and the recipient before you go ahead."
+      },
+      "hi": {
+        "headline": "आपने अभी भुगतान नहीं किया है।",
+        "summary": "भुगतान स्क्रीन पर {proposed} दिख रहा है। इस अनुरोध के लिए दर्ज राशि {expected} है। आगे बढ़ने से पहले राशि और प्राप्तकर्ता की जाँच करें।"
+      }
+    },
+    "made_by_customer": {
+      "en": {
+        "headline": "You reported a payment.",
+        "summary": "You told us that a payment was made. These steps can help you contact the right place and keep a record."
+      },
+      "hi": {
+        "headline": "आपने एक भुगतान की जानकारी दी है।",
+        "summary": "आपने बताया कि एक भुगतान हुआ है। ये कदम सही जगह संपर्क करने और रिकॉर्ड रखने में मदद कर सकते हैं।"
+      }
+    },
+    "made_by_customer_amounts": {
+      "en": {
+        "headline": "You reported a payment that differs from what you meant to pay.",
+        "summary": "You reported paying {reported}. You said you meant to pay {intended}. The difference is {difference}. These steps can help you raise it with the right place. We cannot say whether any money will be returned."
+      },
+      "hi": {
+        "headline": "आपने ऐसे भुगतान की जानकारी दी है जो आपके इरादे से अलग है।",
+        "summary": "आपने {reported} का भुगतान बताया। आप {intended} देना चाहते थे। अंतर {difference} है। ये कदम इसे सही जगह उठाने में मदद कर सकते हैं। पैसे वापस मिलेंगे या नहीं, यह हम नहीं बता सकते।"
+      }
+    },
+    "made_by_customer_paid_only": {
+      "en": {
+        "headline": "You reported a payment.",
+        "summary": "You reported paying {reported}. These steps can help you contact the right place and keep a record."
+      },
+      "hi": {
+        "headline": "आपने एक भुगतान की जानकारी दी है।",
+        "summary": "आपने {reported} का भुगतान बताया। ये कदम सही जगह संपर्क करने और रिकॉर्ड रखने में मदद कर सकते हैं।"
+      }
+    },
+    "made_without_customer_authorisation": {
+      "en": {
+        "headline": "You reported a payment you did not authorise.",
+        "summary": "You told us about a payment that you did not make or approve. Contact your bank or payment app soon. We cannot say what happened or whether money will be returned."
+      },
+      "hi": {
+        "headline": "आपने ऐसे भुगतान की जानकारी दी है जिसकी आपने अनुमति नहीं दी।",
+        "summary": "आपने ऐसे भुगतान के बारे में बताया जो आपने नहीं किया या मंज़ूर नहीं किया। जल्द अपने बैंक या पेमेंट ऐप से संपर्क करें। क्या हुआ या पैसे वापस मिलेंगे या नहीं, यह हम नहीं बता सकते।"
+      }
+    },
+    "made_without_customer_authorisation_amount": {
+      "en": {
+        "headline": "You reported a payment you did not authorise.",
+        "summary": "You told us about a payment of {reported} that you did not make or approve. Contact your bank or payment app soon. We cannot say what happened or whether money will be returned."
+      },
+      "hi": {
+        "headline": "आपने ऐसे भुगतान की जानकारी दी है जिसकी आपने अनुमति नहीं दी।",
+        "summary": "आपने {reported} के ऐसे भुगतान के बारे में बताया जो आपने नहीं किया या मंज़ूर नहीं किया। जल्द अपने बैंक या पेमेंट ऐप से संपर्क करें। क्या हुआ या पैसे वापस मिलेंगे या नहीं, यह हम नहीं बता सकते।"
+      }
+    },
+    "unknown": {
+      "en": {
+        "headline": "We do not yet know whether a payment was made.",
+        "summary": "Please tell us whether any money has left your account. Until then, these are general steps."
+      },
+      "hi": {
+        "headline": "हमें अभी पता नहीं कि भुगतान हुआ है या नहीं।",
+        "summary": "कृपया बताएँ कि आपके खाते से कोई पैसा गया है या नहीं। तब तक ये सामान्य कदम हैं।"
+      }
+    },
+    "sensitive_headline": {
+      "en": {
+        "headline": "You may have shared sensitive information.",
+        "summary": "You told us that you may have shared sensitive information. These steps can help you protect your accounts. We cannot say whether anyone misused it."
+      },
+      "hi": {
+        "headline": "आपने संवेदनशील जानकारी साझा की हो सकती है।",
+        "summary": "आपने बताया कि आपने संवेदनशील जानकारी साझा की हो सकती है। ये कदम आपके खातों की सुरक्षा में मदद कर सकते हैं। किसी ने इसका दुरुपयोग किया या नहीं, यह हम नहीं बता सकते।"
+      }
+    }
+  },
+  "sensitive_shared_note": {
+    "en": "You said you shared sensitive information. Do not share anything further. Kavach never asks for an OTP, PIN, CVV or password.",
+    "hi": "आपने बताया कि आपने संवेदनशील जानकारी साझा की है। आगे कुछ भी साझा न करें। Kavach कभी OTP, PIN, CVV या पासवर्ड नहीं मांगता।"
+  },
+  "limitations": {
+    "guidance_is_general": {
+      "en": "These steps are general guidance. They are not specific to your bank or account.",
+      "hi": "ये कदम सामान्य मार्गदर्शन हैं। ये आपके बैंक या खाते के लिए विशिष्ट नहीं हैं।"
+    },
+    "not_legal_or_financial_advice": {
+      "en": "This is not legal or financial advice.",
+      "hi": "यह कानूनी या वित्तीय सलाह नहीं है।"
+    },
+    "demo_no_complaint_submitted": {
+      "en": "This is a demo. No complaint has been submitted to any bank, company or authority.",
+      "hi": "यह एक डेमो है। किसी बैंक, कंपनी या प्राधिकरण को कोई शिकायत नहीं भेजी गई है।"
+    },
+    "some_official_channels_not_verified": {
+      "en": "Some official channels, such as the UPI dispute process of NPCI, could not be verified yet, so no contact for them is listed. Use the official channel of your bank or payment app.",
+      "hi": "कुछ आधिकारिक माध्यम, जैसे NPCI की UPI विवाद प्रक्रिया, अभी सत्यापित नहीं हो सके, इसलिए उनका कोई संपर्क नहीं दिया गया है। अपने बैंक या पेमेंट ऐप के आधिकारिक माध्यम का उपयोग करें।"
+    }
+  }
+}

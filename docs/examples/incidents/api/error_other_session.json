@@ -1,0 +1,23 @@
+{
+  "description": "Another session gets the same 404 as a missing incident.",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/incidents/00000000-0000-4000-8000-000000000001",
+    "headers": [
+      "X-Demo-Session-Id"
+    ],
+    "body": null
+  },
+  "response": {
+    "status": 404,
+    "location": null,
+    "body": {
+      "error": {
+        "code": "incident_not_found",
+        "message": "No incident was found with this identifier.",
+        "details": null,
+        "request_id": "0123456789abcdef"
+      }
+    }
+  }
+}

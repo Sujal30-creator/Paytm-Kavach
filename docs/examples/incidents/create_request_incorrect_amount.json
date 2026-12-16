@@ -1,0 +1,15 @@
+{
+  "primary_category": "incorrect_amount",
+  "payment_status": "made_by_customer",
+  "sensitive_info_shared": "no",
+  "reported_problems": [
+    "wrong_amount"
+  ],
+  "reported_amount": "4999.00",
+  "intended_amount": "499.00",
+  "currency": "INR",
+  "payment_method": "upi",
+  "incident_date": "2026-12-14",
+  "language": "en",
+  "customer_confirmed": true
+}

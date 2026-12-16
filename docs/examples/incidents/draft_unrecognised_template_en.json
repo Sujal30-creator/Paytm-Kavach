@@ -1,0 +1,101 @@
+{
+  "language": "en",
+  "draft_kind": "payment_complaint",
+  "subject": "Request to review a transaction I do not recognise",
+  "summary": "I am writing to request a review of a transaction that I do not recognise. Please see the details below.",
+  "confirmed_details": [
+    {
+      "code": "concern",
+      "label": "Concern",
+      "value": "Transaction I do not recognise",
+      "amount": null,
+      "currency": null,
+      "provenance": null,
+      "provenance_note": null
+    },
+    {
+      "code": "payment_status",
+      "label": "Payment status",
+      "value": "A payment was made without my authorisation, as I report",
+      "amount": null,
+      "currency": null,
+      "provenance": null,
+      "provenance_note": null
+    },
+    {
+      "code": "reported_amount",
+      "label": "Amount I report paying",
+      "value": "₹1,200",
+      "amount": "1200.00",
+      "currency": "INR",
+      "provenance": "customer_entered",
+      "provenance_note": "Entered by me"
+    },
+    {
+      "code": "payment_method",
+      "label": "Payment method",
+      "value": "UPI",
+      "amount": null,
+      "currency": null,
+      "provenance": null,
+      "provenance_note": null
+    },
+    {
+      "code": "problems",
+      "label": "Problems I selected",
+      "value": "a transaction I do not recognise",
+      "amount": null,
+      "currency": null,
+      "provenance": null,
+      "provenance_note": null
+    }
+  ],
+  "discrepancy": null,
+  "requested_assistance": "Please review this transaction and advise what steps are available to protect my account.",
+  "evidence_checklist": [
+    "A screenshot or receipt of the payment, if you have one",
+    "The date and time shown in your payment app or bank statement",
+    "The message, call details or request connected to the payment, if any",
+    "The transaction reference shown in your app, only if you already have it",
+    "Any alert or message about the transaction you do not recognise"
+  ],
+  "missing_information": [
+    "incident_date"
+  ],
+  "missing_information_text": [
+    "The date"
+  ],
+  "copy_text": "Subject: Request to review a transaction I do not recognise\n\nI am writing to request a review of a transaction that I do not recognise. Please see the details below.\n\nDetails I am reporting:\n- Concern: Transaction I do not recognise\n- Payment status: A payment was made without my authorisation, as I report\n- Amount I report paying: ₹1,200 (Entered by me)\n- Payment method: UPI\n- Problems I selected: a transaction I do not recognise\n\nPlease review this transaction and advise what steps are available to protect my account.\n\nNot provided yet:\n- The date\n\nEvidence I can share:\n- A screenshot or receipt of the payment, if you have one\n- The date and time shown in your payment app or bank statement\n- The message, call details or request connected to the payment, if any\n- The transaction reference shown in your app, only if you already have it\n- Any alert or message about the transaction you do not recognise\n\nNote: This is a draft prepared by Kavach for you to review. It has not been sent to anyone. Kavach does not submit complaints, and this draft is not an official acknowledgement. Check every detail and change anything that is not right before you use it.\nThe wording comes from Kavach's fixed templates. No AI was used.",
+  "review_notice": "This is a draft prepared by Kavach for you to review. It has not been sent to anyone. Kavach does not submit complaints, and this draft is not an official acknowledgement. Check every detail and change anything that is not right before you use it.",
+  "generation_notice": "The wording comes from Kavach's fixed templates. No AI was used.",
+  "limitations": [
+    {
+      "code": "draft_for_your_review",
+      "text": "This draft needs your review before any use."
+    },
+    {
+      "code": "not_submitted",
+      "text": "Nothing has been submitted to any bank, company or authority."
+    },
+    {
+      "code": "no_complaint_number",
+      "text": "This draft has no complaint number. Any number is given by the organisation you contact."
+    },
+    {
+      "code": "not_legal_or_financial_advice",
+      "text": "This is not legal or financial advice."
+    }
+  ],
+  "generation": {
+    "mode": "template",
+    "execution": "template",
+    "ai_used": false,
+    "provider": null,
+    "model": null,
+    "prompt_version": null,
+    "template_version": "1",
+    "consent_external_ai": false
+  },
+  "facts_digest": "f9b927a2cb25164751a61da871c53ab7f94de7f15d90e25e06d4a4a83e614b4a",
+  "generated_at": "2026-12-15T10:00:00Z"
+}

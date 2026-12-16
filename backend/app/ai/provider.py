@@ -8,8 +8,9 @@ server-controlled fields. It returns a validated ``ModelExtraction``.
 from dataclasses import dataclass, field
 from typing import Protocol, runtime_checkable
 
-from app.ai.wire import ModelExtraction
+from app.ai.wire import ModelDraft, ModelExtraction
 from app.schemas.analysis import ExecutionMode
+from app.schemas.incident import DraftKind, IncidentCategory, Language, Placeholder
 
 
 @dataclass(frozen=True)
@@ -30,6 +31,22 @@ class ImageInput:
     prompt_version: str
 
 
+@dataclass(frozen=True)
+class DraftInput:
+    """Everything a provider may receive for a complaint narrative. It is an allow-list.
+
+    Only enum values and placeholder names. No amount, date, name, handle, reference, description,
+    identifier or any other customer text can be expressed by these types. Built by
+    ``app.services.incident_drafting.build_draft_input``, never from a request object directly.
+    """
+
+    language: Language
+    category: IncidentCategory
+    draft_kind: DraftKind
+    placeholders_available: tuple[Placeholder, ...]
+    prompt_version: str
+
+
 @runtime_checkable
 class AIProvider(Protocol):
     name: str
@@ -44,5 +61,7 @@ class AIProvider(Protocol):
     async def analyse_image(
         self, input: ImageInput, *, timeout_seconds: float
     ) -> ModelExtraction: ...
+
+    async def draft_complaint(self, input: DraftInput, *, timeout_seconds: float) -> ModelDraft: ...
 
     async def aclose(self) -> None: ...

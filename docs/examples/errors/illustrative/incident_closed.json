@@ -1,0 +1,8 @@
+{
+  "error": {
+    "code": "incident_closed",
+    "message": "This incident is closed and can no longer be changed.",
+    "details": null,
+    "request_id": "0123456789abcdef"
+  }
+}

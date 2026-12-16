@@ -13,6 +13,7 @@ from tests.api.test_live_text_fake import api_error, gemini_app
 from tests.api.test_postgres_modes import StubRepository
 from tests.conftest import SESSION_A, make_client, session_headers
 from tests.image_helpers import encode, sample
+from tests.log_scan import searchable_log_text
 
 OTP = "482913"
 MESSAGE = f"SENTINEL-MESSAGE-7731 your OTP is {OTP}. Pay Rs. 499 to the merchant today."
@@ -66,7 +67,7 @@ async def test_text_and_image_success_flows(make_settings, monkeypatch, log_line
         )
         fetched = await c.get(text.headers["Location"], headers=session_headers())
     assert (text.status_code, image.status_code, fetched.status_code) == (201, 201, 200)
-    blob = json.dumps(log_lines())
+    blob = searchable_log_text(log_lines())
     assert_absent(blob, SYNTHETIC_KEY)
     assert_absent(text.text + image.text + fetched.text + stored_text(app), SYNTHETIC_KEY)
     assert "analysis.created" in blob  # the flows really logged something
@@ -93,7 +94,7 @@ async def test_provider_failure_flows(make_settings, monkeypatch, log_lines, scr
             headers=session_headers(),
         )
     assert text.status_code >= 400
-    assert_absent(json.dumps(log_lines()) + text.text + image.text + stored_text(app))
+    assert_absent(searchable_log_text(log_lines()) + text.text + image.text + stored_text(app))
 
 
 async def test_rejected_upload_and_storage_failure_flows(make_settings, log_lines):
@@ -115,7 +116,7 @@ async def test_rejected_upload_and_storage_failure_flows(make_settings, log_line
             "/api/v1/analysis/text", json={"text": 5, "note": MESSAGE}, headers=session_headers()
         )
     assert (bad.status_code, down.status_code, invalid.status_code) == (415, 503, 422)
-    assert_absent(json.dumps(log_lines()) + bad.text + down.text + invalid.text)
+    assert_absent(searchable_log_text(log_lines()) + bad.text + down.text + invalid.text)
 
 
 async def test_provider_error_text_never_reaches_the_logs(make_settings, log_lines):
@@ -129,7 +130,7 @@ async def test_provider_error_text_never_reaches_the_logs(make_settings, log_lin
             "/api/v1/analysis/text", json={"text": MESSAGE}, headers=session_headers()
         )
     assert response.status_code == 503
-    assert_absent(json.dumps(log_lines()) + response.text)
+    assert_absent(searchable_log_text(log_lines()) + response.text)
 
 
 async def test_the_otp_is_masked_in_stored_and_returned_evidence(make_settings, monkeypatch):
@@ -148,5 +149,5 @@ async def test_logs_refer_to_a_session_only_by_a_hash_prefix(make_settings, log_
     app = create_app(make_settings(log_level="DEBUG"))
     async with make_client(app) as c:
         await c.post("/api/v1/analysis/text", json={"text": "hello"}, headers=session_headers())
-    blob = json.dumps(log_lines())
+    blob = searchable_log_text(log_lines())
     assert SESSION_A not in blob and SESSION_A.replace("-", "") not in blob

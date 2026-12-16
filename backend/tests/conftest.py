@@ -38,6 +38,9 @@ def block_network(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatc
 
     def guarded_connect(self: socket.socket, address: Any) -> Any:
         if self.family in _INTERNET_FAMILIES:
+            # Close the unusable socket. ``socket.create_connection`` only closes it on OSError,
+            # so without this a blocked attempt leaked one open socket per call.
+            self.close()
             raise NetworkBlockedError("network access is blocked in the default test suite")
         return real_connect(self, address)
 
@@ -99,6 +102,14 @@ def log_lines() -> Iterator[Callable[[], list[dict[str, Any]]]]:
 def raw_log_text(log_lines: Callable[[], list[dict[str, Any]]]) -> Callable[[], str]:
     """All captured log output as one string (for sentinel searches)."""
     return lambda: json.dumps(log_lines(), ensure_ascii=False)
+
+
+@pytest.fixture
+def scan_log_text(log_lines: Callable[[], list[dict[str, Any]]]) -> Callable[[], str]:
+    """Captured logs for short numeric sentinel searches (see ``tests/log_scan.py``)."""
+    from tests.log_scan import searchable_log_text
+
+    return lambda: searchable_log_text(log_lines())
 
 
 def make_client(app: FastAPI) -> httpx.AsyncClient:

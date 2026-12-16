@@ -1,0 +1,362 @@
+{
+  "incident_id": "00000000-0000-4000-8000-000000000001",
+  "demo_reference": "KVC-DEMO-ABCDEFGH",
+  "status": "draft_prepared",
+  "revision": 6,
+  "language": "en",
+  "facts": {
+    "primary_category": "incorrect_amount",
+    "payment_status": "made_by_customer",
+    "sensitive_info_shared": "no",
+    "shared_info_types": [],
+    "reported_problems": [
+      "wrong_amount"
+    ],
+    "reported_amount": "5999.00",
+    "intended_amount": "499.00",
+    "currency": "INR",
+    "payment_method": "upi",
+    "incident_date": "2026-12-14",
+    "description": null,
+    "analysis_id": null,
+    "assessment_id": null,
+    "language": "en"
+  },
+  "intended_amount_provenance": "customer_entered",
+  "plan": {
+    "language": "en",
+    "classification": {
+      "primary_category": "incorrect_amount",
+      "primary_source": "customer_accepted_suggestion",
+      "suggested_primary": "incorrect_amount",
+      "other_reason": null,
+      "additional_concerns": [],
+      "concerns": [
+        {
+          "category": "incorrect_amount",
+          "basis": "customer_reported",
+          "reason_code": "customer_reported_problem"
+        }
+      ],
+      "observations": [],
+      "complete": true
+    },
+    "situation": {
+      "key": "made_by_customer_amounts",
+      "headline": "You reported a payment that differs from what you meant to pay.",
+      "summary": "You reported paying ₹5,999. You said you meant to pay ₹499. The difference is ₹5,500. These steps can help you raise it with the right place. We cannot say whether any money will be returned.",
+      "note": null
+    },
+    "discrepancy": {
+      "difference": "5500.00",
+      "direction": "over",
+      "basis": "customer_reported",
+      "currency": "INR"
+    },
+    "context": {
+      "analysis_available": false,
+      "assessment_available": false,
+      "financial_intent": null,
+      "message_category": null,
+      "urgency_present": false,
+      "prefilled_intended_amount": null,
+      "proposed_amount": null,
+      "assessment_outcome": null,
+      "assessment_signals": [],
+      "recipient_signal": null
+    },
+    "actions": [
+      {
+        "code": "contact_provider_now",
+        "priority": "immediate",
+        "basis": "general_practice",
+        "text": "Contact your bank or payment app as soon as you can, using its official app or official contact.",
+        "resource_ids": []
+      },
+      {
+        "code": "find_official_contact",
+        "priority": "immediate",
+        "basis": "official_guidance",
+        "text": "To find official contact details of banks and financial institutions, use the Trusted Contact Details module at https://sancharsaathi.gov.in/.",
+        "resource_ids": [
+          "sanchar_saathi_trusted_contacts"
+        ]
+      },
+      {
+        "code": "save_evidence",
+        "priority": "follow_up",
+        "basis": "general_practice",
+        "text": "Keep screenshots, messages, the transaction date and any reference number. Do not edit them.",
+        "resource_ids": []
+      },
+      {
+        "code": "raise_provider_complaint",
+        "priority": "follow_up",
+        "basis": "general_practice",
+        "text": "Raise a complaint with your bank or payment app and ask what steps they follow for this kind of problem.",
+        "resource_ids": []
+      },
+      {
+        "code": "raise_upi_complaint_in_app",
+        "priority": "follow_up",
+        "basis": "official_guidance",
+        "text": "If you paid in the Paytm app, open Profile, then Help & Support, and choose the transaction and the issue. Steps: https://paytm.com/support/upi/how-to-raise-upi-complaint-paytm. The page does not state a refund time.",
+        "resource_ids": [
+          "paytm_app_upi_complaint"
+        ]
+      }
+    ],
+    "resources": [
+      {
+        "id": "sanchar_saathi_trusted_contacts",
+        "organisation": "Sanchar Saathi (Department of Telecommunications)",
+        "kind": "directory",
+        "title": "Find verified contact details of banks and financial institutions",
+        "url": "https://sancharsaathi.gov.in/",
+        "phone": null,
+        "scope": "A Trusted Contact Details module listing contact details of banks and financial institutions.",
+        "limitations": "Use it to find an official contact. It does not contact the bank for you.",
+        "verification": "verified",
+        "source_url": "https://sancharsaathi.gov.in/",
+        "last_checked": "2026-12-15"
+      },
+      {
+        "id": "paytm_app_upi_complaint",
+        "organisation": "Paytm",
+        "kind": "in_app_process",
+        "title": "Raise a UPI complaint in the Paytm app",
+        "url": "https://paytm.com/support/upi/how-to-raise-upi-complaint-paytm",
+        "phone": null,
+        "scope": "General support for a UPI payment made through the Paytm app: open Profile, then Help & Support, and follow the steps for the transaction.",
+        "limitations": "Applies to payments made through the Paytm app. Raising an issue there does not mean it will be accepted or resolved, and the page states no refund time.",
+        "verification": "verified",
+        "source_url": "https://paytm.com/support/upi/how-to-raise-upi-complaint-paytm",
+        "last_checked": "2026-12-15"
+      }
+    ],
+    "needs_more_information": [],
+    "next_steps": [
+      "create_incident",
+      "prepare_complaint_draft"
+    ],
+    "limitations": [
+      {
+        "code": "guidance_is_general",
+        "text": "These steps are general guidance. They are not specific to your bank or account."
+      },
+      {
+        "code": "not_legal_or_financial_advice",
+        "text": "This is not legal or financial advice."
+      },
+      {
+        "code": "demo_no_complaint_submitted",
+        "text": "This is a demo. No complaint has been submitted to any bank, company or authority."
+      },
+      {
+        "code": "some_official_channels_not_verified",
+        "text": "Some official channels, such as the UPI dispute process of NPCI, could not be verified yet, so no contact for them is listed. Use the official channel of your bank or payment app."
+      }
+    ],
+    "meta": {
+      "guidance_version": "2026-12-15.1",
+      "resources_version": "2026-12-15.2",
+      "schema_version": "1",
+      "ai_used": false,
+      "language": "en",
+      "translation_note": null
+    }
+  },
+  "draft_state": "current",
+  "draft": {
+    "language": "en",
+    "draft_kind": "payment_complaint",
+    "subject": "Request to review a payment with an incorrect amount",
+    "summary": "I am writing to request a review of a payment with an incorrect amount. Please see the details below.",
+    "confirmed_details": [
+      {
+        "code": "concern",
+        "label": "Concern",
+        "value": "Payment with an incorrect amount",
+        "amount": null,
+        "currency": null,
+        "provenance": null,
+        "provenance_note": null
+      },
+      {
+        "code": "payment_status",
+        "label": "Payment status",
+        "value": "A payment was made by me, as I report",
+        "amount": null,
+        "currency": null,
+        "provenance": null,
+        "provenance_note": null
+      },
+      {
+        "code": "reported_amount",
+        "label": "Amount I report paying",
+        "value": "₹5,999",
+        "amount": "5999.00",
+        "currency": "INR",
+        "provenance": "customer_entered",
+        "provenance_note": "Entered by me"
+      },
+      {
+        "code": "intended_amount",
+        "label": "Amount I intended",
+        "value": "₹499",
+        "amount": "499.00",
+        "currency": "INR",
+        "provenance": "customer_entered",
+        "provenance_note": "Entered by me"
+      },
+      {
+        "code": "incident_date",
+        "label": "Date I report",
+        "value": "2026-12-14",
+        "amount": null,
+        "currency": null,
+        "provenance": null,
+        "provenance_note": null
+      },
+      {
+        "code": "payment_method",
+        "label": "Payment method",
+        "value": "UPI",
+        "amount": null,
+        "currency": null,
+        "provenance": null,
+        "provenance_note": null
+      },
+      {
+        "code": "problems",
+        "label": "Problems I selected",
+        "value": "a wrong amount",
+        "amount": null,
+        "currency": null,
+        "provenance": null,
+        "provenance_note": null
+      }
+    ],
+    "discrepancy": {
+      "intended_amount": "499.00",
+      "reported_amount": "5999.00",
+      "difference": "5500.00",
+      "direction": "over",
+      "currency": "INR",
+      "basis": "customer_reported",
+      "direction_text": "The amount in my report is higher than the amount I intended.",
+      "text": "I intended an amount of ₹499, but the amount in my report is ₹5,999, a difference of ₹5,500."
+    },
+    "requested_assistance": "Please review this payment and advise what steps are available to set the amount right.",
+    "evidence_checklist": [
+      "A screenshot or receipt of the payment, if you have one",
+      "The date and time shown in your payment app or bank statement",
+      "The message, call details or request connected to the payment, if any",
+      "The transaction reference shown in your app, only if you already have it"
+    ],
+    "missing_information": [],
+    "missing_information_text": [],
+    "copy_text": "Subject: Request to review a payment with an incorrect amount\n\nI am writing to request a review of a payment with an incorrect amount. Please see the details below.\n\nDetails I am reporting:\n- Concern: Payment with an incorrect amount\n- Payment status: A payment was made by me, as I report\n- Amount I report paying: ₹5,999 (Entered by me)\n- Amount I intended: ₹499 (Entered by me)\n- Date I report: 2026-12-14\n- Payment method: UPI\n- Problems I selected: a wrong amount\n\nI intended an amount of ₹499, but the amount in my report is ₹5,999, a difference of ₹5,500.\nThe amount in my report is higher than the amount I intended.\n\nPlease review this payment and advise what steps are available to set the amount right.\n\nEvidence I can share:\n- A screenshot or receipt of the payment, if you have one\n- The date and time shown in your payment app or bank statement\n- The message, call details or request connected to the payment, if any\n- The transaction reference shown in your app, only if you already have it\n\nNote: This is a draft prepared by Kavach for you to review. It has not been sent to anyone. Kavach does not submit complaints, and this draft is not an official acknowledgement. Check every detail and change anything that is not right before you use it.\nThe wording comes from Kavach's fixed templates. No AI was used.",
+    "review_notice": "This is a draft prepared by Kavach for you to review. It has not been sent to anyone. Kavach does not submit complaints, and this draft is not an official acknowledgement. Check every detail and change anything that is not right before you use it.",
+    "generation_notice": "The wording comes from Kavach's fixed templates. No AI was used.",
+    "limitations": [
+      {
+        "code": "draft_for_your_review",
+        "text": "This draft needs your review before any use."
+      },
+      {
+        "code": "not_submitted",
+        "text": "Nothing has been submitted to any bank, company or authority."
+      },
+      {
+        "code": "no_complaint_number",
+        "text": "This draft has no complaint number. Any number is given by the organisation you contact."
+      },
+      {
+        "code": "not_legal_or_financial_advice",
+        "text": "This is not legal or financial advice."
+      }
+    ],
+    "generation": {
+      "mode": "template",
+      "execution": "template",
+      "ai_used": false,
+      "provider": null,
+      "model": null,
+      "prompt_version": null,
+      "template_version": "1",
+      "consent_external_ai": false
+    },
+    "facts_digest": "e40a7658ff2d3131e69676b9fbe2ef76e2d412896c8027ccdeba2a5118050cc3",
+    "generated_at": "2026-12-15T10:35:00Z"
+  },
+  "stale_draft_notice": null,
+  "ai_drafts": {
+    "used": 2,
+    "limit": 3,
+    "remaining": 1
+  },
+  "external_submission": null,
+  "timeline": [
+    {
+      "code": "incident_created",
+      "at": "2026-12-15T10:30:00Z",
+      "actor": "customer",
+      "channel": null,
+      "mode": null
+    },
+    {
+      "code": "draft_generated",
+      "at": "2026-12-15T10:31:00Z",
+      "actor": "system",
+      "channel": null,
+      "mode": "template"
+    },
+    {
+      "code": "draft_generated",
+      "at": "2026-12-15T10:32:00Z",
+      "actor": "system",
+      "channel": null,
+      "mode": "ai"
+    },
+    {
+      "code": "draft_generated",
+      "at": "2026-12-15T10:33:00Z",
+      "actor": "system",
+      "channel": null,
+      "mode": "ai"
+    },
+    {
+      "code": "facts_updated",
+      "at": "2026-12-15T10:34:00Z",
+      "actor": "customer",
+      "channel": null,
+      "mode": null
+    },
+    {
+      "code": "draft_generated",
+      "at": "2026-12-15T10:35:00Z",
+      "actor": "system",
+      "channel": null,
+      "mode": "template"
+    }
+  ],
+  "source": {
+    "source_state": "not_linked",
+    "source_available": false,
+    "source_expires_at": null
+  },
+  "warnings": [],
+  "created_at": "2026-12-15T10:30:00Z",
+  "updated_at": "2026-12-15T10:35:00Z",
+  "expires_at": "2026-12-16T10:30:00Z",
+  "meta": {
+    "request_id": "0123456789abcdef",
+    "persistence": "ephemeral",
+    "schema_version": "1",
+    "demo_only": true,
+    "notice": "Demo only. Nothing is submitted, no bank, company or authority is contacted, and no payment is made.",
+    "complaint_submitted": false,
+    "payment_executed": false
+  }
+}

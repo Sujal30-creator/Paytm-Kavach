@@ -1,0 +1,77 @@
+{
+  "language": "en",
+  "draft_kind": "payment_complaint",
+  "subject": "Request for help with a payment-related concern",
+  "summary": "I am writing to ask for help with a payment-related concern. Please see the details below.",
+  "confirmed_details": [
+    {
+      "code": "concern",
+      "label": "Concern",
+      "value": "Other payment-related concern",
+      "amount": null,
+      "currency": null,
+      "provenance": null,
+      "provenance_note": null
+    },
+    {
+      "code": "payment_status",
+      "label": "Payment status",
+      "value": "A payment was made by me, as I report",
+      "amount": null,
+      "currency": null,
+      "provenance": null,
+      "provenance_note": null
+    }
+  ],
+  "discrepancy": null,
+  "requested_assistance": "Please advise what information you need and what steps are available.",
+  "evidence_checklist": [
+    "A screenshot or receipt of the payment, if you have one",
+    "The date and time shown in your payment app or bank statement",
+    "The message, call details or request connected to the payment, if any",
+    "The transaction reference shown in your app, only if you already have it"
+  ],
+  "missing_information": [
+    "reported_amount",
+    "incident_date",
+    "payment_method"
+  ],
+  "missing_information_text": [
+    "The amount paid",
+    "The date",
+    "The payment method"
+  ],
+  "copy_text": "Subject: Request for help with a payment-related concern\n\nI am writing to ask for help with a payment-related concern. Please see the details below.\n\nDetails I am reporting:\n- Concern: Other payment-related concern\n- Payment status: A payment was made by me, as I report\n\nPlease advise what information you need and what steps are available.\n\nNot provided yet:\n- The amount paid\n- The date\n- The payment method\n\nEvidence I can share:\n- A screenshot or receipt of the payment, if you have one\n- The date and time shown in your payment app or bank statement\n- The message, call details or request connected to the payment, if any\n- The transaction reference shown in your app, only if you already have it\n\nNote: This is a draft prepared by Kavach for you to review. It has not been sent to anyone. Kavach does not submit complaints, and this draft is not an official acknowledgement. Check every detail and change anything that is not right before you use it.\nThe wording comes from Kavach's fixed templates. No AI was used.",
+  "review_notice": "This is a draft prepared by Kavach for you to review. It has not been sent to anyone. Kavach does not submit complaints, and this draft is not an official acknowledgement. Check every detail and change anything that is not right before you use it.",
+  "generation_notice": "The wording comes from Kavach's fixed templates. No AI was used.",
+  "limitations": [
+    {
+      "code": "draft_for_your_review",
+      "text": "This draft needs your review before any use."
+    },
+    {
+      "code": "not_submitted",
+      "text": "Nothing has been submitted to any bank, company or authority."
+    },
+    {
+      "code": "no_complaint_number",
+      "text": "This draft has no complaint number. Any number is given by the organisation you contact."
+    },
+    {
+      "code": "not_legal_or_financial_advice",
+      "text": "This is not legal or financial advice."
+    }
+  ],
+  "generation": {
+    "mode": "template",
+    "execution": "template",
+    "ai_used": false,
+    "provider": null,
+    "model": null,
+    "prompt_version": null,
+    "template_version": "1",
+    "consent_external_ai": false
+  },
+  "facts_digest": "a12d5c7ba94e5e278de2ff41f88cdb2eea8a0d84dee589a0ed14d8ea0304905e",
+  "generated_at": "2026-12-15T10:00:00Z"
+}

@@ -17,6 +17,7 @@ from google.genai import errors as genai_errors
 from google.genai import types
 from pydantic import ValidationError
 
+from app.ai.draft_validation import parse_model_draft
 from app.ai.errors import (
     ProviderError,
     ProviderInputRejected,
@@ -26,9 +27,17 @@ from app.ai.errors import (
     ProviderTimeout,
     ProviderUnavailable,
 )
-from app.ai.prompts.loader import PromptSet, load_prompts, new_nonce, render_text_task
-from app.ai.provider import ImageInput, TextInput
-from app.ai.wire import ModelExtraction
+from app.ai.prompts.loader import (
+    ComplaintPromptSet,
+    PromptSet,
+    load_complaint_prompts,
+    load_prompts,
+    new_nonce,
+    render_draft_task,
+    render_text_task,
+)
+from app.ai.provider import DraftInput, ImageInput, TextInput
+from app.ai.wire import ModelDraft, ModelExtraction
 from app.core.config import Settings
 from app.core.logging import get_logger, log_event
 from app.schemas.analysis import ExecutionMode
@@ -139,7 +148,9 @@ class GeminiProvider:
         prompts: PromptSet,
         temperature: float | None = None,
         nonce_factory: Callable[[], str] = new_nonce,
+        complaint_prompts: ComplaintPromptSet | None = None,
     ) -> None:
+        self._complaint_prompts = complaint_prompts
         self._client = client
         self.model = model
         self._prompts = prompts
@@ -147,14 +158,20 @@ class GeminiProvider:
         self._nonce_factory = nonce_factory
         self._closed = False
 
-    def _config(self, timeout_seconds: float) -> types.GenerateContentConfig:
+    def _config(
+        self,
+        timeout_seconds: float,
+        *,
+        system: str | None = None,
+        schema: type[ModelExtraction] | type[ModelDraft] = ModelExtraction,
+    ) -> types.GenerateContentConfig:
         # Only options that every structured-output model accepts are always sent. Temperature is
         # sent only if the operator configured it, because supported values vary by model.
         # No tools, function calling, code execution, search or URL retrieval is enabled.
         return types.GenerateContentConfig(
-            system_instruction=self._prompts.system,
+            system_instruction=system if system is not None else self._prompts.system,
             response_mime_type="application/json",
-            response_schema=ModelExtraction,
+            response_schema=schema,
             temperature=self._temperature,
             http_options=types.HttpOptions(timeout=max(1, math.ceil(timeout_seconds * 1000))),
         )
@@ -169,11 +186,44 @@ class GeminiProvider:
         image = types.Part.from_bytes(data=input.data, mime_type=input.mime_type)
         return await self._generate([image, self._prompts.image_task], timeout_seconds)
 
+    async def draft_complaint(self, input: DraftInput, *, timeout_seconds: float) -> ModelDraft:
+        """One attempt at the complaint narrative. Retries belong to ``app.ai.retry`` only.
+
+        The prompt holds enum values and placeholder names only (see ``DraftInput``). No tools,
+        browsing, function calling or retrieval is enabled. The output is parsed and validated
+        here, so an unacceptable narrative is ``ProviderOutputInvalid`` and uses the existing
+        single invalid-output retry. It never reaches a caller as partly trusted data.
+        """
+        prompts = self._complaint_prompts
+        if prompts is None:
+            raise ProviderMisconfigured("complaint_prompts_not_loaded")
+        task = render_draft_task(
+            prompts,
+            language=input.language.value,
+            category=input.category.value,
+            draft_kind=input.draft_kind.value,
+            placeholders=", ".join(f"[[{p.value}]]" for p in input.placeholders_available)
+            or "none",
+        )
+        response = await self._request(
+            [task],
+            self._config(timeout_seconds, system=prompts.system, schema=ModelDraft),
+            timeout_seconds,
+        )
+        text = self._response_text(response)
+        return parse_model_draft(_FENCE.sub("", text.strip()), input)
+
     async def _generate(self, contents: list[Any], timeout_seconds: float) -> ModelExtraction:
+        response = await self._request(contents, self._config(timeout_seconds), timeout_seconds)
+        return self._parse(response)
+
+    async def _request(
+        self, contents: list[Any], config: types.GenerateContentConfig, timeout_seconds: float
+    ) -> Any:
         try:
             async with asyncio.timeout(timeout_seconds):
                 response = await self._client.aio.models.generate_content(
-                    model=self.model, contents=contents, config=self._config(timeout_seconds)
+                    model=self.model, contents=contents, config=config
                 )
         except ProviderError:
             raise
@@ -190,9 +240,10 @@ class GeminiProvider:
                 error_type=type(exc).__name__,
             )
             raise error from None
-        return self._parse(response)
+        return response
 
-    def _parse(self, response: Any) -> ModelExtraction:
+    def _response_text(self, response: Any) -> str:
+        """The response text, after the shared block, empty and truncation checks."""
         feedback = getattr(response, "prompt_feedback", None)
         block_reason = getattr(feedback, "block_reason", None)
         if (
@@ -207,11 +258,21 @@ class GeminiProvider:
         try:
             text = response.text
         except Exception:
-            raise ProviderOutputInvalid("unreadable_response") from None
+            raise ProviderOutputInvalid(
+                "unreadable_response", stage="response", rejection="unreadable_response"
+            ) from None
         if text is None or not text.strip():
-            raise ProviderOutputInvalid("empty_response")
+            raise ProviderOutputInvalid(
+                "empty_response", stage="response", rejection="empty_response"
+            )
         if finish == types.FinishReason.MAX_TOKENS:
-            raise ProviderOutputInvalid("truncated_response")
+            raise ProviderOutputInvalid(
+                "truncated_response", stage="response", rejection="truncated_response"
+            )
+        return text
+
+    def _parse(self, response: Any) -> ModelExtraction:
+        text = self._response_text(response)
         try:
             extraction = ModelExtraction.model_validate_json(_FENCE.sub("", text.strip()))
         except ValidationError as exc:
@@ -234,10 +295,12 @@ def build_gemini_provider(settings: Settings) -> GeminiProvider:
     """Build the provider from validated settings. Makes no network call."""
     assert settings.gemini_api_key is not None and settings.gemini_model is not None
     prompts = load_prompts(settings.prompt_version)
+    complaint_prompts = load_complaint_prompts(settings.complaint_prompt_version)
     client = build_gemini_client(settings.gemini_api_key.get_secret_value())
     return GeminiProvider(
         client,
         model=settings.gemini_model,
         prompts=prompts,
         temperature=settings.gemini_temperature,
+        complaint_prompts=complaint_prompts,
     )

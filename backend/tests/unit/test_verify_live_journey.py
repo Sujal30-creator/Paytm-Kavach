@@ -97,6 +97,7 @@ class AsgiHttp:
         asyncio.run_coroutine_threadsafe(self.client.aclose(), self.loop).result(timeout=10)
         self.loop.call_soon_threadsafe(self.loop.stop)
         self.thread.join(timeout=5)
+        self.loop.close()  # the loop is stopped above. Closing it releases its selector and sockets
 
 
 class Mutating:

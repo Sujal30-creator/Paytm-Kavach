@@ -72,19 +72,25 @@ async def call_with_budget(
     sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
     uniform: Callable[[float, float], float] = random.uniform,
     provider: str | None = None,
+    task: str | None = None,
+    prompt_version: str | None = None,
 ) -> T:
-    """Run ``operation(timeout_seconds)`` until it succeeds or the shared budget is spent."""
+    """Run ``operation(timeout_seconds)`` until it succeeds or the shared budget is spent.
+
+    Every failed attempt is logged once (``ai.attempt_failed``) with its number, duration, the
+    typed error code, whether it will be retried, and the error's allow-listed diagnostics.
+    """
     deadline = monotonic() + policy.total_timeout
     attempt = 0
     retries_used = 0
     invalid_output_retries = 0
-
     while True:
         remaining = deadline - monotonic()
         if remaining <= 0:
             raise ProviderTimeout("budget_exhausted")
         attempt += 1
         timeout = min(policy.attempt_timeout, remaining)
+        started = monotonic()
         try:
             return await asyncio.wait_for(operation(timeout), timeout=timeout + GUARD_GRACE_SECONDS)
         except TimeoutError:
@@ -92,29 +98,43 @@ async def call_with_budget(
         except ProviderError as exc:
             error = exc
         # Anything else (including cancellation and programming errors) propagates untouched.
-
+        elapsed_ms = round((monotonic() - started) * 1000)
+        delay = _retry_delay(error, policy, retries_used, invalid_output_retries, uniform)
+        if delay is not None and delay + policy.min_attempt_seconds > deadline - monotonic():
+            delay = None  # the retry cannot fit in the budget: report the real failure
         log_event(
             logger,
             "ai.attempt_failed",
             attempt=attempt,
+            duration_ms=elapsed_ms,
             error_code=error.app_code,
             provider=provider,
+            task=task,
+            prompt_version=prompt_version,
+            retry_disposition="retry" if delay is not None else "final",
+            **error.diagnostic(),
         )
-        if not error.retryable or retries_used >= policy.max_retries:
+        if delay is None:
             raise error
-        if isinstance(error, ProviderOutputInvalid) and invalid_output_retries >= 1:
-            raise error
-
-        if isinstance(error, ProviderRateLimited) and error.retry_after is not None:
-            delay = error.retry_after
-        else:
-            exponential = min(policy.backoff_base * (2**retries_used), policy.max_backoff)
-            delay = min(exponential + uniform(0, policy.backoff_base), policy.max_backoff)
-        remaining = deadline - monotonic()
-        if delay + policy.min_attempt_seconds > remaining:
-            raise error  # the retry cannot fit in the budget: report the real failure
-
         await sleep(delay)
         retries_used += 1
         if isinstance(error, ProviderOutputInvalid):
             invalid_output_retries += 1
+
+
+def _retry_delay(
+    error: ProviderError,
+    policy: RetryPolicy,
+    retries_used: int,
+    invalid_output_retries: int,
+    uniform: Callable[[float, float], float],
+) -> float | None:
+    """The backoff before the next attempt, or ``None`` if the error is not retried."""
+    if not error.retryable or retries_used >= policy.max_retries:
+        return None
+    if isinstance(error, ProviderOutputInvalid) and invalid_output_retries >= 1:
+        return None
+    if isinstance(error, ProviderRateLimited) and error.retry_after is not None:
+        return error.retry_after
+    exponential = min(policy.backoff_base * (2**retries_used), policy.max_backoff)
+    return min(exponential + uniform(0, policy.backoff_base), policy.max_backoff)

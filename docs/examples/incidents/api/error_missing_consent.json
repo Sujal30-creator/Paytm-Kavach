@@ -1,0 +1,33 @@
+{
+  "description": "AI mode needs consent_external_ai true.",
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/incidents/00000000-0000-4000-8000-000000000001/draft",
+    "headers": [
+      "X-Demo-Session-Id"
+    ],
+    "body": {
+      "mode": "ai",
+      "language": "en"
+    }
+  },
+  "response": {
+    "status": 422,
+    "location": null,
+    "body": {
+      "error": {
+        "code": "validation_error",
+        "message": "The request is not valid.",
+        "details": {
+          "fields": [
+            {
+              "location": "body",
+              "reason": "Value error, mode ai needs consent_external_ai true"
+            }
+          ]
+        },
+        "request_id": "0123456789abcdef"
+      }
+    }
+  }
+}

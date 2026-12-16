@@ -27,6 +27,10 @@ ALLOWED_FIELDS = frozenset(
         "assessment_id",
         "outcome",
         "confirmation_state",
+        "incident_id",
+        "incident_category",
+        "incident_status",
+        "draft_mode",
         "provider",
         "model",
         "prompt_version",
@@ -39,6 +43,13 @@ ALLOWED_FIELDS = frozenset(
         "ai_provider",
         "persistence_mode",
         "version",
+        # AI attempt and complaint-draft rejection diagnostics (allow-listed values only)
+        "task",
+        "stage",
+        "field",
+        "reason",
+        "error_count",
+        "retry_disposition",
     }
 )
 

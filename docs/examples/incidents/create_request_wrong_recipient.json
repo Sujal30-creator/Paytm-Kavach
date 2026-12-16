@@ -1,0 +1,13 @@
+{
+  "primary_category": "incorrect_recipient",
+  "payment_status": "made_by_customer",
+  "sensitive_info_shared": "no",
+  "reported_problems": [
+    "wrong_recipient"
+  ],
+  "reported_amount": "2500.00",
+  "currency": "INR",
+  "payment_method": "upi",
+  "language": "en",
+  "customer_confirmed": true
+}

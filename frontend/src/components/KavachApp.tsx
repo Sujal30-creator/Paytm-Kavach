@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronLeftIcon } from "@/components/Icons";
 import { HomeScreen, type InputMode } from "@/components/home/HomeScreen";
-import { PaymentJourney } from "@/components/payment/PaymentJourney";
+import { PaymentJourney, type PaymentContext } from "@/components/payment/PaymentJourney";
 import { AppHeader } from "@/components/shell/AppHeader";
 import { BackendMode } from "@/components/shell/BackendMode";
 import { Button } from "@/components/ui/Button";
@@ -39,6 +39,14 @@ export function KavachApp() {
   const copy = COPY[language];
   const backendMode = readiness?.modes.ai_execution_mode ?? null;
   const previousView = useRef<View>("home");
+  /**
+   * Integration point for the Phase 3 "Get help" journey: the latest analysis and assessment identifiers, in memory
+   * only (never in a URL or browser storage). Nothing reads it yet. It does not mean a payment was made.
+   */
+  const paymentContext = useRef<PaymentContext | null>(null);
+  const rememberPaymentContext = useCallback((context: PaymentContext | null) => {
+    paymentContext.current = context;
+  }, []);
 
   // Keep the document language in step with the selected language.
   useEffect(() => {
@@ -74,6 +82,7 @@ export function KavachApp() {
   const resetEverything = useCallback(() => {
     cancelSpeech();
     resetDemoSessionId();
+    paymentContext.current = null;
     setJourneyDirty(false);
     setJourneyActive(false);
     setSeed((current) => ({ key: current.key + 1, mode: "text", sampleId: null }));
@@ -157,6 +166,7 @@ export function KavachApp() {
               onBackendTrouble={refreshReadiness}
               onRestart={resetEverything}
               onStartOver={() => requestLeave("new_session")}
+              onPaymentContextChange={rememberPaymentContext}
             />
           </div>
         )}

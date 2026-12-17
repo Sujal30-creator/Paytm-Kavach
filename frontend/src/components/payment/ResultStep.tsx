@@ -1,317 +1,320 @@
 "use client";
-
-import { useState } from "react";
-import { AlertCircleIcon, AlertTriangleIcon, CheckIcon, HelpCircleIcon, SpeakerIcon } from "@/components/Icons";
-import { Amount } from "@/components/ui/Amount";
+import { AlertCircleIcon, AlertTriangleIcon, CheckIcon, HelpCircleIcon, SpeakerIcon, StopIcon } from "@/components/Icons";
 import { Button } from "@/components/ui/Button";
 import type { Copy } from "@/lib/copy";
-import { formatMoneyDisplay, normalizeInrInput, type MoneyInputReason } from "@/lib/money";
-import type { AssessmentResponse, ConfirmationRequest, Language, Outcome } from "@/lib/types";
+import { buildAssessmentView, type AssessmentView } from "@/lib/assessmentView";
+import { formatMoneyDisplay } from "@/lib/money";
+import type { AssessmentResponse, ConfirmationRequest, Language } from "@/lib/types";
+import { AmountComparison } from "./result/AmountComparison";
+import { ConfirmationPanel } from "./result/ConfirmationPanel";
+import { RecipientComparison } from "./result/RecipientComparison";
+import { RelatedAmountNote } from "./result/RelatedAmountNote";
+import { OtherReasons, WhyDetails } from "./result/ResultReasons";
 
 interface ResultStepProps {
   copy: Copy;
   language: Language;
   assessment: AssessmentResponse;
+  fromImage: boolean;
+  typedHandle: string | null;
+  screenshotUrl: string | null;
   busy: boolean;
-  /** True after the customer chose "Proceed to demo payment" on a no-mismatch result. */
+  staleNotice: boolean;
   demoFinished: boolean;
-  onFinishDemo: () => void;
-  onStartAnother: () => void;
-  onReviewDetails: () => void;
-  onUseRequestedAmount: (amount: string) => void;
+  speaking: boolean;
+  onListen: () => void;
+  onStopListening: () => void;
+  onEditAmount: () => void;
+  onReviewRecipient: () => void;
+  onUseBaseline: (amount: string) => void;
+  onBackToRequest: () => void;
   onCancel: () => void;
-  /** Called with a ready request body. Amount text has already passed the strict parser. */
+  onFinishDemo: () => void;
+  onCheckAnother: () => void;
   onConfirm: (body: ConfirmationRequest) => void;
-  onListen: (text: string) => void;
+  onBackToPayment: () => void;
+  onCheckAgainInLanguage: () => void;
 }
 
-type Tone = "critical" | "warning" | "info" | "neutral";
+/** The headline. Built from the backend's own figures and codes, in the language on screen. */
+export function resultHeadline(copy: Copy, view: AssessmentView, backendHeadline: string): string {
+  const t = copy.result.headline;
+  const money = (amount: string) => formatMoneyDisplay(amount, view.proposed.currency);
+  switch (view.focus) {
+    case "overpayment":
+      return view.difference ? t.overpayment(money(view.difference.amount)) : t.other;
+    case "underpayment":
+      return view.difference ? t.underpayment(money(view.difference.amount)) : t.other;
+    case "amount_difference":
+      if (!view.difference) return t.other;
+      return view.difference.direction === "over"
+        ? t.amountOver(money(view.difference.amount))
+        : t.amountUnder(money(view.difference.amount));
+    case "other":
+      return view.backendTextMatches ? backendHeadline : t.other;
+    default:
+      return t[view.focus];
+  }
+}
 
-const TONE: Record<Outcome, Tone> = {
-  strong_warning: "critical",
-  review_required: "warning",
-  confirmation_required: "info",
-  no_detected_mismatch: "neutral",
-  insufficient_information: "neutral",
-};
-
-function OutcomeIcon({ outcome }: { outcome: Outcome }) {
-  if (outcome === "strong_warning") return <AlertTriangleIcon aria-hidden="true" />;
-  if (outcome === "confirmation_required") return <HelpCircleIcon aria-hidden="true" />;
-  if (outcome === "no_detected_mismatch") return <CheckIcon aria-hidden="true" />;
+function OutcomeIcon({ view }: { view: AssessmentView }) {
+  if (view.outcome === "strong_warning") return <AlertTriangleIcon aria-hidden="true" />;
+  if (view.outcome === "confirmation_required") return <HelpCircleIcon aria-hidden="true" />;
+  if (view.outcome === "no_detected_mismatch") return <CheckIcon aria-hidden="true" />;
   return <AlertCircleIcon aria-hidden="true" />;
 }
 
 /**
- * The assessment result. The backend decides the outcome, the amounts and the explanation. This component only
- * presents them. The headline and explanation are the backend's own words whenever they are in the language the
- * customer is reading. Otherwise a short fallback built from the same backend figures is shown.
+ * Step 4: the assessment. Every figure, status and severity is the backend's. The screen orders them so that the
+ * main problem is readable without opening anything: headline, the amount comparison, the recipient comparison,
+ * any other important reason, then the actions. The full reasoning and the limitations are in "Why did Kavach show
+ * this result?". There is no payment button: nothing is executed in this demonstration.
  */
 export function ResultStep({
   copy,
   language,
   assessment,
+  fromImage,
+  typedHandle,
+  screenshotUrl,
   busy,
+  staleNotice,
   demoFinished,
-  onFinishDemo,
-  onStartAnother,
-  onReviewDetails,
-  onUseRequestedAmount,
-  onCancel,
-  onConfirm,
+  speaking,
   onListen,
+  onStopListening,
+  onEditAmount,
+  onReviewRecipient,
+  onUseBaseline,
+  onBackToRequest,
+  onCancel,
+  onFinishDemo,
+  onCheckAnother,
+  onConfirm,
+  onBackToPayment,
+  onCheckAgainInLanguage,
 }: ResultStepProps) {
   const t = copy.result;
-  const [selectedCandidate, setSelectedCandidate] = useState("");
-  const [correction, setCorrection] = useState("");
-  const [correctionProblem, setCorrectionProblem] = useState<MoneyInputReason | null>(null);
-  const [detailsOpen, setDetailsOpen] = useState(false);
+  const view = buildAssessmentView(assessment, language);
+  const { outcome, focus, tone } = view;
+  const headline = resultHeadline(copy, view, assessment.warning.headline);
+  const warning = assessment.warning;
+  const showComparison = outcome !== "confirmation_required" && outcome !== "insufficient_information";
+  const recipientFirst = focus === "recipient_conflict";
+  const recipientProminent = focus === "recipient_conflict" || focus === "combined" || focus === "recipient_incomplete";
+  const showRecipient = outcome !== "insufficient_information";
+  const actionCodes = new Set(view.actions.map((action) => action.code));
+  const recipientNeedsReview =
+    actionCodes.has("review_recipient") || view.recipient.severity === "strong" || view.recipient.severity === "review";
+  const baseline = view.baseline;
+  const useBaselineLabel =
+    view.canUseBaseline && baseline && baseline.source !== "ai_extracted"
+      ? copy.checkout.useAmount[baseline.source](formatMoneyDisplay(baseline.amount, baseline.currency))
+      : null;
+  const listenLabel =
+    outcome === "no_detected_mismatch" || outcome === "insufficient_information" ? t.listenSummary : t.listen;
 
-  const { outcome, amounts, recipient, warning } = assessment;
-  const comparison = amounts.comparison;
-  const expected = amounts.expected;
-  const proposed = amounts.proposed;
-  const tone = TONE[outcome];
-  const recipientMismatch = recipient.status === "mismatch";
-  const needsConfirmation = outcome === "confirmation_required";
-  const backendWordsUsable = warning.language === language;
-
-  const fallbackSummary = [
-    comparison && !comparison.exact_match
-      ? t.amountDifference(formatMoneyDisplay(comparison.difference, "INR"))
-      : "",
-    recipientMismatch ? t.recipientMismatch : "",
-    !comparison ? t.notCompared : "",
-  ]
-    .filter(Boolean)
-    .join(" ");
-
-  const headline = backendWordsUsable ? warning.headline : t.fallbackHeadline[outcome];
-  const explanation = backendWordsUsable ? warning.body : fallbackSummary;
-  const limitationNotes = backendWordsUsable ? warning.limitation_notes : [];
-
-  function submitConfirmation() {
-    if (correction.trim()) {
-      const parsed = normalizeInrInput(correction);
-      if (!parsed.ok) {
-        setCorrectionProblem(parsed.reason);
-        return;
-      }
-      setCorrectionProblem(null);
-      onConfirm({ action: "correct", amount: parsed.normalized, currency: "INR" });
-      return;
-    }
-    if (selectedCandidate) {
-      setCorrectionProblem(null);
-      onConfirm({ action: "confirm", candidate_id: selectedCandidate });
-      return;
-    }
-    setCorrectionProblem("empty");
-  }
-
-  // A result with no mismatch is shown as a calm completion step.
-  if (outcome === "no_detected_mismatch") {
-    return (
-      <section className="k-panel k-result k-result--neutral" aria-labelledby="result-heading">
-        <div className="k-result__head">
-          <span className="k-result__icon">
-            <OutcomeIcon outcome={outcome} />
-          </span>
-          <div>
-            <span className="k-chip k-chip--neutral">{t.badge[outcome]}</span>
-            <h1 id="result-heading" tabIndex={-1} data-screen-heading className="k-h1 k-h1--step">
-              {demoFinished ? t.finished : headline}
-            </h1>
-          </div>
-        </div>
-        <p>{explanation}</p>
-
-        <div className="k-figure">
-          <span className="k-label">{t.enteredAmount}</span>
-          <Amount amount={proposed.amount} currency={proposed.currency} size="xl" />
-          <strong className="k-figure__sub">
-            {recipient.proposed?.display_name ?? ""}
-          </strong>
-        </div>
-        <p className="k-muted">{t.noMismatchNote}</p>
-
-        <div className="k-actions">
-          {demoFinished ? (
-            <Button variant="primary" size="lg" block onClick={onStartAnother}>
-              {t.startAnother}
-            </Button>
-          ) : (
-            <>
-              <Button variant="primary" size="lg" block onClick={onFinishDemo}>
-                {t.proceed}
-              </Button>
-              <Button variant="secondary" block disabled={busy} onClick={onReviewDetails}>
-                {t.reviewDetails}
-              </Button>
-              <Button variant="tertiary" block disabled={busy} onClick={onCancel}>
-                {t.cancel}
-              </Button>
-            </>
-          )}
-        </div>
-      </section>
-    );
-  }
+  const recipientPanel = showRecipient ? (
+    <RecipientComparison copy={copy} view={view} typedHandle={typedHandle} prominent={recipientProminent} />
+  ) : null;
 
   return (
-    <section
-      className={`k-panel k-result k-result--${tone}`}
-      aria-labelledby="result-heading"
-      role={outcome === "strong_warning" ? "alert" : undefined}
-    >
+    <section className={`k-panel k-result k-result--${tone}`} aria-labelledby="result-heading">
       <div className="k-result__head">
         <span className="k-result__icon">
-          <OutcomeIcon outcome={outcome} />
+          <OutcomeIcon view={view} />
         </span>
-        <div>
-          <span className={`k-chip k-chip--${tone}`}>{t.badge[outcome]}</span>
-          <h1 id="result-heading" tabIndex={-1} data-screen-heading className="k-h1 k-h1--step">
-            {headline}
+        <div className="k-result__titles">
+          <span
+            id="result-badge"
+            className={`k-chip k-chip--${tone}`}
+            role={outcome === "strong_warning" ? "alert" : undefined}
+          >
+            {t.badge[outcome]}
+          </span>
+          <h1 id="result-heading" tabIndex={-1} data-screen-heading className="k-h1 k-h1--step" aria-describedby="result-badge">
+            {demoFinished ? t.actions.finished : headline}
           </h1>
         </div>
       </div>
-      {explanation ? <p className="k-result__explanation">{explanation}</p> : null}
-
-      <div className="k-compare">
-        <div className="k-compare__cell">
-          <span className="k-label">{t.requestedAmount}</span>
-          {expected ? (
-            <>
-              <Amount amount={expected.amount} currency={expected.currency} size="lg" />
-              <span className="k-hint">
-                {t.source[expected.source]}
-                {expected.source === "customer_corrected" && expected.original_extracted_amount
-                  ? ` · ${t.originalReading(formatMoneyDisplay(expected.original_extracted_amount, expected.currency))}`
-                  : ""}
-              </span>
-            </>
-          ) : (
-            <span className="k-amount k-amount--lg k-amount--muted">{t.unknownAmount}</span>
-          )}
-        </div>
-        <div className="k-compare__cell">
-          <span className="k-label">{t.enteredAmount}</span>
-          <Amount amount={proposed.amount} currency={proposed.currency} size="lg" tone={tone === "critical" ? "critical" : "default"} />
-        </div>
-      </div>
-
-      {comparison && !comparison.exact_match ? (
-        <div className={`k-difference k-difference--${tone}`}>
-          <span className="k-label">{comparison.direction === "over" ? t.differenceOver : t.differenceUnder}</span>
-          <Amount amount={comparison.difference} currency="INR" size="xl" tone={tone === "critical" ? "critical" : "default"} />
-        </div>
+      {outcome !== "confirmation_required" ? (
+        <p className="k-result__explanation" lang={warning.language}>
+          {warning.body}
+        </p>
       ) : null}
-
-      {recipientMismatch ? (
-        <dl className="k-facts k-facts--alert">
-          <div>
-            <dt>{t.requestedRecipient}</dt>
-            <dd>{recipient.expected?.display_name ?? copy.analysis.unknown}</dd>
-          </div>
-          <div>
-            <dt>{t.enteredRecipient}</dt>
-            <dd>{recipient.proposed?.display_name ?? copy.analysis.unknown}</dd>
-          </div>
-        </dl>
-      ) : null}
-
-      {needsConfirmation ? (
-        <fieldset className="k-confirm" disabled={busy}>
-          <legend className="k-h3">{t.confirmHeading}</legend>
-          <div className="k-options">
-            {assessment.confirmation.candidates.map((candidate) => (
-              <label key={candidate.candidate_id} className="k-option">
-                <input
-                  type="radio"
-                  name="candidate"
-                  value={candidate.candidate_id}
-                  checked={selectedCandidate === candidate.candidate_id && !correction}
-                  onChange={() => {
-                    setSelectedCandidate(candidate.candidate_id);
-                    setCorrection("");
-                    setCorrectionProblem(null);
-                  }}
-                />
-                <Amount amount={candidate.amount} currency={candidate.currency} size="md" />
-              </label>
-            ))}
-          </div>
-          <div className="k-field">
-            <label htmlFor="correction-input" className="k-label">
-              {t.correctLabel}
-            </label>
-            <input
-              id="correction-input"
-              className="k-input k-input--money"
-              type="text"
-              inputMode="decimal"
-              autoComplete="off"
-              value={correction}
-              aria-invalid={correctionProblem ? true : undefined}
-              aria-describedby={correctionProblem ? "correction-error" : undefined}
-              onChange={(event) => {
-                setCorrection(event.target.value);
-                setSelectedCandidate("");
-                setCorrectionProblem(null);
-              }}
-            />
-            {correctionProblem ? (
-              <p id="correction-error" className="k-field__error" role="alert">
-                {correctionProblem === "empty" && !correction.trim() ? copy.errors.choose : copy.errors.amount[correctionProblem]}
-              </p>
-            ) : null}
-          </div>
-          <Button variant="primary" size="lg" block loading={busy} onClick={submitConfirmation}>
-            {busy ? t.confirming : t.confirmAndCheck}
+      {!view.backendTextMatches ? (
+        <div className="k-langnote">
+          <p className="k-hint">{t.backendTextNote}</p>
+          <Button variant="tertiary" disabled={busy} onClick={onCheckAgainInLanguage}>
+            {t.checkAgainInLanguage}
           </Button>
-        </fieldset>
+        </div>
+      ) : null}
+
+      {outcome === "confirmation_required" ? (
+        <>
+          <ConfirmationPanel
+            key={assessment.assessment_id}
+            copy={copy}
+            view={view}
+            fromImage={fromImage}
+            screenshotUrl={screenshotUrl}
+            proposedRecipientName={assessment.recipient.proposed?.display_name ?? typedHandle}
+            busy={busy}
+            staleNotice={staleNotice}
+            backendBody={warning.body}
+            backendLanguage={warning.language}
+            onConfirm={onConfirm}
+            onBack={onBackToPayment}
+          />
+          {recipientPanel}
+        </>
       ) : (
-        <div className="k-actions">
-          {expected && comparison?.direction === "over" ? (
-            <Button variant="primary" size="lg" block disabled={busy} onClick={() => onUseRequestedAmount(expected.amount)}>
-              {t.useRequested}
-            </Button>
+        <>
+          {recipientFirst ? recipientPanel : null}
+          {showComparison ? <AmountComparison copy={copy} view={view} fromImage={fromImage} /> : null}
+          <RelatedAmountNote copy={copy} view={view} />
+          {!recipientFirst ? recipientPanel : null}
+          {outcome === "insufficient_information" ? <p className="k-muted">{t.insufficientLead}</p> : null}
+          {outcome === "no_detected_mismatch" ? (
+            <div className="k-calmnote">
+              <p>{t.noMismatchCompared}</p>
+              <p className="k-hint">{t.noMismatchLimits}</p>
+            </div>
           ) : null}
-          <Button variant="secondary" block disabled={busy} onClick={onReviewDetails}>
-            {t.reviewDetails}
-          </Button>
-        </div>
+          <OtherReasons copy={copy} view={view} />
+          {actionCodes.has("check_official_source") ? <p className="k-hint">{t.actions.checkOfficial}</p> : null}
+          {actionCodes.has("cancel_payment") ? <p className="k-hint">{t.actions.consideredCancelling}</p> : null}
+          <ResultActions
+            copy={copy}
+            view={view}
+            busy={busy}
+            demoFinished={demoFinished}
+            useBaselineLabel={useBaselineLabel}
+            recipientNeedsReview={recipientNeedsReview}
+            onEditAmount={onEditAmount}
+            onReviewRecipient={onReviewRecipient}
+            onUseBaseline={() => baseline && onUseBaseline(baseline.amount)}
+            onBackToRequest={onBackToRequest}
+            onCancel={onCancel}
+            onFinishDemo={onFinishDemo}
+            onCheckAnother={onCheckAnother}
+          />
+        </>
       )}
 
       <div className="k-actions k-actions--row">
-        <Button variant="tertiary" icon={<SpeakerIcon />} onClick={() => onListen(`${headline}. ${explanation || t.spokenFallback}`)}>
-          {t.listen}
-        </Button>
-        <Button variant="tertiary" disabled={busy} onClick={onCancel}>
-          {t.cancel}
-        </Button>
+        {speaking ? (
+          <Button variant="tertiary" icon={<StopIcon />} onClick={onStopListening}>
+            {t.stopListening}
+          </Button>
+        ) : (
+          <Button variant="tertiary" icon={<SpeakerIcon />} onClick={onListen}>
+            {listenLabel}
+          </Button>
+        )}
       </div>
-
-      <div className="k-details">
-        <button
-          type="button"
-          className="k-details__toggle"
-          aria-expanded={detailsOpen}
-          aria-controls="result-details"
-          onClick={() => setDetailsOpen((open) => !open)}
-        >
-          {detailsOpen ? t.whyHide : t.whyShow}
-        </button>
-        {detailsOpen ? (
-          <div id="result-details" className="k-details__body">
-            {limitationNotes.map((note) => (
-              <p key={note.code}>{note.text}</p>
-            ))}
-            <p>{t.limitations}</p>
-            <p>{t.noProof}</p>
-          </div>
-        ) : null}
-      </div>
+      <WhyDetails copy={copy} view={view} fromImage={fromImage} />
     </section>
+  );
+}
+
+interface ResultActionsProps {
+  copy: Copy;
+  view: AssessmentView;
+  busy: boolean;
+  demoFinished: boolean;
+  useBaselineLabel: string | null;
+  recipientNeedsReview: boolean;
+  onEditAmount: () => void;
+  onReviewRecipient: () => void;
+  onUseBaseline: () => void;
+  onBackToRequest: () => void;
+  onCancel: () => void;
+  onFinishDemo: () => void;
+  onCheckAnother: () => void;
+}
+
+/** What the customer can do next. None of these pays, approves or blocks anything. */
+function ResultActions({
+  copy,
+  view,
+  busy,
+  demoFinished,
+  useBaselineLabel,
+  recipientNeedsReview,
+  onEditAmount,
+  onReviewRecipient,
+  onUseBaseline,
+  onBackToRequest,
+  onCancel,
+  onFinishDemo,
+  onCheckAnother,
+}: ResultActionsProps) {
+  const a = copy.result.actions;
+  if (view.outcome === "no_detected_mismatch") {
+    return (
+      <div className="k-actions">
+        {demoFinished ? (
+          <Button variant="primary" size="lg" block onClick={onCheckAnother}>
+            {a.checkAnother}
+          </Button>
+        ) : (
+          <>
+            <Button variant="primary" size="lg" block disabled={busy} onClick={onFinishDemo}>
+              {a.finish}
+            </Button>
+            <Button variant="secondary" block disabled={busy} onClick={onEditAmount}>
+              {a.reviewDetails}
+            </Button>
+            <Button variant="secondary" block disabled={busy} onClick={onCheckAnother}>
+              {a.checkAnother}
+            </Button>
+          </>
+        )}
+      </div>
+    );
+  }
+  if (view.outcome === "insufficient_information") {
+    return (
+      <div className="k-actions">
+        <Button variant="primary" size="lg" block disabled={busy} onClick={onBackToRequest}>
+          {a.newRequest}
+        </Button>
+        <Button variant="secondary" block disabled={busy} onClick={onEditAmount}>
+          {a.reviewDetails}
+        </Button>
+        <Button variant="tertiary" block disabled={busy} onClick={onCancel}>
+          {a.cancel}
+        </Button>
+      </div>
+    );
+  }
+  // Warnings: the first button addresses the main problem. The recipient comes first when it is the main problem.
+  const recipientMain = view.focus === "recipient_conflict" || view.focus === "recipient_incomplete";
+  const buttons: { key: string; label: string; onClick: () => void }[] = [];
+  if (recipientMain && recipientNeedsReview) buttons.push({ key: "recipient", label: a.reviewRecipient, onClick: onReviewRecipient });
+  if (useBaselineLabel) buttons.push({ key: "baseline", label: useBaselineLabel, onClick: onUseBaseline });
+  buttons.push({ key: "amount", label: a.editAmount, onClick: onEditAmount });
+  if (!recipientMain && recipientNeedsReview) buttons.push({ key: "recipient", label: a.reviewRecipient, onClick: onReviewRecipient });
+  buttons.push({ key: "request", label: a.backToRequest, onClick: onBackToRequest });
+  return (
+    <div className="k-actions">
+      {buttons.map((button, index) => (
+        <Button
+          key={button.key}
+          variant={index === 0 ? "primary" : "secondary"}
+          size={index === 0 ? "lg" : "md"}
+          block
+          disabled={busy}
+          onClick={button.onClick}
+        >
+          {button.label}
+        </Button>
+      ))}
+      <Button variant="tertiary" block disabled={busy} onClick={onCancel}>
+        {a.cancel}
+      </Button>
+    </div>
   );
 }

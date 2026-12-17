@@ -1,6 +1,6 @@
 # Frontend design system (Prompt 6A.2)
 
-Applies to `frontend/` on branch `feature/kavach-frontend-redesign`. All styling is in `src/app/globals.css` with the class prefix `k-`. There is no UI library and no animation dependency. `@import "tailwindcss"` is kept only so the unused legacy components (`AnalysisSummary`, `AssessmentResult`) still compile.
+Applies to `frontend/` on branch `feature/kavach-frontend-redesign`. All styling is in `src/app/globals.css` with the class prefix `k-`. There is no UI library and no animation dependency. `@import "tailwindcss"` supplies Tailwind's base reset (preflight), which the `k-` styles build on. No Tailwind utility classes are used.
 
 ## Tokens (CSS custom properties in `:root`)
 
@@ -41,6 +41,9 @@ System and local fonts only. Hindi uses `--leading-hindi` (1.7) so matras are no
 | `components/payment/{RequestStep,AnalysisStep,CheckoutStep,ResultStep,JourneyProgress}.tsx` | The four steps (Request, Analysis, Payment, Result) and contextual progress (`aria-current="step"`). |
 | `components/payment/request/{MessageComposer,SamplePicker,ScreenshotUploader}.tsx` | Message field with counter, clear, explicit clipboard paste and voice; collapsed sample list; drop zone, preview, replace, remove, enlarged view. |
 | `components/payment/AnalysisLoading.tsx` | Loading state for an analysis: spinner, plain status text, Cancel. No progress figures. |
+| `components/payment/checkout/{RequestSummary,AmountField,RecipientPicker}.tsx` | "Review your payment": what the request said, the rupee amount field (strict parser, live non-destructive preview), and the recipient choice (nobody, a directory merchant, or a typed demo handle). |
+| `components/payment/result/{AmountComparison,RecipientComparison,RelatedAmountNote,ResultReasons,ConfirmationPanel}.tsx` | The assessment: baseline, entered amount and difference; who the request named and who was selected; related-amount explanation; "Also check" and "Why did Kavach show this result?"; the confirmation and correction form. |
+| `hooks/useSpeech.ts` | Read the backend warning aloud on request, with Stop. Cancelled on new screens, new results and unmount. |
 | `components/payment/analysis/{AmountSummary,RequestDetails,InsightLists,DisclosurePanels}.tsx` | The "Here's what Kavach understood" sections: amount and source, request details, amount breakdown, explanation, facts and concerns, next steps, evidence, transparency. |
 | `components/ui/{Button,Alert,ConfirmDialog,Amount,Spinner}.tsx` | Primitives. `ConfirmDialog` uses native `<dialog>`, cancel focused first. |
 | `hooks/{useVoiceInput,useScreenshotPreview,useCooldown}.ts` | Voice with consent, blob-URL lifecycle, Retry-After countdown. |
@@ -49,6 +52,9 @@ System and local fonts only. Hindi uses `--leading-hindi` (1.7) so matras are no
 | `lib/samples.ts` | The synthetic samples. Texts are copied exactly from `docs/mock-fixture-catalogue.md`, and a test checks that. |
 | `lib/requestInput.ts` | Message and screenshot limits (4,000 code points, PNG/JPEG/WebP up to 5 MiB), counter state, mock sample match key. |
 | `lib/analysisView.ts` | Turns an `AnalysisResponse` into what the analysis screen shows. Never picks, adds or compares amounts. |
+| `lib/assessmentView.ts` | Turns an `AssessmentResponse` into what the result screen shows: focus, tone, difference, baseline, recipient panel, ordered reasons, limitations. Never computes an amount or a severity. |
+| `lib/paymentBaseline.ts` | The comparison amount known before an assessment: a confirmation's `expected_amount`, or a grounded text amount. Never a screenshot reading or one of competing amounts. |
+| `lib/paymentErrors.ts` | What a failed confirm or assess does: message, screen change, Retry-After wait. Never retries. |
 | `lib/requestRun.ts` | "Latest request" tracker so cancelled or late answers are ignored. |
 | `lib/kavach.ts` | API client: per-request timeout, abort, error kinds, readiness. |
 | `lib/alerts.ts`, `lib/labels.ts`, `lib/types.ts` | Error-to-copy mapping, sample labels, types. |
@@ -94,6 +100,76 @@ Skip link, one `h1` per screen that receives focus on screen change, labelled co
 - Evidence states "Found in your message" only when `found_in_input` is true. The transparency panel uses `meta` only (mock or live, external processing, persistence) and the created/expires timestamps.
 - A new analysis clears the previous confirmation, assessment and the amount and recipient typed at checkout. Changing the interface language changes no data and sends no request.
 
+## Payment review, confirmation and results (6A.4)
+
+### Who decides what
+
+The backend decides the outcome, the expected amount and its source, the difference and its direction, significance, the recipient status, every signal and its severity, and the warning text. The frontend only orders these facts, labels the codes in English and Hindi, and handles navigation. It never computes an amount, a percentage or an outcome, and never picks a candidate.
+
+### State transitions
+
+```
+request ──analyse──▶ analysis ──continue──▶ payment ──check──▶ result
+                                              ▲                 │
+                                              │   confirmation_required: amount choices (shown as step 3)
+                                              │                 │ confirm / correct (one call) ──▶ one pinned assess
+                                              └── edit amount, review recipient, use baseline, back to payment
+```
+
+- A new analysis (new text, new screenshot, new sample, a voice transcript that replaces text) clears the confirmation, the assessment, the typed amount, the recipient and the remembered candidates.
+- Editing only the payment keeps the analysis and the current confirmation. Each check sends the last confirmation id, so the backend refuses (409) rather than comparing against an amount the customer has not seen.
+- One request at a time (ref lock plus a run tracker). Leaving the journey aborts it and ignores a late answer.
+- Changing the interface language changes labels only. The backend's warning stays in the language it was assessed in, with a note and an explicit "Check again in …" button that sends one new assessment.
+
+### Payment entry
+
+- Heading "Review your payment", demo note, and a summary of the request beside the form (stacked on mobile).
+- The amount field shows a `₹` prefix, uses `inputMode="decimal"`, never reformats while typing, and shows "Will be checked as ₹4,999" when the strict parser accepts the text. Submission sends the canonical decimal string.
+- "Use the requested amount (₹499)", "Use the amount you confirmed" or "Use your corrected amount" appears only for a settled baseline and only fills the field.
+- The synthetic demo suggestion is labelled as such and is never applied without its button.
+- Recipients come from `GET /demo/merchants` as radio rows (name, category, synthetic handle). "No recipient" is the default, nothing else is preselected, and there are no verification badges. A typed handle stays in memory and is shown back as "You typed", never stored.
+
+### Result hierarchy
+
+1. Badge (the backend outcome) and a headline built from the backend's figures, for example "You may be paying ₹4,500 extra", "The selected recipient is different", "Check the amount and the recipient", "You are about to pay ₹299 less than requested", "No mismatch detected".
+2. The backend's warning body.
+3. Amount comparison: baseline with its source, the original reading for a correction (always visible), the amount entered, and the difference. A zero difference reads "No amount difference". No comparison means no figure at all.
+4. Recipient comparison: named in the request versus selected, the backend status, and a sentence for the backend reason. It comes first when the recipient is the main problem.
+5. Related amount: "The amount you entered (₹1,500) matches the total due in the message. The message asks you to pay ₹500." Paid amounts are quoted, never computed.
+6. "Also check": review or strong signals not already covered.
+7. Actions: the first button addresses the main problem. Nothing pays, approves or blocks.
+8. "Why did Kavach show this result?": every reason with severity, the relative percent (display only), provenance, recipient reason, limitations, and "fixed rules, not AI".
+
+Tone follows the outcome only: strong warning red edge on a white panel, review amber, confirmation blue, no mismatch and insufficient neutral (never green).
+
+### Confirmation workflow
+
+- Shown when the outcome is `confirmation_required`. The reason comes from the backend signal reason (screenshot reading, competing amounts, words only, not grounded).
+- Candidates are the backend's, with the backend ids. None is preselected. "None of these. Enter the correct amount" reveals a strict amount field. The screenshot can be reviewed from memory.
+- Confirming sends `confirm` once, then one assessment pinned to the new `confirmation_id`.
+- `409 stale_confirmation`: the confirmation id is discarded and the remembered candidates are shown again with "The amount you confirmed has changed". Nothing is retried without the pin.
+
+### Errors
+
+| Code or kind | What happens |
+|---|---|
+| `stale_confirmation` | Back to the amount choices, notice shown |
+| `invalid_candidate` | Back to the payment form to load fresh choices |
+| `unsupported_currency`, `confirmation_not_applicable` | Message, stay |
+| `analysis_not_found`, `invalid_session`, other 404 | Back to the request, text kept |
+| `assessment_not_found` | Message, stay |
+| timeout on assess or confirm | "Kavach cannot tell whether it finished… nothing was repeated" |
+| `service_busy`, `database_unavailable`, 503, 429 | Message, button disabled for `Retry-After` |
+| network | "Kavach is not reachable", everything typed kept |
+
+### Speech
+
+"Listen to warning" (or "Listen to summary") reads the backend headline and body in the warning's language, only on request. Stop is offered while it plays. A new screen, a new result, a new session or leaving the journey cancels it.
+
+### Phase 3 hook
+
+`PaymentJourney` reports `{ analysisId, assessmentId, outcome }` through `onPaymentContextChange`. `KavachApp` keeps it in memory for a future "Get help" journey. Nothing is put in a URL or browser storage, and it does not mean a payment was made.
+
 ## Known limits
 
-Phase 3 screens are not built. The checkout and results screens are only lightly redesigned (Prompt 6A.4). Backend explanations, evidence and next steps are shown in the language the backend wrote them in, so an English interface can show a Hindi explanation for a Hindi request (a note says so). `AnalysisSummary` and `AssessmentResult` are unused. Hindi copy needs native review.
+Phase 3 screens are not built. Backend explanations, evidence and next steps are shown in the language the backend wrote them in, so an English interface can show a Hindi explanation for a Hindi request (a note says so). Hindi copy, including the payment labels, needs native review. The "Check again in …" note assumes only English and Hindi exist. The no-mismatch "Finish demonstration" step is local: nothing is recorded.

@@ -74,46 +74,9 @@ export function HelpCircleIcon(props: SVGProps<SVGSVGElement>) {
   );
 }
 
-export function NeutralCheckIcon(props: SVGProps<SVGSVGElement>) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} {...props}>
-      <circle cx="12" cy="12" r="9" />
-      <path strokeLinecap="round" strokeLinejoin="round" d="M8.5 12.2l2.3 2.3 4.7-4.8" />
-    </svg>
-  );
-}
 
-export function ArrowRightIcon(props: SVGProps<SVGSVGElement>) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} {...props}>
-      <path strokeLinecap="round" strokeLinejoin="round" d="M5 12h14M13 6l6 6-6 6" />
-    </svg>
-  );
-}
 
-export function RefreshIcon(props: SVGProps<SVGSVGElement>) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} {...props}>
-      <path
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        d="M4 12a8 8 0 0113.66-5.66L20 8.5M20 4v4.5h-4.5M20 12a8 8 0 01-13.66 5.66L4 15.5M4 20v-4.5h4.5"
-      />
-    </svg>
-  );
-}
 
-export function PencilIcon(props: SVGProps<SVGSVGElement>) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} {...props}>
-      <path
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        d="M16.5 4.5l3 3L8 19l-4 1 1-4L16.5 4.5z"
-      />
-    </svg>
-  );
-}
 function Svg({ children, ...props }: SVGProps<SVGSVGElement>) {
   return (
     <svg

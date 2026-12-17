@@ -7,7 +7,9 @@ import { Button } from "@/components/ui/Button";
 import { useCooldown } from "@/hooks/useCooldown";
 import { useScreenshotPreview } from "@/hooks/useScreenshotPreview";
 import { useVoiceInput } from "@/hooks/useVoiceInput";
-import { cancelSpeech, playWarningTone, primeWarningAudio, speak } from "@/lib/alerts";
+import { useSpeech } from "@/hooks/useSpeech";
+import { cancelSpeech, playWarningTone, primeWarningAudio } from "@/lib/alerts";
+import { spokenSummary } from "@/lib/assessmentView";
 import type { Copy, SimpleErrorKey } from "@/lib/copy";
 import {
   analyseImage,
@@ -19,6 +21,8 @@ import {
 } from "@/lib/kavach";
 import { findSample, SAMPLE_MESSAGES } from "@/lib/samples";
 import { formatMoneyDisplay, normalizeInrInput, type MoneyInputReason } from "@/lib/money";
+import { knownBaseline } from "@/lib/paymentBaseline";
+import { planPaymentError, type PaymentOperation } from "@/lib/paymentErrors";
 import { createRunTracker } from "@/lib/requestRun";
 import { checkImageFile, checkMessage, sameSampleText, type ImageProblem } from "@/lib/requestInput";
 import type {
@@ -28,10 +32,12 @@ import type {
   ConfirmationResponse,
   DemoMerchant,
   Language,
+  Outcome,
 } from "@/lib/types";
 import { AnalysisLoading } from "./AnalysisLoading";
 import { AnalysisStep } from "./AnalysisStep";
 import { CheckoutStep } from "./CheckoutStep";
+import type { DirectoryState, RecipientMode } from "./checkout/RecipientPicker";
 import { JourneyProgress, type JourneyStep } from "./JourneyProgress";
 import { RequestStep, type BackendMode } from "./RequestStep";
 import { ResultStep } from "./ResultStep";
@@ -59,7 +65,20 @@ interface PaymentJourneyProps {
   onRestart: () => void;
   /** "Start over" from the analysis screen. The app asks first when there is work on screen. */
   onStartOver: () => void;
+  /**
+   * The identifiers a later "Get help" journey (Phase 3) will need, kept in application memory only. Never put in a
+   * URL or browser storage. It does not mean a payment was made: no payment is ever made here.
+   */
+  onPaymentContextChange?: (context: PaymentContext | null) => void;
 }
+
+export interface PaymentContext {
+  analysisId: string;
+  assessmentId: string | null;
+  outcome: Outcome | null;
+}
+
+type FocusTarget = "heading" | "amount" | "recipient";
 
 /**
  * The payment check, from the message to the result. It owns the journey state and talks to the API. Each step is a
@@ -81,6 +100,7 @@ export function PaymentJourney({
   onBackendTrouble,
   onRestart,
   onStartOver,
+  onPaymentContextChange,
 }: PaymentJourneyProps) {
   const initialSample = findSample(initialSampleId);
 
@@ -101,10 +121,16 @@ export function PaymentJourney({
 
   const [amount, setAmount] = useState("");
   const [amountProblem, setAmountProblem] = useState<MoneyInputReason | null>(null);
+  const [recipientMode, setRecipientMode] = useState<RecipientMode>("none");
   const [merchantId, setMerchantId] = useState("");
   const [handle, setHandle] = useState("");
+  const [handleProblem, setHandleProblem] = useState(false);
   const [merchants, setMerchants] = useState<DemoMerchant[]>([]);
-  const [directoryFailed, setDirectoryFailed] = useState(false);
+  const [directory, setDirectory] = useState<DirectoryState>("loading");
+  /** The latest assessment that asked for confirmation. Its candidates are shown again after a stale confirmation. */
+  const [requiredAssessment, setRequiredAssessment] = useState<AssessmentResponse | null>(null);
+  const [staleNotice, setStaleNotice] = useState(false);
+  const [focusTarget, setFocusTarget] = useState<FocusTarget>("heading");
 
   const [busy, setBusy] = useState(false);
   const [busyLabel, setBusyLabel] = useState("");
@@ -117,6 +143,9 @@ export function PaymentJourney({
   const controllerRef = useRef<AbortController | null>(null);
   /** The latest analysis request. A result for an older or cancelled one is ignored. */
   const [analysisRuns] = useState(createRunTracker);
+  /** The latest confirmation or assessment request. Same rule. */
+  const [paymentRuns] = useState(createRunTracker);
+  const speech = useSpeech();
 
   const voice = useVoiceInput({
     language,
@@ -152,22 +181,25 @@ export function PaymentJourney({
     () => () => {
       // Closing the journey (new session, leaving home) abandons any request in flight. Its late answer is ignored.
       analysisRuns.cancel();
+      paymentRuns.cancel();
       controllerRef.current?.abort();
       controllerRef.current = null;
       cancelSpeech();
     },
     // The tracker is created once per journey (useState initialiser), so this still runs only on unmount.
-    [analysisRuns],
+    [analysisRuns, paymentRuns],
   );
 
+  /** Reload the directory after a failure. The amount and every other field stay as they are. */
   const loadMerchants = useCallback(async () => {
+    setDirectory("loading");
     const result = await getMerchants(requestSignal());
     if (!result.ok) {
-      if (result.kind !== "aborted") setDirectoryFailed(true);
+      if (result.kind !== "aborted") setDirectory("failed");
       return;
     }
     setMerchants(result.data.merchants);
-    setDirectoryFailed(false);
+    setDirectory("ready");
   }, [requestSignal]);
 
   useEffect(() => {
@@ -175,8 +207,10 @@ export function PaymentJourney({
     const controller = new AbortController();
     getMerchants(controller.signal).then((result) => {
       if (controller.signal.aborted) return;
-      if (result.ok) setMerchants(result.data.merchants);
-      else if (result.kind !== "aborted") setDirectoryFailed(true);
+      if (result.ok) {
+        setMerchants(result.data.merchants);
+        setDirectory("ready");
+      } else if (result.kind !== "aborted") setDirectory("failed");
     });
     return () => controller.abort();
   }, []);
@@ -190,9 +224,30 @@ export function PaymentJourney({
     onActivityChange(busy || listeningOrAsking);
   }, [busy, listeningOrAsking, onActivityChange]);
 
+  const assessmentId = assessment?.assessment_id ?? null;
   useEffect(() => {
-    document.querySelector<HTMLElement>("[data-screen-heading]")?.focus();
-  }, [step]);
+    // Move focus to the new screen's heading, or straight to the field the customer asked to edit.
+    if (focusTarget === "amount") {
+      document.getElementById("amount-input")?.focus();
+    } else if (focusTarget === "recipient") {
+      const recipients = document.querySelector(".k-recipients");
+      (recipients?.querySelector<HTMLElement>("input:checked") ?? recipients?.querySelector<HTMLElement>("input"))?.focus();
+    } else {
+      document.querySelector<HTMLElement>("[data-screen-heading]")?.focus();
+    }
+  }, [step, focusTarget, assessmentId]);
+
+  // A new screen or a new result makes any reading of the previous one obsolete.
+  const stopSpeech = speech.stop;
+  useEffect(() => stopSpeech, [step, assessmentId, stopSpeech]);
+
+  const analysisId = analysis?.analysis_id ?? null;
+  const assessmentOutcome = assessment?.outcome ?? null;
+  useEffect(() => {
+    onPaymentContextChange?.(
+      analysisId ? { analysisId, assessmentId, outcome: assessmentOutcome } : null,
+    );
+  }, [analysisId, assessmentId, assessmentOutcome, onPaymentContextChange]);
 
   /**
    * Whatever depended on the old request goes with it: the analysis, any confirmation, any assessment, and the payment
@@ -203,16 +258,26 @@ export function PaymentJourney({
     setAnalysis(null);
     setConfirmation(null);
     setAssessment(null);
-    setDemoFinished(false);
-    setAmount("");
-    setAmountProblem(null);
-    setMerchantId("");
-    setHandle("");
+    clearPayment();
     setCancelledNotice(false);
   }
 
-  function goTo(next: JourneyStep) {
+  /** The proposed payment and everything that depended on it. Used whenever the source request changes. */
+  function clearPayment() {
+    setDemoFinished(false);
+    setAmount("");
+    setAmountProblem(null);
+    setRecipientMode("none");
+    setMerchantId("");
+    setHandle("");
+    setHandleProblem(false);
+    setRequiredAssessment(null);
+    setStaleNotice(false);
+  }
+
+  function goTo(next: JourneyStep, focus: FocusTarget = "heading") {
     setFailure(null);
+    setFocusTarget(focus);
     setStep(next);
   }
 
@@ -256,49 +321,39 @@ export function PaymentJourney({
     discardResults();
   }
 
-  /** Turn a failed API result into one customer-facing message and the right next screen. */
-  function applyFailure(result: FailedResult) {
-    switch (result.kind) {
-      case "aborted":
-        return;
-      case "not_found":
+  /**
+   * Turn a failed API result into one customer-facing message and, where needed, a different screen. Nothing is
+   * retried automatically. A stale confirmation brings back the amount choices and is never retried without a pin.
+   */
+  function applyFailure(result: FailedResult, operation: PaymentOperation) {
+    const plan = planPaymentError(result, operation);
+    if (plan.effect === "none") return;
+    if (plan.waitSeconds) cooldown.start(plan.waitSeconds);
+    if (plan.backendTrouble) onBackendTrouble();
+    switch (plan.effect) {
+      case "to_request":
         discardResults();
-        setStep("request");
-        setFailure("expired");
-        return;
-      case "conflict":
+        goTo("request");
+        break;
+      case "to_confirmation":
         setConfirmation(null);
+        if (requiredAssessment) {
+          setAssessment(requiredAssessment);
+          setStaleNotice(true);
+          goTo("result");
+        } else {
+          setAssessment(null);
+          goTo("checkout");
+        }
+        break;
+      case "to_checkout":
         setAssessment(null);
-        setStep("checkout");
-        setFailure("stale");
-        return;
-      case "too_large":
-        setFailure("large");
-        return;
-      case "unsupported_media":
-        setFailure("unsupportedType");
-        return;
-      case "validation":
-        setFailure("invalid");
-        return;
-      case "rate_limited":
-        if (result.retryAfterSeconds) cooldown.start(result.retryAfterSeconds);
-        setFailure("rateLimited");
-        return;
-      case "provider":
-        setFailure("provider");
-        return;
-      case "network":
-      case "unavailable":
-        onBackendTrouble();
-        setFailure("unavailable");
-        return;
-      case "timeout":
-        setFailure("timeout");
-        return;
+        goTo("checkout");
+        break;
       default:
-        setFailure("unexpected");
+        break;
     }
+    if (plan.message) setFailure(plan.message);
   }
 
   async function analyseRequest() {
@@ -333,17 +388,13 @@ export function PaymentJourney({
           : await analyseImage(screenshot.file as File, run.signal);
       // The customer cancelled, started a new session, or sent a newer request: this answer is out of date.
       if (!analysisRuns.isCurrent(run.id)) return;
-      if (!result.ok) return applyFailure(result);
+      if (!result.ok) return applyFailure(result, "analyse");
       // A new analysis never inherits the payment typed for an earlier one.
       setConfirmation(null);
       setAssessment(null);
-      setDemoFinished(false);
-      setAmount("");
-      setAmountProblem(null);
-      setMerchantId("");
-      setHandle("");
+      clearPayment();
       setAnalysis(result.data);
-      setStep("understand");
+      goTo("understand");
     } finally {
       if (analysisRuns.isCurrent(run.id)) {
         setBusy(false);
@@ -360,16 +411,28 @@ export function PaymentJourney({
     setBusyKind(null);
     setCancelledNotice(true);
   }
-  async function runAssessment(confirmationId?: string) {
+  /**
+   * Ask the backend to compare the payment with the request. Sent once per customer action, never retried.
+   * The confirmation the customer last saw is pinned, so the backend refuses (409) rather than silently comparing
+   * against a different amount.
+   */
+  async function runAssessment(options: { confirmationId?: string; language?: Language } = {}) {
     if (!analysis || requestLock.current) return;
     const parsed = normalizeInrInput(amount);
     if (!parsed.ok) {
       setAmountProblem(parsed.reason);
-      setStep("checkout");
+      goTo("checkout", "amount");
+      return;
+    }
+    if (recipientMode === "handle" && !handle.trim()) {
+      setHandleProblem(true);
+      goTo("checkout", "recipient");
       return;
     }
     setAmountProblem(null);
+    setHandleProblem(false);
     if (soundEnabled) primeWarningAudio();
+    const run = paymentRuns.begin();
     requestLock.current = true;
     setBusy(true);
     setBusyKind("other");
@@ -382,53 +445,80 @@ export function PaymentJourney({
           proposed_payment: {
             amount: parsed.normalized,
             currency: "INR",
-            recipient: merchantId ? { merchant_id: merchantId } : handle.trim() ? { handle: handle.trim() } : null,
+            recipient:
+              recipientMode === "merchant" && merchantId
+                ? { merchant_id: merchantId }
+                : recipientMode === "handle"
+                  ? { handle: handle.trim() }
+                  : null,
           },
-          confirmation_id: confirmationId ?? confirmation?.confirmation_id,
-          language,
+          confirmation_id: options.confirmationId ?? confirmation?.confirmation_id,
+          language: options.language ?? language,
         },
-        requestSignal(),
+        run.signal,
       );
-      if (!result.ok) return applyFailure(result);
+      if (!paymentRuns.isCurrent(run.id)) return;
+      if (!result.ok) return applyFailure(result, "assess");
+      if (result.data.outcome === "confirmation_required") {
+        setRequiredAssessment(result.data);
+      } else {
+        setStaleNotice(false);
+      }
       setAssessment(result.data);
       setDemoFinished(false);
-      setStep("result");
+      goTo("result");
       if (result.data.outcome === "strong_warning" && soundEnabled) playWarningTone();
     } finally {
-      setBusy(false);
-      setBusyKind(null);
-      requestLock.current = false;
+      if (paymentRuns.isCurrent(run.id)) {
+        setBusy(false);
+        setBusyKind(null);
+        requestLock.current = false;
+      }
     }
   }
 
+  /** Record the customer's own confirmation or correction, then check the payment once against it. */
   async function confirmIntendedAmount(body: ConfirmationRequest) {
     if (!analysis || requestLock.current) return;
+    const run = paymentRuns.begin();
     requestLock.current = true;
     setBusy(true);
     setBusyKind("other");
-    setBusyLabel(copy.result.confirming);
+    setBusyLabel(copy.result.confirm.submitting);
     setFailure(null);
     let confirmationId: string | undefined;
     try {
-      const result = await confirmAmount(analysis.analysis_id, body, requestSignal());
-      if (!result.ok) return applyFailure(result);
+      const result = await confirmAmount(analysis.analysis_id, body, run.signal);
+      if (!paymentRuns.isCurrent(run.id)) return;
+      if (!result.ok) return applyFailure(result, "confirm");
       setConfirmation(result.data);
       confirmationId = result.data.confirmation_id;
     } finally {
-      setBusy(false);
-      setBusyKind(null);
-      requestLock.current = false;
+      if (paymentRuns.isCurrent(run.id)) {
+        setBusy(false);
+        setBusyKind(null);
+        requestLock.current = false;
+      }
     }
-    // Reassess with the returned confirmation id. This is the customer's own action, sent once.
-    if (confirmationId) await runAssessment(confirmationId);
+    // The reassessment is part of the customer's "Confirm and check payment" action. It is sent once, pinned.
+    if (confirmationId) await runAssessment({ confirmationId });
+  }
+
+  /** Leave the result for the payment form. The analysis and a valid confirmation are kept. */
+  function editPayment(focus: FocusTarget) {
+    speech.stop();
+    setAssessment(null);
+    goTo("checkout", focus);
   }
 
   function useSuggestedPayment() {
     if (!suggestionSample) return;
     setAmount(suggestionSample.suggestedAmount ?? "");
     setAmountProblem(null);
+    setRecipientMode(suggestionSample.suggestedMerchantId ? "merchant" : "none");
     setMerchantId(suggestionSample.suggestedMerchantId ?? "");
     setHandle("");
+    setHandleProblem(false);
     setAssessment(null);
   }
 
@@ -452,7 +542,10 @@ export function PaymentJourney({
 
   return (
     <div className="k-journey">
-      <JourneyProgress copy={copy} current={step} />
+      <JourneyProgress
+        copy={copy}
+        current={step === "result" && assessment?.outcome === "confirmation_required" ? "checkout" : step}
+      />
 
       <div className="k-sr-only" role="status" aria-live="polite">
         {busy ? busyLabel : ""}
@@ -541,9 +634,12 @@ export function PaymentJourney({
         />
       ) : null}
 
-      {step === "checkout" ? (
+      {step === "checkout" && analysis ? (
         <CheckoutStep
           copy={copy}
+          language={language}
+          analysis={analysis}
+          baseline={knownBaseline(analysis, confirmation)}
           amount={amount}
           onAmountChange={(value) => {
             setAmount(value);
@@ -551,21 +647,32 @@ export function PaymentJourney({
             setAssessment(null);
           }}
           amountProblem={amountProblem}
+          onUseBaseline={(value) => {
+            setAmount(value);
+            setAmountProblem(null);
+            setAssessment(null);
+            setFocusTarget("amount");
+            document.getElementById("amount-input")?.focus();
+          }}
+          recipientMode={recipientMode}
           merchantId={merchantId}
-          onMerchantChange={(value) => {
-            setMerchantId(value);
-            setHandle("");
+          handle={handle}
+          handleProblem={handleProblem}
+          onRecipientChoose={(nextMode, nextMerchant) => {
+            setRecipientMode(nextMode);
+            setMerchantId(nextMode === "merchant" ? nextMerchant : "");
+            if (nextMode !== "handle") setHandle("");
+            setHandleProblem(false);
+            setAssessment(null);
+          }}
+          onHandleChange={(value) => {
+            setHandle(value);
+            setHandleProblem(false);
             setAssessment(null);
           }}
           merchants={merchants}
-          directoryFailed={directoryFailed}
+          directory={directory}
           onReloadMerchants={loadMerchants}
-          handle={handle}
-          onHandleChange={(value) => {
-            setHandle(value);
-            setMerchantId("");
-            setAssessment(null);
-          }}
           suggestion={
             suggestionSample?.suggestedAmount
               ? {
@@ -582,31 +689,43 @@ export function PaymentJourney({
         />
       ) : null}
 
-      {step === "result" && assessment ? (
+      {step === "result" && assessment && analysis ? (
         <ResultStep
           copy={copy}
           language={language}
           assessment={assessment}
+          fromImage={analysis.input_type === "image"}
+          typedHandle={recipientMode === "handle" ? handle.trim() || null : null}
+          screenshotUrl={analysis.input_type === "image" && screenshot.previewUrl ? screenshot.previewUrl : null}
           busy={busy || waiting}
+          staleNotice={staleNotice}
           demoFinished={demoFinished}
-          onFinishDemo={() => setDemoFinished(true)}
-          onStartAnother={onRestart}
-          onReviewDetails={() => {
-            const next = assessment.outcome === "insufficient_information" ? "request" : "checkout";
-            setAssessment(null);
-            goTo(next);
+          speaking={speech.speaking}
+          onListen={() => {
+            const spoken = spokenSummary(assessment);
+            if (!speech.speak(spoken.text, spoken.language)) setFailure("speechUnsupported");
           }}
-          onUseRequestedAmount={(expectedAmount) => {
-            setAmount(expectedAmount);
+          onStopListening={speech.stop}
+          onEditAmount={() => editPayment("amount")}
+          onReviewRecipient={() => editPayment("recipient")}
+          onUseBaseline={(value) => {
+            setAmount(value);
             setAmountProblem(null);
-            setAssessment(null);
-            goTo("checkout");
+            editPayment("amount");
+          }}
+          onBackToRequest={() => {
+            speech.stop();
+            goTo("request");
           }}
           onCancel={onRestart}
-          onConfirm={confirmIntendedAmount}
-          onListen={(spoken) => {
-            if (!speak(spoken, language)) setFailure("speechUnsupported");
+          onFinishDemo={() => {
+            speech.stop();
+            setDemoFinished(true);
           }}
+          onCheckAnother={onRestart}
+          onConfirm={confirmIntendedAmount}
+          onBackToPayment={() => editPayment("amount")}
+          onCheckAgainInLanguage={() => runAssessment({ language })}
         />
       ) : null}
     </div>

@@ -701,7 +701,12 @@ def test_the_script_never_imports_a_database_driver_or_a_vendor_sdk():
         "env_file",
     ):
         assert forbidden not in source
-    assert os.environ.get("TEST_DATABASE_URL", "") not in source
+    # Only a configured (non-empty) test database URL can leak into the source. An unset or empty
+    # variable is not a URL, and "" is a substring of every string. The check is reduced to a
+    # boolean so a failure never prints the URL.
+    url = os.environ.get("TEST_DATABASE_URL")
+    leaked = bool(url) and url in source
+    assert not leaked, "TEST_DATABASE_URL appears in the script source"
 
 
 # ---- separated outcomes (Task 15.3 follow-up) ------------------------------------------------

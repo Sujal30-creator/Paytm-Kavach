@@ -34,9 +34,9 @@ System and local fonts only. Hindi uses `--leading-hindi` (1.7) so matras are no
 
 | Path | Role |
 | --- | --- |
-| `components/KavachApp.tsx` | Shell. Owns language, sound, view (`home` or `payment`), journey key, dirty flag, readiness. |
+| `components/KavachApp.tsx` | Shell. Owns language, sound, the view (`home`, `payment`, `help`), the payment and help journeys, the current incident (memory only), dirty flags, readiness. |
 | `components/shell/AppHeader.tsx`, `BackendMode.tsx` | Header, overflow menu, backend mode text. |
-| `components/home/HomeScreen.tsx` | Home: actions, samples, help entry (disabled until Phase 3), coverage, privacy. |
+| `components/home/HomeScreen.tsx` | Home: actions, samples, the active Get help entry, Resume current incident (only while one is held in memory), coverage, privacy. |
 | `components/payment/PaymentJourney.tsx` | Journey state and API calls. Remounted by `key` to reset. |
 | `components/payment/{RequestStep,AnalysisStep,CheckoutStep,ResultStep,JourneyProgress}.tsx` | The four steps (Request, Analysis, Payment, Result) and contextual progress (`aria-current="step"`). |
 | `components/payment/request/{MessageComposer,SamplePicker,ScreenshotUploader}.tsx` | Message field with counter, clear, explicit clipboard paste and voice; collapsed sample list; drop zone, preview, replace, remove, enlarged view. |
@@ -170,6 +170,69 @@ Tone follows the outcome only: strong warning red edge on a white panel, review 
 
 `PaymentJourney` reports `{ analysisId, assessmentId, outcome }` through `onPaymentContextChange`. `KavachApp` keeps it in memory for a future "Get help" journey. Nothing is put in a URL or browser storage, and it does not mean a payment was made.
 
+## Protect and resolve: help journey and incident record (6B.1, 6B.2)
+
+### Components
+
+| Path | Role |
+|---|---|
+| `components/incident/IncidentJourney.tsx` | Owns the help state and every Phase 3 request. Screens: four questions, the plan, review, the incident overview, editing, and "no longer available". |
+| `components/incident/IntakeSteps.tsx` | Payment status, category (plus optional problems), private details (kind only), optional details (amounts, method, India date, note). |
+| `components/incident/ChoiceGroup.tsx` | Large radio and checkbox rows in fieldsets with legends (44 px rows, arrow keys). |
+| `components/incident/ProtectionPlanView.tsx` | The server's plan: situation, reported difference, "Do this now" and "Then" actions, official resources (`OfficialResourceCard`), open questions, limitations. |
+| `components/incident/FactRows.tsx` | The customer's answers as rows, with "Change" links on review. |
+| `components/incident/IncidentReview.tsx` | Review before create or save, the confirmation box, the record language. |
+| `components/incident/IncidentOverview.tsx` | "Your incident": demo reference, status, times, reported facts, progress derived from server fields, recorded events, actions, the plan. |
+| `lib/incidentTypes.ts` | Phase 3 contract types (from `backend/app/schemas/incident.py`). |
+| `lib/incidentFacts.ts` | Intake form state, status-dependent clearing, building facts with the strict money parser, India dates, safe resource links, error plans. |
+| `lib/incidentCopy.ts` | English and Hindi copy for the help screens (same keys, enforced by type and test). |
+
+### Client operations (`lib/kavach.ts`)
+
+All five use the shared client (base URL, `X-Demo-Session-Id`, error envelope, cancellation, `Retry-After`). None is retried automatically.
+
+| Function | Endpoint | Timeout | Notes |
+|---|---|---|---|
+| `getProtectionPlan` | `POST /protection/plan` | 15 s | Stateless, never calls AI. |
+| `createIncident` | `POST /incidents` | 15 s | Not idempotent. After an unknown outcome the UI says so and does not repeat it. |
+| `getIncident` | `GET /incidents/{id}` | 15 s | Refresh and resume. |
+| `patchIncident` | `PATCH /incidents/{id}` | 15 s | Only `update_facts` is used in this milestone, always with the complete facts. |
+| `draftIncident` | `POST /incidents/{id}/draft` | 15 s template, 75 s AI | Available for Prompt 6B.3. Nothing in the interface calls it yet. |
+
+### Entry points
+
+- **Standalone:** Home, "Get help". No analysis or assessment is needed, and nothing is requested until the plan.
+- **Linked:** a payment result (any outcome except "confirmation needed") shows "Already paid, or something feels wrong? Get help". The journey sends the result's `analysis_id` and `assessment_id`. One plan request with only those identifiers reads the context (prefilled intended amount and its provenance, proposed amount). Nothing is preselected: a warning is not a payment, and the proposed amount is shown as "a proposed payment, not money that moved". The payment journey stays mounted, so "Back to your payment review" returns to the same result. If the earlier check is gone (`analysis_not_found` or `assessment_not_found`), the answers are kept and "Continue without the earlier check" switches to standalone only when pressed.
+
+### Questions and facts
+
+- The order is payment status, what happened, private details, then optional details. Nothing is preselected, and choosing creates nothing.
+- Paid amount only for a made payment. Intended amount only for "I made the payment". Changing the status clears inapplicable amounts and problems, so they never reach a payload. Problems offered follow the schema's contradiction rules.
+- "Not sure which category" is sent as no category, so the server suggests one. Before saving, the customer picks it (the suggestion is labelled).
+- Private details: yes, no or not sure, and for yes only the kind (OTP, UPI PIN, card details, password, other). There is no field that can hold a value.
+- Amounts use the strict parser (`499,00` refused) and are sent as decimal strings. The date is limited to the India calendar (today in IST, back 366 days). The note is refused above 500 characters rather than cut. The server redacts it and the overview shows the server's copy and its `warnings`.
+- A linked prefill is a labelled suggestion with a button. The server, not the browser, decides `intended_amount_provenance`.
+
+### Plan, review, record
+
+- The plan screen is shown only for the exact facts it was requested for (a key of the facts). Changed answers request a new plan. A plan in another language shows a note and an explicit "Show these steps in …" button.
+- Actions keep the server's order, grouped by `priority`, each labelled by `basis`. Resources are only those in the response. Links open on click only, over https, to official hosts (`gov.in`, `rbi.org.in`, `paytm.com`), in a new tab with `noopener noreferrer`. Phones are `tel:` links for digit-only numbers.
+- Review lists every answer with "Change", the record language, what saving does and does not do, and the confirmation box, which is never pre-ticked. Create sends `customer_confirmed: true` once.
+- The overview shows the server's `demo_reference` ("for this demo only, not a complaint number"), status, revision, created, updated and expiry times (Asia/Kolkata), facts, the server's difference, progress (recorded, steps, draft placeholder or stale notice, customer-reported submission, closed) and the timeline. Closed incidents are read-only. The server's `meta.notice` is English only, so the overview shows the same demo-only statement from the frontend copy in the interface language.
+- Editing reuses the questions, starts from the server's facts, keeps the link, and sends `update_facts` with the complete facts. Unchanged facts are not sent. A stale draft shows `stale_draft_notice` and no draft text.
+
+### State, privacy and recovery
+
+- The current incident lives in `KavachApp` memory only. "Resume current incident" appears on Home while it exists and re-reads it with `GET`. Nothing is put in a URL or browser storage. After a full reload the incident is not recoverable (no list endpoint).
+- Reads ignore late answers. Changes are one at a time. Leaving with unsaved answers asks first. Leaving a saved incident does not.
+- New session rotates the session id and clears all memory. The copy says records on the server are not deleted, they expire.
+- "Check another request" and "Cancel demo payment" now return home without rotating the session, so an open incident stays reachable. Only New session rotates it.
+- `incident_not_found` (missing, expired or another session's, indistinguishable) forgets the incident and offers Start again. A timed-out create says the outcome is unknown and that starting again could make a second record. A timed-out or uncertain edit re-reads the incident instead of repeating it.
+
+### Not built yet (Prompt 6B.3)
+
+Complaint drafts (template and AI with consent), mark reviewed, report an external submission and close. The overview shows a "drafts arrive in the next update" placeholder, and `draftIncident` is ready.
+
 ## Known limits
 
-Phase 3 screens are not built. Backend explanations, evidence and next steps are shown in the language the backend wrote them in, so an English interface can show a Hindi explanation for a Hindi request (a note says so). Hindi copy, including the payment labels, needs native review. The "Check again in …" note assumes only English and Hindi exist. The no-mismatch "Finish demonstration" step is local: nothing is recorded.
+Phase 3 screens are not built. Backend explanations, evidence and next steps are shown in the language the backend wrote them in, so an English interface can show a Hindi explanation for a Hindi request (a note says so). Hindi copy, including the payment and help labels, needs native review. Backend guidance follows the record's language, not the interface language. The "Check again in …" note assumes only English and Hindi exist. The no-mismatch "Finish demonstration" step is local: nothing is recorded.

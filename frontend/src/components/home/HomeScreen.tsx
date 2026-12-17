@@ -21,16 +21,14 @@ interface HomeScreenProps {
   copy: Copy;
   language: Language;
   onStartCheck: (mode: InputMode, sampleId?: string) => void;
-  /**
-   * Opens the guided help journey. It is undefined until that journey exists, in which case the entry is shown
-   * with an honest "not available yet" status instead of a button that does nothing.
-   */
-  onStartHelp?: () => void;
+  /** Opens the guided help journey (standalone: no analysis needed). */
+  onStartHelp: () => void;
+  /** Present only while an incident from this session is held in memory. */
+  resume?: { demoReference: string; onResume: () => void } | null;
 }
 
-export function HomeScreen({ copy, language, onStartCheck, onStartHelp }: HomeScreenProps) {
+export function HomeScreen({ copy, language, onStartCheck, onStartHelp, resume }: HomeScreenProps) {
   const home = copy.home;
-  const helpAvailable = Boolean(onStartHelp);
 
   return (
     <div className="k-home">
@@ -123,21 +121,23 @@ export function HomeScreen({ copy, language, onStartCheck, onStartHelp }: HomeSc
             </h2>
           </div>
           <p className="k-muted">{home.helpBody}</p>
-          {helpAvailable ? (
-            <Button variant="secondary" block onClick={onStartHelp}>
-              {home.helpAction}
-            </Button>
-          ) : (
-            <>
-              <Button variant="secondary" block disabled aria-describedby="help-unavailable">
-                {home.helpAction}
+          <Button variant="secondary" block onClick={onStartHelp} aria-describedby="help-note">
+            {home.helpAction}
+          </Button>
+          <p id="help-note" className="k-hint">
+            {home.helpNote}
+          </p>
+          {resume ? (
+            <div className="k-resume" role="group" aria-labelledby="resume-heading">
+              <h3 id="resume-heading" className="k-h4">
+                {home.resumeTitle}
+              </h3>
+              <p className="k-hint">{home.resumeBody(resume.demoReference)}</p>
+              <Button variant="primary" block onClick={resume.onResume}>
+                {home.resumeAction}
               </Button>
-              <p id="help-unavailable" className="k-status-note">
-                <span className="k-chip k-chip--neutral">{home.helpStatus}</span>
-                <span>{home.helpUnavailable}</span>
-              </p>
-            </>
-          )}
+            </div>
+          ) : null}
         </section>
 
         <section className="k-coverage" aria-labelledby="coverage-heading">
@@ -146,8 +146,8 @@ export function HomeScreen({ copy, language, onStartCheck, onStartHelp }: HomeSc
           </h2>
           <ul className="k-coverage__list">
             <CoverageItem icon={<ShieldIcon />} title={home.prevent.title} body={home.prevent.body} status={home.availableNow} available />
-            <CoverageItem icon={<LifebuoyIcon />} title={home.protect.title} body={home.protect.body} status={home.comingNext} available={false} />
-            <CoverageItem icon={<DocumentIcon />} title={home.resolve.title} body={home.resolve.body} status={home.comingNext} available={false} />
+            <CoverageItem icon={<LifebuoyIcon />} title={home.protect.title} body={home.protect.body} status={home.availableNow} available />
+            <CoverageItem icon={<DocumentIcon />} title={home.resolve.title} body={home.resolve.body} status={home.partlyAvailable} available={false} />
           </ul>
         </section>
 
@@ -177,7 +177,7 @@ function CoverageItem({
       <span className="k-coverage__text">
         <span className="k-coverage__title">
           <strong>{title}</strong>
-          <span className={`k-chip ${available ? "k-chip--positive" : "k-chip--neutral"}`}>{status}</span>
+          <span className={`k-chip k-chip--wrap ${available ? "k-chip--positive" : "k-chip--neutral"}`}>{status}</span>
         </span>
         <span className="k-muted">{body}</span>
       </span>

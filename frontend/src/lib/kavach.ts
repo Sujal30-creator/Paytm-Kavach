@@ -8,6 +8,14 @@ import type {
   MerchantDirectory,
   ReadinessResponse,
 } from "./types";
+import type {
+  CreateIncidentRequest,
+  DraftRequest,
+  IncidentResponse,
+  PatchRequest,
+  PlanRequest,
+  ProtectionPlan,
+} from "./incidentTypes";
 
 const SESSION_KEY = "kavach-demo-session";
 
@@ -279,6 +287,42 @@ export const assessPayment = (body: AssessmentRequest, signal?: AbortSignal) =>
 
 export const getAssessment = (assessmentId: string, signal?: AbortSignal) =>
   requestApi<AssessmentResponse>(`/payments/assessments/${assessmentId}`, { method: "GET" }, { signal });
+
+// ---- Phase 3: protect and resolve -------------------------------------------------------------------
+// None of these is ever retried automatically. The protection plan is stateless and never calls AI, so it uses the
+// quick timeout. Creating, changing and drafting change stored records: after a timeout their outcome is unknown and
+// the caller must read the incident back (GET) instead of repeating them. Only the draft may call an AI model.
+
+/** POST /protection/plan. Stores nothing, never calls AI. */
+export const getProtectionPlan = (body: PlanRequest, signal?: AbortSignal) =>
+  requestApi<ProtectionPlan>("/protection/plan", { method: "POST", body: JSON.stringify(body) }, { signal });
+
+/** POST /incidents. Not idempotent: never repeat after an unknown outcome. */
+export const createIncident = (body: CreateIncidentRequest, signal?: AbortSignal) =>
+  requestApi<IncidentResponse>("/incidents", { method: "POST", body: JSON.stringify(body) }, { signal });
+
+/** GET /incidents/{id}. Safe to repeat. A missing, expired or other session's incident is the same 404. */
+export const getIncident = (incidentId: string, signal?: AbortSignal) =>
+  requestApi<IncidentResponse>(`/incidents/${encodeURIComponent(incidentId)}`, { method: "GET" }, { signal });
+
+/** PATCH /incidents/{id}. update_facts replaces the complete set of facts. */
+export const patchIncident = (incidentId: string, body: PatchRequest, signal?: AbortSignal) =>
+  requestApi<IncidentResponse>(
+    `/incidents/${encodeURIComponent(incidentId)}`,
+    { method: "PATCH", body: JSON.stringify(body) },
+    { signal },
+  );
+
+/**
+ * POST /incidents/{id}/draft. Reserved for the complaint draft screens (Prompt 6B.3): nothing in the interface
+ * calls it yet. An "ai" draft may reach an AI provider, so it gets the long timeout.
+ */
+export const draftIncident = (incidentId: string, body: DraftRequest, signal?: AbortSignal) =>
+  requestApi<IncidentResponse>(
+    `/incidents/${encodeURIComponent(incidentId)}/draft`,
+    { method: "POST", body: JSON.stringify(body) },
+    { timeoutMs: body.mode === "ai" ? TIMEOUT_AI_MS : TIMEOUT_QUICK_MS, signal },
+  );
 
 /**
  * GET /api/v1/health/ready. The backend answers 503 with the same readiness body when it is not ready, so that

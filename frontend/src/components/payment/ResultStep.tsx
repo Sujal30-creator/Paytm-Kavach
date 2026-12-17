@@ -3,6 +3,7 @@ import { AlertCircleIcon, AlertTriangleIcon, CheckIcon, HelpCircleIcon, SpeakerI
 import { Button } from "@/components/ui/Button";
 import type { Copy } from "@/lib/copy";
 import { buildAssessmentView, type AssessmentView } from "@/lib/assessmentView";
+import { INCIDENT_COPY } from "@/lib/incidentCopy";
 import { formatMoneyDisplay } from "@/lib/money";
 import type { AssessmentResponse, ConfirmationRequest, Language } from "@/lib/types";
 import { AmountComparison } from "./result/AmountComparison";
@@ -34,6 +35,8 @@ interface ResultStepProps {
   onConfirm: (body: ConfirmationRequest) => void;
   onBackToPayment: () => void;
   onCheckAgainInLanguage: () => void;
+  /** Opens guided help linked to this check. It does not assume that any payment was made. */
+  onGetHelp?: () => void;
 }
 
 /** The headline. Built from the backend's own figures and codes, in the language on screen. */
@@ -93,6 +96,7 @@ export function ResultStep({
   onConfirm,
   onBackToPayment,
   onCheckAgainInLanguage,
+  onGetHelp,
 }: ResultStepProps) {
   const t = copy.result;
   const view = buildAssessmentView(assessment, language);
@@ -203,6 +207,17 @@ export function ResultStep({
         </>
       )}
 
+      {onGetHelp && outcome !== "confirmation_required" ? (
+        <section className="k-helpentry" aria-labelledby="result-help-heading">
+          <h2 id="result-help-heading" className="k-h3">
+            {INCIDENT_COPY[language].resultEntry.title}
+          </h2>
+          <p className="k-hint">{INCIDENT_COPY[language].resultEntry.body}</p>
+          <Button variant="secondary" disabled={busy} onClick={onGetHelp}>
+            {INCIDENT_COPY[language].resultEntry.action}
+          </Button>
+        </section>
+      ) : null}
       <div className="k-actions k-actions--row">
         {speaking ? (
           <Button variant="tertiary" icon={<StopIcon />} onClick={onStopListening}>

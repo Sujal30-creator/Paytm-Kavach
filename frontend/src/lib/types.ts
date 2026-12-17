@@ -279,7 +279,7 @@ export interface ApiErrorBody {
   error: {
     code: string;
     message: string;
-    details: { fields?: ApiErrorField[]; reason?: string } | null;
+    details: { fields?: ApiErrorField[]; reason?: string; limit?: number } | null;
     request_id: string;
   };
 }

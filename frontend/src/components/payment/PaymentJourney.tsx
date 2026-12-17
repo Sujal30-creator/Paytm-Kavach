@@ -70,6 +70,8 @@ interface PaymentJourneyProps {
    * URL or browser storage. It does not mean a payment was made: no payment is ever made here.
    */
   onPaymentContextChange?: (context: PaymentContext | null) => void;
+  /** "Get help" from a result: starts the help journey linked to this analysis and assessment. */
+  onGetHelp?: (link: { analysisId: string; assessmentId: string | null }) => void;
 }
 
 export interface PaymentContext {
@@ -101,6 +103,7 @@ export function PaymentJourney({
   onRestart,
   onStartOver,
   onPaymentContextChange,
+  onGetHelp,
 }: PaymentJourneyProps) {
   const initialSample = findSample(initialSampleId);
 
@@ -726,6 +729,14 @@ export function PaymentJourney({
           onConfirm={confirmIntendedAmount}
           onBackToPayment={() => editPayment("amount")}
           onCheckAgainInLanguage={() => runAssessment({ language })}
+          onGetHelp={
+            onGetHelp
+              ? () => {
+                  speech.stop();
+                  onGetHelp({ analysisId: assessment.analysis_id, assessmentId: assessment.assessment_id });
+                }
+              : undefined
+          }
         />
       ) : null}
     </div>

@@ -10,6 +10,7 @@ extra dependency.
 | `protect.mjs` | PROTECT: Get help, intake, payment status rules, strict amounts, sensitive details, plan, resources, linked entry, create, dashboard, resume, privacy |
 | `protect-edit.mjs` | Editing, stale draft after an edit, closed record, other session, backend restart and outage, create timeout, new session, Hindi, keyboard |
 | `resolve.mjs` | RESOLVE: template and AI drafts, consent, preview, copy, review, stale drafts, allowance, failures, external submission, closure, timeline, new-session protection, Hindi, keyboard, expiry |
+| `journeys.mjs` | Integration audit journeys A–J end to end (overpayment, recipient, Hindi screenshot, correction, multiple amounts, unpaid help, full resolution, unauthorised, regeneration, failures). With `KAVACH_REVIEW_DIR=<dir>` it also writes 20 curated viewport screenshots to `<dir>/selected` |
 | `responsive.mjs` | 10 sizes, English and Hindi, 100% and 200% text, for the help journey and RESOLVE screens, plus reduced motion |
 
 Lines in the output are `PASS`, `FAIL` or `INFO`. A label that starts with `[double]` uses a controlled test double
@@ -42,6 +43,17 @@ prepared or probed with a direct API call. Everything else is a real interaction
 The backend needs its virtual environment at `backend/.venv` (see `backend/README.md`), or set
 `KAVACH_BACKEND_PYTHON`.
 
+Every suite first checks, and refuses to run otherwise, that:
+
+- both addresses are loopback (no hosted frontend or API);
+- the API answers readiness like a Kavach backend (not some other local server);
+- `ai_provider` and `ai_execution_mode` are both `mock` (the suites never use live AI or consume Gemini requests);
+- persistence is `memory`, unless `KAVACH_ALLOW_LOCAL_POSTGRES=1` is set for a mock backend you started on the local
+  disposable `kavach_test` database (readiness cannot show which database it is, so you confirm it).
+
+Inside the page, any request to an origin other than the configured frontend and API is blocked, so a frontend built
+with a different `NEXT_PUBLIC_API_BASE_URL` cannot reach it.
+
 ## Configuration
 
 | Variable | Default |
@@ -49,11 +61,14 @@ The backend needs its virtual environment at `backend/.venv` (see `backend/READM
 | `KAVACH_FRONTEND_URL` | `http://localhost:54673` |
 | `KAVACH_API_URL` | `http://127.0.0.1:54672` |
 | `KAVACH_START_BACKEND` | unset (use a backend you started) |
-| `KAVACH_BACKEND_PYTHON` | `backend/.venv/bin/python` |
+| `KAVACH_BACKEND_DIR` | `backend/` of this repository |
+| `KAVACH_BACKEND_PYTHON` | `<KAVACH_BACKEND_DIR>/.venv/bin/python` |
 | `KAVACH_BROWSER_OUT` | `<system temp>/kavach-browser` (Chrome profile, results, backend log) |
 | `KAVACH_SHOTS_DIR` | `<KAVACH_BROWSER_OUT>/shots` |
 | `KAVACH_CDP_PORT` | `9567` |
 | `CHROME_PATH` | the usual macOS and Linux locations |
+| `KAVACH_ALLOW_LOCAL_POSTGRES` | unset (refuse a PostgreSQL backend) |
+| `KAVACH_REVIEW_DIR` | unset (journeys: write the curated review screenshots here) |
 | `KAVACH_RESPONSIVE_ONLY` | run one responsive combination, for example `en-390-100` |
 
 Screenshots, profiles and results are written outside the repository. Do not commit them.

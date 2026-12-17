@@ -29,6 +29,7 @@ import json
 import sys
 import textwrap
 import uuid
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -39,6 +40,7 @@ BACKEND = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BACKEND))
 
 from app.ai.mock.provider import load_fixtures  # noqa: E402
+from app.services.incidents.facts import customer_today  # noqa: E402
 
 LOOPBACK = {"127.0.0.1", "localhost", "::1"}
 TIMEOUT_SECONDS = 10
@@ -65,6 +67,9 @@ class Api:
     base: str
     session: str = field(default_factory=lambda: str(uuid.uuid4()))
     calls: int = 0
+    # The time incident dates are worked out from. Real time by default. A test passes the clock it
+    # gives the application, so the date the script sends and the date the server checks agree.
+    clock: Callable[[], datetime] = field(default=lambda: datetime.now(UTC), repr=False)
 
     def __post_init__(self) -> None:
         self.opener = request.build_opener(request.ProxyHandler({}), _NoRedirect)  # no proxies
@@ -116,8 +121,9 @@ class Report:
 # ---- helpers ----------------------------------------------------------------------------------
 
 
-def yesterday() -> str:
-    return (datetime.now(UTC) - timedelta(days=1)).date().isoformat()
+def yesterday(now: datetime) -> str:
+    """The day before today on the India calendar: the server's rule for incident dates."""
+    return (customer_today(now) - timedelta(days=1)).isoformat()
 
 
 def codes(plan: dict) -> list[str]:
@@ -137,7 +143,7 @@ def says_no_loss(plan: dict) -> bool:
     return not any(word in text for word in LOSS_WORDS)
 
 
-def facts(language: str, **extra) -> dict:
+def facts(api: Api, language: str, **extra) -> dict:
     body = {
         "primary_category": "incorrect_amount",
         "payment_status": "made_by_customer",
@@ -145,7 +151,7 @@ def facts(language: str, **extra) -> dict:
         "reported_amount": "4999.00",
         "intended_amount": "499.00",
         "payment_method": "upi",
-        "incident_date": yesterday(),
+        "incident_date": yesterday(api.clock()),
         "reported_problems": ["wrong_amount"],
         "language": language,
     }
@@ -155,7 +161,7 @@ def facts(language: str, **extra) -> dict:
 
 def create(api: Api, report: Report, language: str, **extra) -> dict:
     status, body, headers = api.call(
-        "POST", f"{PREFIX}/incidents", {**facts(language, **extra), "customer_confirmed": True}
+        "POST", f"{PREFIX}/incidents", {**facts(api, language, **extra), "customer_confirmed": True}
     )
     report.check("incident created (HTTP 201)", status == 201)
     report.check(
@@ -323,7 +329,7 @@ def hero(api: Api, language: str) -> Report:
             "action": "update_facts",
             "customer_confirmed": True,
             "facts": {
-                **facts(language, analysis_id=analysis_id, assessment_id=assessment_id),
+                **facts(api, language, analysis_id=analysis_id, assessment_id=assessment_id),
                 "reported_amount": "5999.00",
             },
         },
@@ -516,8 +522,8 @@ def scenario_f(api: Api, language: str) -> Report:
 
 def scenario_g(api: Api, language: str) -> Report:  # always Hindi
     r = Report("G. Hindi guidance and complaint with identical numbers")
-    status, plan_hi, _ = api.call("POST", f"{PREFIX}/protection/plan", {**facts("hi")})
-    status, plan_en, _ = api.call("POST", f"{PREFIX}/protection/plan", {**facts("en")})
+    status, plan_hi, _ = api.call("POST", f"{PREFIX}/protection/plan", {**facts(api, "hi")})
+    status, plan_en, _ = api.call("POST", f"{PREFIX}/protection/plan", {**facts(api, "en")})
     r.check("same actions in both languages", codes(plan_hi) == codes(plan_en))
     r.check(
         "Hindi headline", any("\u0900" <= ch <= "\u097f" for ch in plan_hi["situation"]["headline"])
@@ -619,16 +625,25 @@ def check_ready(api: Api) -> None:
         raise Refused("the backend is not in mock AI mode. This script refuses to use live AI")
 
 
-def run(base_url: str, scenario: str, language: str) -> int:
+def run(
+    base_url: str,
+    scenario: str,
+    language: str,
+    *,
+    clock: Callable[[], datetime] = lambda: datetime.now(UTC),
+) -> int:
+    """Run the scenarios. `clock` is real time unless a test shares its application clock."""
     base = check_target(base_url)
-    check_ready(Api(base))
+    check_ready(Api(base, clock=clock))
     chosen = SCENARIOS if scenario == "all" else {scenario: SCENARIOS[scenario]}
     print(f"Paytm Kavach incident demo (mock mode, synthetic data, language={language})")
     reports = []
     for key, scenario_fn in chosen.items():
         language_used = "hi" if key == "G" else language
         try:
-            report = scenario_fn(Api(base), language_used)  # a fresh session per journey
+            report = scenario_fn(
+                Api(base, clock=clock), language_used
+            )  # a fresh session per journey
         except (AssertionError, KeyError, TypeError, IndexError, error.URLError, OSError) as exc:
             report = Report(scenario_fn.__name__)
             report.check(f"scenario ran ({type(exc).__name__})", False)

@@ -328,6 +328,10 @@ const en = {
     guidanceToggle: { show: "Show all steps and official contacts", hide: "Hide the other steps and official contacts" },
     timelineToggle: { show: "Show recorded events", hide: "Hide recorded events" },
     manageTitle: "Manage this record",
+    tabs: { label: "Incident sections", overview: "Overview", protection: "Protection", complaint: "Complaint" },
+    reviewSteps: "Review protection steps",
+    backToOverview: "Back to overview",
+    immediateNote: "From your protection steps.",
   },
   edit: {
     heading: "Edit reported details",
@@ -370,12 +374,7 @@ const en = {
   resolve: {
     heading: "Prepare your complaint",
     lead: "Create a draft from the details you reported. Review it carefully before using it outside Kavach.",
-    about: [
-      "The draft helps you write your own complaint.",
-      "Kavach does not submit complaints. Nothing is sent to anyone.",
-      "A draft is not an official complaint acknowledgement and has no complaint number.",
-      "Kavach cannot say whether any money will be returned or the problem resolved.",
-    ],
+    about: "Kavach does not send complaints. A draft has no complaint number and cannot guarantee that money is returned.",
     sameFacts: "Both options use the same details from your record. Neither is more accurate or more official.",
     languageLegend: "Language of the draft",
     languageHint: "A saved draft stays in the language it was prepared in.",
@@ -450,7 +449,11 @@ const en = {
       exactHide: "Hide the exact text",
       exactHint: "This is exactly what “Copy complaint” copies. You can also select it and copy it yourself.",
       exactLabel: "Complaint text",
+      larger: "Larger text",
+      stale: "Out of date",
     },
+    prepareAnother: "Prepare another draft",
+    hideOptions: "Hide draft options",
     copy: {
       action: "Copy complaint",
       copied: "Copied. Paste it wherever you choose to send it. Kavach has not sent it.",
@@ -476,12 +479,7 @@ const en = {
     },
     external: {
       title: "Have you submitted your complaint elsewhere?",
-      lead: "If you sent a complaint yourself, you can record where. This only notes what you tell Kavach.",
-      points: [
-        "You send complaints yourself, outside Kavach.",
-        "Kavach does not contact the organisation you sent it to.",
-        "Kavach does not check that it was received.",
-      ],
+      lead: "If you sent a complaint yourself, you can note where. Kavach does not contact that organisation or check that it was received.",
       legend: "Where did you send it?",
       channels: {
         bank: "My bank",
@@ -852,6 +850,10 @@ const hi: IncidentCopy = {
     guidanceToggle: { show: "सभी कदम और आधिकारिक संपर्क देखें", hide: "बाकी कदम और आधिकारिक संपर्क छिपाएँ" },
     timelineToggle: { show: "दर्ज घटनाक्रम देखें", hide: "दर्ज घटनाक्रम छिपाएँ" },
     manageTitle: "इस रिकॉर्ड का प्रबंधन",
+    tabs: { label: "घटना के भाग", overview: "सारांश", protection: "सुरक्षा", complaint: "शिकायत" },
+    reviewSteps: "सुरक्षा के कदम देखें",
+    backToOverview: "सारांश पर लौटें",
+    immediateNote: "आपके सुरक्षा कदमों से।",
   },
   edit: {
     heading: "बताए गए विवरण बदलें",
@@ -894,12 +896,7 @@ const hi: IncidentCopy = {
   resolve: {
     heading: "अपनी शिकायत तैयार करें",
     lead: "आपके बताए विवरण से एक मसौदा बनाएँ। कवच के बाहर इसका उपयोग करने से पहले इसे ध्यान से जाँचें।",
-    about: [
-      "यह मसौदा आपकी अपनी शिकायत लिखने में मदद करता है।",
-      "कवच शिकायतें जमा नहीं करता। किसी को कुछ नहीं भेजा जाता।",
-      "मसौदा किसी आधिकारिक शिकायत की पावती नहीं है और इसकी कोई शिकायत संख्या नहीं है।",
-      "कवच यह नहीं कह सकता कि कोई पैसा वापस मिलेगा या समस्या सुलझेगी।",
-    ],
+    about: "कवच शिकायतें नहीं भेजता। मसौदे की कोई शिकायत संख्या नहीं होती और इससे पैसा वापस मिलने की गारंटी नहीं मिलती।",
     sameFacts: "दोनों विकल्प आपके रिकॉर्ड के एक ही विवरण का उपयोग करते हैं। कोई भी ज़्यादा सटीक या ज़्यादा आधिकारिक नहीं है।",
     languageLegend: "मसौदे की भाषा",
     languageHint: "सहेजा गया मसौदा उसी भाषा में रहता है जिसमें वह तैयार हुआ था।",
@@ -974,7 +971,11 @@ const hi: IncidentCopy = {
       exactHide: "पूरा पाठ छिपाएँ",
       exactHint: "“शिकायत कॉपी करें” ठीक यही पाठ कॉपी करता है। आप इसे चुनकर खुद भी कॉपी कर सकते हैं।",
       exactLabel: "शिकायत का पाठ",
+      larger: "बड़े अक्षर",
+      stale: "पुराना",
     },
+    prepareAnother: "दूसरा मसौदा तैयार करें",
+    hideOptions: "मसौदे के विकल्प छिपाएँ",
     copy: {
       action: "शिकायत कॉपी करें",
       copied: "कॉपी हो गया। आप जहाँ भेजना चाहें, वहाँ चिपकाएँ। कवच ने इसे नहीं भेजा है।",
@@ -993,12 +994,7 @@ const hi: IncidentCopy = {
     },
     external: {
       title: "क्या आपने अपनी शिकायत कहीं और जमा की है?",
-      lead: "अगर आपने खुद शिकायत भेजी है, तो आप दर्ज कर सकते हैं कि कहाँ। इसमें केवल वही लिखा जाता है जो आप कवच को बताते हैं।",
-      points: [
-        "शिकायत आप खुद, कवच के बाहर भेजते हैं।",
-        "कवच उस संस्था से संपर्क नहीं करता जिसे आपने भेजा।",
-        "कवच यह नहीं जाँचता कि शिकायत मिली या नहीं।",
-      ],
+      lead: "अगर आपने खुद शिकायत भेजी है, तो आप लिख सकते हैं कि कहाँ। कवच उस संस्था से संपर्क नहीं करता और यह नहीं जाँचता कि शिकायत मिली या नहीं।",
       legend: "आपने इसे कहाँ भेजा?",
       channels: {
         bank: "मेरा बैंक",

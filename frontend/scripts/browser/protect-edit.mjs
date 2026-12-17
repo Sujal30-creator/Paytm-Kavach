@@ -59,6 +59,9 @@ await editTo(p, async () => { await pick(p, "I made the payment"); await nextBtn
 await p.clickFinder(saveBtn, "save"); await waitFor(p, onOverview); await sleep(300);
 t = await helpText(p);
 const sp = (await net(p, /\/incidents\/[^/]+$/)).filter((e) => e.method === "PATCH").at(-1).resp;
+await p.clickFinder("document.querySelector('#incident-tab-complaint')", "complaint tab"); await sleep(200);
+t += "\n" + (await helpText(p));
+await p.clickFinder("document.querySelector('#incident-tab-overview')", "overview tab"); await sleep(200);
 R.check("stale: server says draft_state stale with a notice", sp.draft_state === "stale" && !!sp.stale_draft_notice, sp.stale_draft_notice);
 R.check("stale: after edit the dashboard shows the server's stale_draft_notice, status Guidance available", t.includes(sp.stale_draft_notice ?? "@@") && /Status\s*Guidance available/.test(t), t.slice(0, 900).replace(/\n+/g, " / "));
 // closed
@@ -177,6 +180,7 @@ R.check("Y Hindi dashboard shows the demo notice in Hindi", (await helpText(p)).
 await p.fullShot("y_dashboard_hi_390");
 await english(p);
 R.check("Y dashboard: urgent steps visible by default", await p.ev("!!document.querySelector('#incident-plan-now')"));
+await p.clickFinder("document.querySelector('#incident-tab-protection')", "protection tab"); await sleep(200);
 R.check("Y dashboard switch to English: no PATCH, notes steps are in हिन्दी", (await net(p, /\/incidents\/[^/]+$/)).filter((e) => e.method === "PATCH").length === 0 && (await helpText(p)).includes("These steps are in हिन्दी"));
 await p.fullShot("y_dashboard_hi_record_en_ui_390");
 R.check("no console errors (Hindi)", p.logs.length === 0, JSON.stringify(p.logs));

@@ -26,6 +26,7 @@ export function DraftPreview({ t, language, draft, reviewed }: DraftPreviewProps
   const ids = useId();
   const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
   const [showExact, setShowExact] = useState(false);
+  const [large, setLarge] = useState(false);
   const textRef = useRef<HTMLTextAreaElement | null>(null);
   const source = draftSource(draft);
   const textLang = draft.language;
@@ -47,10 +48,13 @@ export function DraftPreview({ t, language, draft, reviewed }: DraftPreviewProps
   return (
     <article className="k-draftdoc" aria-labelledby={`${ids}-title`}>
       <header className="k-draftdoc__head">
-        <h3 id={`${ids}-title`} className="k-h3">
+        <h3 id={`${ids}-title`} tabIndex={-1} className="k-h2 k-draftdoc__title">
           {p.title}
         </h3>
         <p className="k-chip k-chip--info k-chip--wrap">{p.badge}</p>
+        <p className={`k-chip k-chip--wrap ${reviewed ? "k-chip--positive" : "k-chip--neutral"}`} data-draft-state={reviewed ? "reviewed" : "current"}>
+          {reviewed ? p.reviewed : p.current}
+        </p>
       </header>
       <dl className="k-draftdoc__meta">
         <div>
@@ -73,21 +77,28 @@ export function DraftPreview({ t, language, draft, reviewed }: DraftPreviewProps
           <dt>{p.createdLabel}</dt>
           <dd>{formatDateTime(draft.generated_at, language)}</dd>
         </div>
-        <div>
-          <dt>{p.stateLabel}</dt>
-          <dd>{reviewed ? p.reviewed : p.current}</dd>
-        </div>
       </dl>
       <p className="k-hint" lang={textLang}>
         {draft.generation_notice}
       </p>
 
-      <div className="k-draftdoc__paper" lang={textLang}>
+      <div className="k-draftdoc__actions">
+        <Button variant="primary" size="lg" onClick={copy}>
+          {r.copy.action}
+        </Button>
+        <Button variant="tertiary" aria-pressed={large} onClick={() => setLarge((value) => !value)}>
+          {p.larger}
+        </Button>
+        <p className="k-hint" role="status" aria-live="polite">
+          {copyState === "copied" ? r.copy.copied : copyState === "failed" ? r.copy.failed : ""}
+        </p>
+      </div>
+      <div className={`k-draftdoc__paper${large ? " k-draftdoc__paper--large" : ""}`} lang={textLang}>
         <p className="k-draftdoc__subject">
           <span className="k-draftdoc__label" lang={language}>
             {p.subject}
           </span>
-          <strong>{draft.subject}</strong>
+          <strong className="k-draftdoc__subjecttext">{draft.subject}</strong>
         </p>
         <p>{draft.summary}</p>
         <h4 className="k-h4" lang={language}>
@@ -152,14 +163,6 @@ export function DraftPreview({ t, language, draft, reviewed }: DraftPreviewProps
         </ul>
       </section>
 
-      <div className="k-draftdoc__actions">
-        <Button variant="primary" size="lg" onClick={copy}>
-          {r.copy.action}
-        </Button>
-        <p className="k-hint" role="status" aria-live="polite">
-          {copyState === "copied" ? r.copy.copied : copyState === "failed" ? r.copy.failed : ""}
-        </p>
-      </div>
       <div className="k-expandable">
         <button
           type="button"

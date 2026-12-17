@@ -3,13 +3,15 @@
 import importlib.util
 import re
 import urllib.request
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
 
 from app.main import create_app
+from app.services.incidents.facts import customer_today
 from tests.asgi_sync import SyncAsgi
-from tests.incident_api_helpers import Clock, CountingProvider
+from tests.incident_api_helpers import T0, Clock, CountingProvider
 
 BACKEND = Path(__file__).resolve().parents[2]
 SPEC = importlib.util.spec_from_file_location(
@@ -23,8 +25,9 @@ UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}
 class Wired:
     """Routes the script's HTTP calls into an app, and records the sessions it used."""
 
-    def __init__(self, monkeypatch, app, mutate=None) -> None:
+    def __init__(self, monkeypatch, app, clock, mutate=None) -> None:
         self.bridge = SyncAsgi(app)
+        self.clock = clock  # the application's clock, shared with the script
         self.sessions: set[str] = set()
         self.mutate = mutate
 
@@ -49,12 +52,13 @@ def wired(make_settings, monkeypatch):
     made: list[Wired] = []
 
     def build(settings=None, provider=None, mutate=None):
+        clock = Clock()
         app = create_app(
             make_settings(**(settings or {})),
             provider=provider or CountingProvider(),
-            clock=Clock(),
+            clock=clock,
         )
-        item = Wired(monkeypatch, app, mutate)
+        item = Wired(monkeypatch, app, clock, mutate)
         made.append(item)
         return item
 
@@ -67,7 +71,7 @@ def wired(make_settings, monkeypatch):
 def test_every_scenario_passes_in_both_languages_with_a_fresh_session_each(wired, capsys, language):
     provider = CountingProvider()
     backend = wired(provider=provider)
-    code = demo.run("http://127.0.0.1:8000", "all", language)
+    code = demo.run("http://127.0.0.1:8000", "all", language, clock=backend.clock)
     out = capsys.readouterr().out
     assert code == 0, out
     assert "10/10 scenarios passed" in out and "[FAIL]" not in out
@@ -80,7 +84,7 @@ def test_every_scenario_passes_in_both_languages_with_a_fresh_session_each(wired
 
 def test_the_output_never_prints_a_session_id_an_identifier_or_a_sensitive_note(wired, capsys):
     backend = wired()
-    demo.run("http://127.0.0.1:8000", "all", "en")
+    demo.run("http://127.0.0.1:8000", "all", "en", clock=backend.clock)
     out = capsys.readouterr().out
     assert not UUID.search(out)
     for session in backend.sessions:
@@ -89,8 +93,8 @@ def test_the_output_never_prints_a_session_id_an_identifier_or_a_sensitive_note(
 
 
 def test_the_hero_scenario_follows_the_required_order_and_keeps_unpaid_separate(wired, capsys):
-    wired()
-    assert demo.run("http://127.0.0.1:8000", "hero", "en") == 0
+    backend = wired()
+    assert demo.run("http://127.0.0.1:8000", "hero", "en", clock=backend.clock) == 0
     out = capsys.readouterr().out
     order = [
         "analysis of the INR 499",
@@ -122,8 +126,8 @@ def test_a_wrong_backend_answer_is_reported_as_a_failure(wired, capsys):
             return payload
         return None
 
-    wired(mutate=corrupt)
-    code = demo.run("http://127.0.0.1:8000", "B", "en")
+    backend = wired(mutate=corrupt)
+    code = demo.run("http://127.0.0.1:8000", "B", "en", clock=backend.clock)
     captured = capsys.readouterr()
     assert code == 1 and "[FAIL] difference 4500.00, customer reported" in captured.out
     assert "failed:" in captured.err
@@ -195,3 +199,75 @@ def test_the_script_never_opens_a_database_or_imports_a_driver():
     source = (BACKEND / "scripts" / "demo_incident_journey.py").read_text(encoding="utf-8")
     for forbidden in ("sqlalchemy", "asyncpg", "psycopg", "DATABASE_URL", "google.genai", "GEMINI"):
         assert forbidden not in source
+
+
+# ---- incident dates follow the clock they are given, on the India calendar (F-04) ----------
+
+
+def _at(text: str) -> datetime:
+    return datetime.fromisoformat(text)
+
+
+@pytest.mark.parametrize(
+    ("now", "expected"),
+    [
+        ("2026-12-15T10:00:00+00:00", "2026-12-14"),  # the fixed test clock T0
+        ("2027-03-01T06:00:00+00:00", "2027-02-28"),  # month boundary, not a leap year
+        ("2028-03-01T06:00:00+00:00", "2028-02-29"),  # leap year
+        ("2027-01-01T06:00:00+00:00", "2026-12-31"),  # year boundary
+        ("2026-12-16T19:00:00+00:00", "2026-12-16"),  # 00:30 on 17 Dec in India, UTC still 16 Dec
+        ("2026-12-16T18:00:00+00:00", "2026-12-15"),  # 23:30 on 16 Dec in India
+    ],
+)
+def test_yesterday_is_the_previous_india_calendar_day(now, expected):
+    assert demo.yesterday(_at(now)) == expected
+
+
+def test_the_script_sends_the_day_before_the_clock_it_is_given_whatever_the_real_date(
+    wired, capsys
+):
+    # A clock later than T0, one earlier, and T0 itself: the demo passes against each because the
+    # script and the application share it. The real calendar plays no part.
+    for now in (T0 + timedelta(days=400), T0 - timedelta(days=30), T0):
+        backend = wired()
+        backend.clock.now = now
+        sent = []
+        original = demo.Api.call
+
+        def spy(api, method, path, body=None, *, session=None, _orig=original, _sent=sent):
+            if isinstance(body, dict) and "incident_date" in body:
+                _sent.append(body["incident_date"])
+            return _orig(api, method, path, body, session=session)
+
+        with pytest.MonkeyPatch.context() as mp:
+            mp.setattr(demo.Api, "call", spy)
+            assert demo.run("http://127.0.0.1:8000", "B", "en", clock=backend.clock) == 0, (
+                capsys.readouterr().out
+            )
+        expected = (customer_today(now) - timedelta(days=1)).isoformat()
+        assert sent and set(sent) == {expected}
+
+
+def test_standalone_runs_use_real_time_on_the_india_calendar(monkeypatch):
+    captured = {}
+    monkeypatch.setattr(demo, "check_target", lambda url: url)
+    monkeypatch.setattr(demo, "check_ready", lambda api: captured.setdefault("clock", api.clock))
+    monkeypatch.setattr(demo, "SCENARIOS", {})
+    assert demo.run("http://127.0.0.1:8000", "all", "en") == 0
+    before = datetime.now(UTC)
+    value = captured["clock"]()
+    assert value.tzinfo is not None and abs((value - before).total_seconds()) < 5
+    assert demo.yesterday(value) == (customer_today(value) - timedelta(days=1)).isoformat()
+
+
+def test_a_genuinely_future_incident_date_is_still_refused(wired):
+    backend = wired()
+    future = (customer_today(backend.clock()) + timedelta(days=1)).isoformat()
+    api = demo.Api("http://127.0.0.1:8000", clock=backend.clock)
+    status, body, _ = api.call(
+        "POST",
+        f"{demo.PREFIX}/incidents",
+        {**demo.facts(api, "en", incident_date=future), "customer_confirmed": True},
+    )
+    assert status == 422
+    assert body["error"]["details"]["fields"][0]["reason"] == "incident_date_in_future"

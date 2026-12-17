@@ -57,6 +57,9 @@ export function ComplaintPanel({
   const [replace, setReplace] = useState<"template" | "ai" | null>(null);
   const [channel, setChannel] = useState<ExternalChannel | null>(null);
   const [channelMissing, setChannelMissing] = useState(false);
+  /** With a current draft the generation choices are one press away ("Prepare another draft"). */
+  const [optionsOpen, setOptionsOpen] = useState(false);
+  const showOptions = !can.hasCurrentDraft || optionsOpen;
   const busy = action !== null || refreshing;
   const waiting = waitSeconds > 0;
   const drafting = action === "draft_template" || action === "draft_ai";
@@ -67,7 +70,16 @@ export function ComplaintPanel({
     const agreed = mode === "ai" && consent;
     if (mode === "ai") setConsent(false);
     const done = await onDraft(mode, draftLanguage, agreed);
-    if (done) setAiOpen(false);
+    if (done) {
+      setAiOpen(false);
+      setOptionsOpen(false);
+      // Show the new draft: its heading takes focus, so a screen reader announces it.
+      window.requestAnimationFrame(() => {
+        const heading = document.querySelector<HTMLElement>(".k-resolve .k-draftdoc h3");
+        heading?.scrollIntoView({ block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+        heading?.focus({ preventScroll: true });
+      });
+    }
   }
   function request(mode: "template" | "ai") {
     if (busy) return;
@@ -92,11 +104,7 @@ export function ComplaintPanel({
         {r.heading}
       </h2>
       <p>{r.lead}</p>
-      <ul className="k-list k-resolve__about">
-        {r.about.map((line) => (
-          <li key={line}>{line}</li>
-        ))}
-      </ul>
+      <p className="k-hint k-resolve__about">{r.about}</p>
 
       {failure ? (
         <Alert
@@ -137,7 +145,9 @@ export function ComplaintPanel({
       {can.stale ? (
         <div className="k-alert k-alert--warning k-resolve__stale" role="status">
           <div>
-            <h3 className="k-h3">{r.stale.title}</h3>
+            <h3 className="k-h3">
+              {r.stale.title} <span className="k-chip k-chip--warning">{r.preview.stale}</span>
+            </h3>
             <p lang={incident.stale_draft_notice ? incident.language : undefined}>{incident.stale_draft_notice ?? r.stale.fallback}</p>
             <p className="k-hint">{r.stale.hidden}</p>
           </div>
@@ -170,8 +180,31 @@ export function ComplaintPanel({
         </>
       ) : null}
 
-      {can.canDraft ? (
-        <section className="k-draftoptions" aria-labelledby={`${ids}-options`}>
+      {can.canDraft && can.hasCurrentDraft ? (
+        <Button
+          variant="secondary"
+          block
+          aria-expanded={optionsOpen}
+          aria-controls={`${ids}-options-body`}
+          disabled={busy && !optionsOpen}
+          onClick={() => {
+            if (optionsOpen) {
+              setConsent(false);
+              setAiOpen(false);
+            }
+            setOptionsOpen(!optionsOpen);
+          }}
+        >
+          {optionsOpen ? r.hideOptions : r.prepareAnother}
+        </Button>
+      ) : null}
+      {can.canDraft && can.hasCurrentDraft && !optionsOpen ? (
+        <p className="k-hint" data-ai-remaining={incident.ai_drafts.remaining}>
+          {can.aiExhausted ? r.ai.exhausted : r.ai.allowance(incident.ai_drafts.remaining, incident.ai_drafts.limit)}
+        </p>
+      ) : null}
+      {can.canDraft && showOptions ? (
+        <section id={`${ids}-options-body`} className="k-draftoptions" aria-labelledby={`${ids}-options`}>
           <h3 id={`${ids}-options`} className="k-sr-only">
             {r.heading}
           </h3>
@@ -273,9 +306,9 @@ export function ComplaintPanel({
             </article>
           </div>
         </section>
-      ) : (
+      ) : !can.canDraft ? (
         <p className="k-hint">{r.close.readOnly}</p>
-      )}
+      ) : null}
 
       {external || can.canReport ? (
         <section className="k-external" aria-labelledby={`${ids}-external`}>
@@ -301,11 +334,6 @@ export function ComplaintPanel({
           ) : (
             <>
               <p>{r.external.lead}</p>
-              <ul className="k-list">
-                {r.external.points.map((line) => (
-                  <li key={line}>{line}</li>
-                ))}
-              </ul>
               <RadioGroup<ExternalChannel>
                 legend={r.external.legend}
                 options={EXTERNAL_CHANNELS.map((value) => ({ value, label: r.external.channels[value] }))}

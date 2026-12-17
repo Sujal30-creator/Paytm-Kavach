@@ -48,14 +48,15 @@ process.on("exit", () => {
 });
 export async function startBackend() {
   if (!controlsBackend) return false;
-  const python = process.env.KAVACH_BACKEND_PYTHON ?? path.join(REPO, "backend/.venv/bin/python");
+  const backendDir = process.env.KAVACH_BACKEND_DIR ?? path.join(REPO, "backend");
+  const python = process.env.KAVACH_BACKEND_PYTHON ?? path.join(backendDir, ".venv/bin/python");
   const cwd = path.join(OUT, "backend-cwd");
   fs.mkdirSync(cwd, { recursive: true });
   const port = new URL(BACK).port || "80";
   const env = {
     PATH: process.env.PATH ?? "/usr/bin:/bin",
     HOME: OUT,
-    PYTHONPATH: path.join(REPO, "backend"),
+    PYTHONPATH: backendDir,
     AI_PROVIDER: "mock",
     PERSISTENCE_MODE: "memory",
     PROMPT_VERSION: "v1",
@@ -100,7 +101,39 @@ let chrome = null;
 let browserWs = null;
 let browserId = 0;
 const browserPending = new Map();
+const LOOPBACK = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
+/**
+ * Refuses to run against anything but a loopback frontend and a loopback backend in mock AI mode. The suites never
+ * reach a live AI provider, a hosted database or any external service.
+ */
+export async function preflight() {
+  for (const [name, url] of [["KAVACH_FRONTEND_URL", FRONT], ["KAVACH_API_URL", BACK]]) {
+    if (!LOOPBACK.has(new URL(url).hostname)) throw new Error(`${name} must be a loopback address`);
+  }
+  let readiness = null;
+  try {
+    readiness = await (await fetch(`${BACK}/api/v1/health/ready`)).json();
+  } catch {
+    throw new Error("The backend is not reachable. Start it, or set KAVACH_START_BACKEND=1.");
+  }
+  // Something else listening on the port (not a Kavach backend) has no readiness modes.
+  if (!readiness?.modes || typeof readiness.modes.ai_execution_mode !== "string") {
+    throw new Error("Refusing to run: the API address does not answer like a Kavach backend.");
+  }
+  if (readiness.modes.ai_execution_mode !== "mock" || readiness.modes.ai_provider !== "mock") {
+    throw new Error("Refusing to run: the backend is not in mock AI mode. These suites never use live AI.");
+  }
+  // A backend the suites started is always in memory mode. A PostgreSQL backend is accepted only when the developer
+  // says it is the local disposable kavach_test database (readiness cannot show which database it is).
+  if (readiness.modes.persistence !== "memory" && process.env.KAVACH_ALLOW_LOCAL_POSTGRES !== "1") {
+    throw new Error(
+      "Refusing to run: the backend uses PostgreSQL. Set KAVACH_ALLOW_LOCAL_POSTGRES=1 only for a backend you started on the local kavach_test database.",
+    );
+  }
+  return readiness;
+}
 export async function launchChrome() {
+  await preflight();
   const binary = CHROME_CANDIDATES.find((candidate) => fs.existsSync(candidate));
   if (!binary) throw new Error("Chrome not found. Set CHROME_PATH.");
   fs.mkdirSync(SHOTS, { recursive: true });
@@ -194,7 +227,10 @@ export async function newPage({ width = 1280, height = 900, init = "", mobile = 
     source: `
     window.__net = [];
     const of = window.fetch.bind(window);
+    const allowed = new Set([${JSON.stringify(new URL(FRONT).origin)}, ${JSON.stringify(new URL(BACK).origin)}]);
     window.fetch = async (url, opts = {}) => {
+      const target = new URL(String(url), location.href).origin;
+      if (!allowed.has(target)) { console.error('kavach-suite: blocked request to another origin'); throw new TypeError('blocked by the test suite: not the configured frontend or API'); }
       const e = { method: (opts.method || 'GET'), url: String(url), session: null, body: null, status: null, resp: null, err: null };
       try { const h = new Headers(opts.headers || {}); e.session = h.get('X-Demo-Session-Id'); if (typeof opts.body === 'string') e.body = opts.body; } catch {}
       window.__net.push(e);

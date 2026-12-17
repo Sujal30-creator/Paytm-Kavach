@@ -78,3 +78,13 @@ describe("one request at a time and no late results", () => {
     assert.equal(runs.isCurrent(pending.id), false);
   });
 });
+
+describe("a server-rejected image", () => {
+  it("invalid_image (422) tells the customer which images are accepted, not a generic message", async () => {
+    const body = JSON.parse((await import("node:fs")).readFileSync(new URL("../../../docs/examples/errors/invalid_image.json", import.meta.url), "utf8"));
+    const failure = { ok: false as const, status: 422, kind: "validation" as ErrorKind, retryAfterSeconds: null, error: body.error };
+    const result = planPaymentError(failure as Extract<ApiResult<unknown>, { ok: false }>, "analyse");
+    assert.equal(result.message, "imageInvalid");
+    assert.equal(result.effect, "stay");
+  });
+});

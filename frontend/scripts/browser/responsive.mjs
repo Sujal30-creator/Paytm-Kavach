@@ -3,7 +3,7 @@
 // sideways scroll, children escaping their box, text beyond the viewport, clipped text, wrapped amounts and
 // touch targets under 44 px. Screenshots are taken at a subset of sizes for visual inspection.
 import { closeChrome, controlsBackend, launchChrome, newPage, reporter, sleep, startBackend, stopBackend } from "./lib.mjs";
-import { C, H, nextBtn, onOverview, onPlan, waitFor } from "./helpers.mjs";
+import { C, H, nextBtn, onOverview, onPlan, openDraftOptions, showTab, waitFor } from "./helpers.mjs";
 
 const R = reporter("responsive");
 const SIZES = [[320, 568], [360, 800], [390, 844], [412, 915], [480, 900], [600, 1024], [768, 1024], [1024, 768], [1280, 800], [1440, 900]];
@@ -32,6 +32,8 @@ const CONTAIN = `(() => {
   for (const t of root.querySelectorAll('.k-btn, label.k-pick, .k-resource a.k-btn, .k-jumpnav__link, .k-disclosure__button, input[type=text], input[type=date], input:not([type]), textarea, select')) { if (!t.offsetParent) continue; const r = t.getBoundingClientRect(); if (r.height < 43.5) bad.push('target under 44px: ' + name(t) + ' ' + Math.round(r.height)); }
   const buttons = [...root.querySelectorAll('.k-btn')].filter((b) => b.offsetParent).map((b) => b.getBoundingClientRect());
   for (let i = 0; i < buttons.length; i += 1) for (let j = i + 1; j < buttons.length; j += 1) { const a = buttons[i], b = buttons[j]; if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) bad.push('buttons overlap'); }
+  const dlg = document.querySelector('dialog[open]');
+  if (dlg) { const r = dlg.getBoundingClientRect(); if (r.left < 0 || r.top < 0 || r.right > vw + 1 || r.bottom > innerHeight + 1) bad.push('dialog outside the viewport'); if (r.left < 7 || vw - r.right < 7) bad.push('dialog has no side margin'); }
   return [...new Set(bad)].slice(0, 8);
 })()`;
 
@@ -88,15 +90,27 @@ for (const lang of ["en", "hi"]) {
         await p.clickFinder(`${H}.querySelector('.k-confirmbox input')`, "confirm");
         await p.clickFinder(`${H}.querySelector('.k-incident-review .k-btn--primary')`, "create");
         await waitFor(p, onOverview);
-        for (const label of lang === "hi" ? ["सभी कदम और आधिकारिक संपर्क देखें", "दर्ज घटनाक्रम देखें", "आपने क्या बताया, देखें"] : ["Show all steps and official contacts", "Show recorded events", "Show what you reported"]) await toggle(label);
+        for (const label of lang === "hi" ? ["दर्ज घटनाक्रम देखें", "आपने क्या बताया, देखें"] : ["Show recorded events", "Show what you reported"]) await toggle(label);
         await check("dashboard");
+        await showTab(p, "protection");
+        await check("protection");
+        await showTab(p, "complaint");
+        await check("complaintoptions");
         await p.clickFinder(`[...${C}.querySelectorAll('.k-draftoption')][0].querySelector('.k-btn')`, "standard draft");
         await waitFor(p, `!!${C}?.querySelector('.k-draftdoc')`);
         await toggle(lang === "hi" ? "कॉपी होने वाला पूरा पाठ दिखाएँ" : "Show the exact text to copy");
         await check("draft");
+        await openDraftOptions(p);
         await p.clickFinder(`[...${C}.querySelectorAll('.k-draftoption')][1].querySelector('.k-btn')`, "open AI");
         await sleep(200);
         await check("consent");
+        await p.clickFinder(`[...${C}.querySelectorAll('.k-draftoption')][1].querySelector('.k-consent input[type=checkbox]')`, "consent");
+        await p.clickFinder(`[...${C}.querySelectorAll('.k-draftoption')][1].querySelector('.k-consent .k-btn--primary')`, "prepare with AI");
+        await sleep(300);
+        await check("replacedialog");
+        await p.clickFinder("[...document.querySelector('dialog[open]').querySelectorAll('.k-btn--secondary')][0]", "keep draft");
+        await sleep(200);
+        await showTab(p, "overview");
         await p.clickFinder(`[...${H}.querySelectorAll('.k-manage .k-btn--danger')][0]`, "close");
         await sleep(300);
         await check("closedialog");

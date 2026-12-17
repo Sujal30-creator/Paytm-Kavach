@@ -710,9 +710,18 @@ ol {
 }
 
 /* Dialog */
+/* A modal dialog sits in the middle of the visible screen (the page's resets would otherwise pin it to the top left),
+   is only as tall as its content, and scrolls inside itself when the content is taller than the screen. */
 .k-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
   width: min(28rem, calc(100vw - 2rem));
-  padding: var(--space-6);
+  height: fit-content;
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: clamp(1rem, 5vw, var(--space-6));
   border: 0;
   border-radius: var(--radius-lg);
   background: var(--color-surface);
@@ -721,6 +730,10 @@ ol {
 }
 .k-dialog::backdrop {
   background: rgb(7 29 59 / 0.6);
+}
+/* While a modal is open the page behind it does not scroll. */
+html:has(dialog[open]) {
+  overflow: hidden;
 }
 .k-dialog__title {
   font-size: var(--text-xl);
@@ -2693,9 +2706,6 @@ a.k-btn {
   align-items: center;
   gap: var(--space-3);
 }
-.k-draftdoc__actions .k-hint:empty {
-  display: none;
-}
 .k-draftdoc__exact {
   font-family: inherit;
   white-space: pre-wrap;
@@ -2805,6 +2815,145 @@ a.k-btn {
     display: grid;
     grid-template-columns: minmax(0, 1.7fr) minmax(18rem, 1fr);
     align-items: start;
+  }
+}
+/* ------------------------------------------------- 6C: incident sections and the complaint document */
+.k-incident__head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+}
+.k-incident__title {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+.k-incident__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-6);
+}
+.k-incident__facts dt {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+.k-incident__facts dd {
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.k-incident__facts .k-identity__code {
+  font-size: var(--text-lg);
+}
+.k-tabs {
+  display: flex;
+  gap: var(--space-1);
+  flex-wrap: wrap;
+  border-bottom: 2px solid var(--color-border);
+}
+.k-tabs__tab {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  min-height: var(--target);
+  padding: var(--space-2) var(--space-2);
+  margin-bottom: -2px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-weight: 650;
+}
+.k-tabs__tab[aria-selected="true"] {
+  color: var(--color-navy-700);
+  border-bottom-color: var(--color-navy-700);
+}
+.k-tabs__tab:hover {
+  color: var(--color-text);
+}
+.k-tabs__tab:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: -3px;
+  border-radius: var(--radius-sm);
+}
+.k-tabpanel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+}
+.k-tabpanel[hidden] {
+  display: none;
+}
+.k-tabpanel:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 4px;
+  border-radius: var(--radius-sm);
+}
+.k-urgent {
+  border-left: 4px solid var(--color-warning-border);
+  background: var(--color-warning-bg);
+}
+.k-urgent__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.k-urgent > .k-btn,
+.k-actions--section .k-btn {
+  align-self: flex-start;
+}
+.k-actions--section {
+  border-top: 1px solid var(--color-border);
+  padding-top: var(--space-3);
+}
+#incident-protection-heading:focus {
+  outline: none;
+}
+#incident-protection-heading:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 4px;
+}
+/* the complaint as a document */
+.k-draftdoc__title {
+  margin-right: auto;
+}
+.k-draftdoc__title:focus {
+  outline: none;
+}
+.k-draftdoc__title:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 4px;
+}
+.k-draftdoc__paper {
+  gap: var(--space-4);
+  background: #fffefb;
+  box-shadow: 0 1px 2px rgb(16 35 63 / 0.06), 0 8px 24px rgb(16 35 63 / 0.06);
+  font-size: var(--text-base);
+}
+.k-draftdoc__paper--large {
+  font-size: var(--text-lg);
+}
+.k-draftdoc__subjecttext {
+  font-size: 1.25em;
+  line-height: 1.35;
+}
+.k-draftdoc__details > div {
+  grid-template-columns: minmax(0, 1fr);
+}
+.k-draftdoc__details dd {
+  font-weight: 600;
+}
+.k-draftdoc__diff {
+  font-weight: 600;
+}
+@container incident (min-width: 36rem) {
+  .k-draftdoc__details > div {
+    grid-template-columns: minmax(8rem, 2fr) minmax(0, 3fr);
+    column-gap: var(--space-4);
   }
 }
 /* ------------------------------------------------- responsive (mobile first) */

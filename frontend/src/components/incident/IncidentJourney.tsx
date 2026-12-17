@@ -20,7 +20,7 @@ import {
 } from "@/lib/incidentFacts";
 import type { CustomerFacts, ExternalChannel, IncidentCategory, IncidentResponse, ProtectionPlan, Provenance } from "@/lib/incidentTypes";
 import { createIncident, draftIncident, getIncident, getProtectionPlan, patchIncident, type ApiResult } from "@/lib/kavach";
-import { draftRequest, planDraftError, planLifecycleError, type ResolveAction, type ResolveErrorPlan, type ResolveFailure } from "@/lib/resolve";
+import { draftRequest, planDraftError, planLifecycleError, type IncidentTab, type ResolveAction, type ResolveErrorPlan, type ResolveFailure } from "@/lib/resolve";
 import { normalizeInrInput } from "@/lib/money";
 import { createRunTracker } from "@/lib/requestRun";
 import type { Language } from "@/lib/types";
@@ -106,6 +106,7 @@ export function IncidentJourney({
   const [busy, setBusy] = useState<Busy>(null);
   const [action, setAction] = useState<ResolveAction | null>(null);
   const [resolveFailure, setResolveFailure] = useState<ResolveFailure | null>(null);
+  const [incidentTab, setIncidentTab] = useState<IncidentTab>("overview");
   const [failure, setFailure] = useState<{ message: IncidentErrorMessage; outcomeUnknown: boolean; operation: IncidentOperation } | null>(null);
   const [nowMs] = useState(() => Date.now());
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -397,6 +398,7 @@ export function IncidentJourney({
       setIncident(result.data);
       onIncidentChange(result.data);
       setSavedNotice(true);
+      setIncidentTab("overview");
       setConfirmed(false);
       setShowErrors(false);
       setScreen("overview");
@@ -713,6 +715,8 @@ export function IncidentJourney({
           t={t}
           language={language}
           incident={incident}
+          tab={incidentTab}
+          onTab={setIncidentTab}
           justCreated={justCreated}
           savedNotice={savedNotice}
           refreshedNotice={refreshedNotice}

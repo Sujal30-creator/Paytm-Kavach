@@ -332,3 +332,19 @@ describe("RESOLVE and session wording", () => {
     assert.match(COPY.en.reset.noServerChange, /Nothing is deleted or closed/);
   });
 });
+
+describe("incident page sections", () => {
+  it("arrow keys wrap, Home and End jump, other keys do nothing", async () => {
+    const { tabAfterKey } = await import("./resolve.ts");
+    assert.equal(tabAfterKey("overview", "ArrowRight"), "protection");
+    assert.equal(tabAfterKey("complaint", "ArrowRight"), "overview");
+    assert.equal(tabAfterKey("overview", "ArrowLeft"), "complaint");
+    assert.equal(tabAfterKey("protection", "Home"), "overview");
+    assert.equal(tabAfterKey("protection", "End"), "complaint");
+    assert.equal(tabAfterKey("protection", "Enter"), null);
+  });
+  it("every section has a label in both languages", async () => {
+    const { INCIDENT_TABS } = await import("./resolve.ts");
+    for (const lang of ["en", "hi"] as const) for (const tab of INCIDENT_TABS) assert.ok(INCIDENT_COPY[lang].overview.tabs[tab]);
+  });
+});

@@ -24,6 +24,7 @@ export type PaymentErrorMessage =
   | "invalid"
   | "large"
   | "unsupportedType"
+  | "imageInvalid"
   | "provider"
   | "unexpected";
 
@@ -68,6 +69,9 @@ export function planPaymentError(failure: Failure, operation: PaymentOperation):
       return plan("invalidCandidate", "to_checkout");
     case "unsupported_currency":
       return plan("unsupportedCurrency", "stay");
+    case "invalid_image":
+      // The server could not read the image (corrupt, or over its limits): say what to choose instead.
+      return plan("imageInvalid", "stay");
     case "confirmation_not_applicable":
       return plan("confirmationNotApplicable", "stay");
     case "invalid_session":

@@ -334,6 +334,48 @@ management are in a side column on wide screens (64rem and up) and below on phon
 `frontend/scripts/browser/` (see its README): `prevent`, `protect`, `protect-edit`, `resolve` and `responsive`, run
 with `KAVACH_START_BACKEND=1 npm run test:browser`. Output goes to the system temp directory.
 
+## Final refinement (6C)
+
+### Incident page sections
+
+- A compact header (demo reference, status, available until, record-language chip when it differs from the screen)
+  and three sections as WAI-ARIA tabs: **Overview**, **Protection**, **Complaint** (`role=tablist`, roving `tabindex`,
+  arrow keys wrap, Home and End). The selected section is kept in `IncidentJourney` state, never in the URL.
+- All three panels stay mounted and are hidden with `hidden`, so switching keeps answers, consent boxes and open
+  sections, and never sends or reloads anything. Saving an edit returns to Overview.
+- Overview: next step, the customer-reported difference, "Do this now" (with "Review protection steps", which opens
+  Protection and focuses its heading), what you reported and Edit, progress and recorded events, record management
+  (Refresh, Return home, Close incident).
+- Protection: the server's plan in full, in the server's order (situation, Do this now, Then, official resources,
+  open questions, limits). Complaint: preparation, preview, copy, review, external submission. Both end with
+  "Back to overview". "Go to complaint preparation" and "Go to your draft" open Complaint and focus its heading.
+- A failure from a complaint action is also shown above the tabs when another section is visible.
+
+### Complaint document
+
+- A document title ("Your complaint draft"), status chips (draft for review; current or reviewed; out of date for a
+  stale draft), "Made with", Copy complaint and "Larger text" above the paper. The paper has a warm surface, a
+  prominent subject, comfortable spacing, a two-column detail grid on wider panels, and Hindi line height.
+- The server's wording and `copy_text` are unchanged and rendered as text.
+- Once a current draft exists, the generation choices are behind "Prepare another draft" (the AI allowance stays
+  visible). Replacement confirmation and fresh consent are unchanged. After a new draft its title takes focus.
+- The repeated disclaimers in the complaint section are one sentence ("Kavach does not send complaints. A draft has no
+  complaint number and cannot guarantee that money is returned."); the external-submission lead says Kavach neither
+  contacts the organisation nor checks receipt. Backend notices and limitations are shown unchanged.
+
+### Dialogs
+
+`.k-dialog` now centres in the visible viewport (`position: fixed; inset: 0; margin: auto`), is as tall as its
+content up to the screen height minus 2rem, scrolls inside itself, and the page does not scroll behind it
+(`html:has(dialog[open])`). Native `showModal` keeps focus inside and the page inert; Escape cancels; the safe action
+has focus; focus returns to the opener. The global margin reset had pinned every dialog to the top left.
+
+### Other
+
+`invalid_image` (422) now shows the image-type message. Browser suites refuse a non-loopback address or a backend that
+is not in mock AI mode. `journeys.mjs` runs the A–J customer journeys and, with `KAVACH_REVIEW_DIR`, writes a curated
+set of viewport screenshots. See `docs/full-product-integration-audit.md`.
+
 ## Known limits
 
 Backend explanations, evidence and next steps are shown in the language the backend wrote them in, so an English interface can show a Hindi explanation for a Hindi request (a note says so). Hindi copy, including the payment and help labels, needs native review. Backend guidance follows the record's language, not the interface language. The "Check again in …" note assumes only English and Hindi exist. The no-mismatch "Finish demonstration" step is local: nothing is recorded. There is no list endpoint, so an incident cannot be reopened after a full page reload. Edits to a draft are not saved (the backend has no draft editing). Server strings such as `meta.notice` are English only; `stale_draft_notice`, `external_submission.note` and draft text follow the record or draft language.

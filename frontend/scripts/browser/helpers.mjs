@@ -129,16 +129,34 @@ export async function getHelpFromResult(p) {
 
 // ---- complaint drafts -------------------------------------------------------------------------------------------
 
+/** Show one section of the incident page (overview, protection, complaint) by pressing its tab. */
+export async function showTab(p, key) {
+  if (await p.ev(`document.querySelector('#incident-tab-${key}')?.getAttribute('aria-selected') === 'true'`)) return;
+  await p.clickFinder(`document.querySelector('#incident-tab-${key}')`, `tab ${key}`);
+  await sleep(200);
+}
+export const activeTab = (p) => p.ev("document.querySelector('.k-tabs [aria-selected=true]')?.id?.replace('incident-tab-', '') ?? null");
+/** With a current draft, the generation choices are behind "Prepare another draft". Open them if needed. */
+export async function openDraftOptions(p) {
+  await showTab(p, "complaint");
+  const visible = await p.ev(`!!${H}?.querySelector('.k-resolve .k-draftoption') && ${H}.querySelector('.k-resolve .k-draftoption').offsetParent !== null`);
+  if (visible) return;
+  await p.clickFinder(`${H}.querySelector('.k-resolve [aria-controls$="-options-body"]')`, "prepare another draft");
+  await sleep(200);
+}
+
 export const C = `${H}?.querySelector('.k-resolve')`;
 export const draftCalls = (p) => net(p, /\/incidents\/[^/]+\/draft$/);
 export const patchCalls = async (p) => (await net(p, /\/incidents\/[^/]+$/)).filter((e) => e.method === "PATCH");
 export const resolveText = (p) => p.ev(`${C}?.innerText ?? ''`);
 export async function standardDraft(p) {
+  await openDraftOptions(p);
   await p.clickFinder(`[...${C}.querySelectorAll('.k-draftoption')][0].querySelector('.k-btn')`, "standard draft");
   await sleep(300);
 }
 /** Open the AI option, optionally tick consent, and press "Prepare with AI". */
 export async function aiDraft(p, { consent = true } = {}) {
+  await openDraftOptions(p);
   const option = `[...${C}.querySelectorAll('.k-draftoption')][1]`;
   if (!(await p.ev(`!!${option}.querySelector('.k-consent')`))) {
     await p.clickFinder(`${option}.querySelector('.k-btn')`, "open AI");

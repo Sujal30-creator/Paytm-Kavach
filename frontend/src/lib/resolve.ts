@@ -342,3 +342,27 @@ export interface ResolveFailure {
   offerTemplate: boolean;
   checked: boolean;
 }
+
+// ---- incident page sections ------------------------------------------------------------------------------------
+
+/** The three sections of the incident page. Switching only changes what is visible: nothing is sent or reloaded. */
+export const INCIDENT_TABS = ["overview", "protection", "complaint"] as const;
+export type IncidentTab = (typeof INCIDENT_TABS)[number];
+
+/** Arrow keys move between tabs (wrapping), Home and End jump to the first and last. Other keys: null. */
+export function tabAfterKey(current: IncidentTab, key: string): IncidentTab | null {
+  const index = INCIDENT_TABS.indexOf(current);
+  const last = INCIDENT_TABS.length - 1;
+  switch (key) {
+    case "ArrowRight":
+      return INCIDENT_TABS[index === last ? 0 : index + 1];
+    case "ArrowLeft":
+      return INCIDENT_TABS[index === 0 ? last : index - 1];
+    case "Home":
+      return INCIDENT_TABS[0];
+    case "End":
+      return INCIDENT_TABS[last];
+    default:
+      return null;
+  }
+}

@@ -3,7 +3,8 @@
 // Real browser against the production build and a mock + memory backend. Lines marked [double] use a controlled
 // test double injected before page scripts. Lines marked [API setup] prepare or probe state with a direct API call.
 import { BACK, closeChrome, controlsBackend, launchChrome, newPage, reporter, sleep, startBackend, stopBackend } from "./lib.mjs";
-import { C, H, aiDraft, confirmDialog, createPaidIncident, createdIncident, dialogText, draftCalls, english, goHomeFromHelp, helpButton, helpH1, helpText, nextBtn, openMenuNewSession, patchCalls, resolveText, sessionId, standardDraft, waitFor } from "./helpers.mjs";
+import { C, H, aiDraft, confirmDialog, createPaidIncident, createdIncident, dialogText, draftCalls, english, goHomeFromHelp, helpButton, helpH1, helpText, nextBtn, openMenuNewSession, patchCalls, resolveText, sessionId, standardDraft, waitFor, activeTab, openDraftOptions, showTab,
+} from "./helpers.mjs";
 
 const R = reporter("resolve");
 const BANNED = /\b(complaint (has been |was )?(filed|submitted) (to|with)|money (was |has been )?recovered|refund (is )?guaranteed|verified complaint|bank-verified|guaranteed resolution|get your money back)\b/i;
@@ -33,12 +34,18 @@ const created = await createdIncident(p);
 let t = await helpText(p);
 R.check("E dashboard: '₹4,500 difference reported' and the customer's own amounts", t.includes("₹4,500 difference reported") && t.includes("You reported paying ₹4,999 when you intended to pay ₹499."));
 R.check("dashboard: next step is 'Prepare your complaint', draft not requested automatically", /your next step/i.test(t) && t.includes("Prepare your complaint") && (await draftCalls(p)).length === 0);
-R.check("dashboard: complaint preparation comes before the protection steps", await p.ev(`(() => { const c = document.querySelector('#complaint-heading'); const g = document.querySelector('#incident-plan-heading'); return !!c && !!g && (c.compareDocumentPosition(g) & Node.DOCUMENT_POSITION_FOLLOWING) > 0; })()`));
-R.check("dashboard: 'Do this now' steps stay visible; other steps one press away", await p.ev(`!!document.querySelector('#incident-plan-now') && !document.querySelector('#incident-plan-resources')`));
+R.check("dashboard: three sections (Overview, Protection, Complaint) as tabs, Overview shown first", (await p.ev("[...document.querySelectorAll('.k-tabs [role=tab]')].map(x => x.textContent).join('|')")) === "Overview|Protection|Complaint" && (await activeTab(p)) === "overview" && (await p.ev("document.querySelector('#incident-panel-complaint').hidden && document.querySelector('#incident-panel-protection').hidden")));
+R.check("dashboard: Overview keeps the urgent 'Do this now' steps visible", await p.ev(`(() => { const u = document.querySelector('#incident-panel-overview .k-urgent'); return !!u && u.offsetParent !== null && u.querySelectorAll('li').length > 0; })()`));
+await p.clickText("Review protection steps", "button", H);
+await sleep(400);
+R.check("'Review protection steps' opens the Protection section with official resources, focus on its heading", (await activeTab(p)) === "protection" && (await p.ev("document.activeElement?.id")) === "incident-protection-heading" && (await p.ev("document.querySelector('#incident-plan-resources')?.offsetParent !== null")));
+await p.fullShot("02b_protection_section_en_390");
+await showTab(p, "overview");
+R.check("switching sections sends no request", (await draftCalls(p)).length === 0 && (await patchCalls(p)).length === 0);
 await p.fullShot("02_dashboard_en_390");
 await p.clickText("Go to complaint preparation", "button", H);
 await sleep(500);
-R.check("'Go to complaint preparation' moves focus to the complaint section", (await p.ev("document.activeElement?.id")) === "complaint-heading");
+R.check("'Go to complaint preparation' opens the Complaint section and focuses it", (await activeTab(p)) === "complaint" && (await p.ev("document.activeElement?.id")) === "complaint-heading");
 await p.shot("03_template_selection_en_390");
 
 // F/G template
@@ -67,6 +74,8 @@ R.check("H exact text area holds copy_text, read-only", (await p.ev(`${C}.queryS
 
 // I consent required
 const aiOption = `[...${C}.querySelectorAll('.k-draftoption')][1]`;
+R.check("with a current draft the generation choices are collapsed behind 'Prepare another draft'", !(await p.ev(`!!${C}.querySelector('.k-draftoption')`)) && (await p.has("Prepare another draft", "button", C)));
+await openDraftOptions(p);
 await p.clickFinder(`${aiOption}.querySelector('.k-btn')`, "open AI");
 await sleep(200);
 t = await p.ev(`${aiOption}.innerText`);
@@ -96,7 +105,7 @@ const mockDraft = drafts[1].resp;
 t = await docText(p);
 R.check("K mock output labelled 'Demo AI generator (offline, simulated)', never live", mockDraft.draft.generation.execution === "mock" && t.includes("Demo AI generator (offline, simulated)") && !t.includes("AI-assisted wording"));
 R.check("K allowance re-read from the server: 2 of 3", (await resolveText(p)).includes("AI drafts left for this incident: 2 of 3.") && mockDraft.ai_drafts.remaining === 2);
-R.check("K consent is not reused: the box is cleared after the request", !(await p.ev(`${aiOption}.querySelector('.k-consent input[type=checkbox]')?.checked ?? false`)));
+R.check("K consent is not reused: the box is cleared after the request", !(await p.ev(`${aiOption}?.querySelector('.k-consent input[type=checkbox]')?.checked ?? false`)));
 await p.fullShot("07_mock_ai_preview_en_390");
 
 // M review
@@ -108,6 +117,7 @@ R.check("M review state from the server: customer_reviewed, 'your own check'", p
 await p.fullShot("09_customer_review_en_390");
 
 // description-only edit keeps the draft current (server decides)
+await showTab(p, "overview");
 await helpButton(p, "Edit reported details");
 await nextBtn(p);
 await nextBtn(p);
@@ -121,6 +131,7 @@ patches = await patchCalls(p);
 R.check("description-only edit: the server keeps the draft current", patches.at(-1).resp.draft_state === "current" && (await p.ev(hasDoc)));
 
 // N/O stale
+await showTab(p, "overview");
 await helpButton(p, "Edit reported details");
 await nextBtn(p);
 await nextBtn(p);
@@ -131,7 +142,10 @@ await p.clickFinder(`${H}.querySelector('.k-confirmbox input')`, "confirm");
 await p.clickFinder(`${H}.querySelector('.k-incident-review .k-btn--primary')`, "save");
 await waitFor(p, `!!${H}?.querySelector('.k-incident')`);
 const staleResp = (await patchCalls(p)).at(-1).resp;
+R.check("after saving an edit the Overview section is shown", (await activeTab(p)) === "overview");
 t = await helpText(p);
+await showTab(p, "complaint");
+t += await helpText(p);
 R.check("N amount edit: the server marks the draft stale; updated facts shown (₹5,500)", staleResp.draft_state === "stale" && t.includes("₹5,500 difference reported") && t.includes("You reported paying ₹5,999"));
 R.check("N stale_draft_notice shown; the old text is not shown", t.includes(staleResp.stale_draft_notice) && !(await p.ev(hasDoc)) && t.includes("Your draft is out of date"));
 R.check("O stale draft: no review button and no copy", !(await p.has("I have reviewed this draft", "button", C)) && !(await p.has("Copy complaint", "button", C)));
@@ -143,7 +157,7 @@ await p.fullShot("10_stale_warning_en_390");
 await standardDraft(p);
 await waitFor(p, hasDoc);
 R.check("P regenerate: a stale draft is replaced without a dialog; new draft has ₹5,999", !(await dialogText(p)) && (await docText(p)).includes("₹5,999") && (await lastDraft(p)).resp.draft_state === "current");
-R.check("P AI regeneration asks for consent again (box unticked)", !(await p.ev(`${aiOption}.querySelector('.k-consent input[type=checkbox]')?.checked ?? false`)));
+R.check("P AI regeneration asks for consent again (box unticked)", !(await p.ev(`${aiOption}?.querySelector('.k-consent input[type=checkbox]')?.checked ?? false`)));
 
 // Q exhaust the allowance
 for (let i = 0; i < 2; i += 1) {
@@ -155,6 +169,7 @@ for (let i = 0; i < 2; i += 1) {
 t = await resolveText(p);
 const remaining = (await lastDraft(p)).resp.ai_drafts.remaining;
 R.check("Q allowance used up: server says 0, AI not offered, explanation shown", remaining === 0 && t.includes("AI drafts for this incident are used up. You can still create a standard draft.") && !(await p.has("Prepare with AI", "button", C)) && !(await p.has("Prepare again with AI", "button", C)));
+await openDraftOptions(p);
 R.check("Q the standard draft stays available", await p.enabled("Create a new standard draft", "button", C));
 const fourth = await api(p, "POST", `/api/v1/incidents/${created.incident_id}/draft`, { mode: "ai", language: "en", consent_external_ai: true });
 R.check("Q [API setup] a fourth AI draft is refused before any provider call (409 draft_limit_reached)", fourth.status === 409 && fourth.code === "draft_limit_reached");
@@ -171,6 +186,7 @@ t = await resolveText(p);
 R.check("U customer-reported and unverified: verified false, server note, 'Not verified by Kavach'", reportResp.external_submission.verified === false && t.includes(reportResp.external_submission.note) && t.includes("Reported by you · Not verified by Kavach") && t.includes("My bank"));
 R.check("U no claim that anyone received or accepted it", claimsOk(await helpText(p)));
 await p.fullShot("13_external_submission_en_390");
+await showTab(p, "overview");
 await p.clickText("Show recorded events", "button", H);
 t = await helpText(p);
 R.check("timeline: events in server order with modes and channel; external stage done", t.includes("Draft prepared · standard template") && t.includes("Draft prepared · with AI") && t.includes("You reported sending it · My bank") && (await p.ev(`document.querySelector('[data-stage=external]').dataset.state`)) === "done");
@@ -187,8 +203,10 @@ await p.clickText("Close incident", "button", H);
 await confirmDialog(p, "Close incident");
 await waitFor(p, `document.querySelector('#view-help [data-status]')?.dataset.status === 'closed_by_customer'`);
 t = await helpText(p);
-R.check("W closed: status 'Closed by you', read-only notes, no edit, draft, review, report or close actions", t.includes("Closed by you") && t.includes("read-only") && !(await p.has("Edit reported details", "button", H)) && !(await p.has("Create a new standard draft", "button", H)) && !(await p.has("Record that I submitted it", "button", H)) && !(await p.has("Close incident", "button", H)));
-R.check("W closed record stays readable: current draft still shown and copyable", (await p.ev(hasDoc)) && (await p.has("Copy complaint", "button", C)));
+const wParts = { closedBy: t.includes("Closed by you"), note: t.includes("It can be read until it expires, but not changed."), edit: await p.has("Edit reported details", "button", H), draft: await p.has("Create a new standard draft", "button", H), report: await p.has("Record that I submitted it", "button", H), close: await p.has("Close incident", "button", H) };
+R.check("W closed: status 'Closed by you', read-only notes, no edit, draft, review, report or close actions", wParts.closedBy && wParts.note && !wParts.edit && !wParts.draft && !wParts.report && !wParts.close, JSON.stringify(wParts));
+await showTab(p, "complaint");
+R.check("W closed record stays readable: current draft still shown and copyable, read-only note", (await p.ev(hasDoc)) && (await p.has("Copy complaint", "button", C)) && !(await p.has("Prepare another draft", "button", C)) && (await resolveText(p)).includes("Closed records are read-only"));
 const editClosed = await api(p, "PATCH", `/api/v1/incidents/${created.incident_id}`, { action: "close" });
 R.check("W [API setup] the server rejects changes to a closed incident (409 incident_closed)", editClosed.status === 409 && editClosed.code === "incident_closed");
 await p.fullShot("15_closed_en_390");
@@ -381,10 +399,16 @@ async function tabTo(pred, max = 80) {
   }
   return null;
 }
+await tabTo((a) => a.text === "Overview");
+R.check("keyboard: the selected tab is in the tab order", (await active()).id === "incident-tab-overview");
+await p.key("ArrowRight", "ArrowRight", 39);
+await p.key("ArrowRight", "ArrowRight", 39);
+R.check("keyboard: arrow keys move between sections (Complaint selected and focused)", (await activeTab(p)) === "complaint" && (await active()).id === "incident-tab-complaint");
 await tabTo((a) => a.tag === "BUTTON" && a.text === "Create a standard draft");
 await p.key("Enter", "Enter", 13);
 await waitFor(p, hasDoc);
-R.check("keyboard: standard draft created with Enter", await p.ev(hasDoc));
+await sleep(300);
+R.check("keyboard: standard draft created with Enter; focus moves to the draft", (await p.ev(hasDoc)) && (await p.ev("document.activeElement?.classList.contains('k-draftdoc__title')")));
 await tabTo((a) => a.tag === "BUTTON" && a.text === "Copy complaint");
 await p.key("Enter", "Enter", 13);
 await sleep(300);
@@ -399,6 +423,8 @@ await tabTo((a) => a.tag === "BUTTON" && a.text === "Record that I submitted it"
 await p.key("Enter", "Enter", 13);
 await waitFor(p, `${C}?.innerText.includes('You reported sending it')`);
 R.check("keyboard: external submission recorded", (await patchCalls(p)).length === 2);
+await tabTo((a) => a.id === "incident-tab-complaint");
+await p.key("Home", "Home", 36);
 await tabTo((a) => a.tag === "BUTTON" && a.text === "Close incident");
 await p.key("Enter", "Enter", 13);
 await sleep(300);

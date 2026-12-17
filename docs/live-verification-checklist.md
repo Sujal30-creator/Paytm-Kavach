@@ -1,7 +1,11 @@
 # Live verification checklist (developer-run, not yet executed)
 
-For Prompt 6D.1. A developer runs every step by hand with their own credentials. **Nothing here has been run.** Live
-frontend verification is not complete. Never paste a key, connection string, project reference, session id or incident
+For Prompt 6D.1. A developer runs every step by hand with their own credentials.
+
+**Status (recorded in 6D.2):** the developer ran this procedure on 17 December 2026 at commit `16db0a3` for the core
+journeys (F–K). The results, with what was and was not observed, are in
+[final-live-integration-verification.md](final-live-integration-verification.md). Not observed live: the allowance
+decrement, a full browser reload, a Hindi AI complaint. The procedure below is kept unchanged for repeat runs. Never paste a key, connection string, project reference, session id or incident
 id into any file, issue or chat.
 
 The automated suites (`npm run test:browser`, `uv run pytest`) are mock-only and refuse a live backend; they are not

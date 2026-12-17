@@ -227,4 +227,8 @@ frontend built with a different `NEXT_PUBLIC_API_BASE_URL` cannot reach it. The 
 
 ## Remaining live verification
 
-See [live-verification-checklist.md](live-verification-checklist.md).
+The developer ran [live-verification-checklist.md](live-verification-checklist.md) on 17 December 2026 (commit
+`16db0a3`); results and the unverified items are in
+[final-live-integration-verification.md](final-live-integration-verification.md). Capability mapping:
+[mvp-completion-checklist.md](mvp-completion-checklist.md). Deployment review:
+[release-readiness.md](release-readiness.md).

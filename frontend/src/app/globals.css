@@ -199,13 +199,14 @@ ol {
   letter-spacing: -0.02em;
   text-wrap: balance;
 }
-/* With very large text on a narrow screen a single long word may be wider than the column. Let it break. */
+/* With very large text on a narrow screen a single long word may be wider than the column. Let it break, but only
+   when it does not fit: no automatic hyphenation ("some-thing") where ordinary wrapping is enough. */
 .k-h1,
 .k-h2,
 .k-h3,
 .k-dialog__title {
   overflow-wrap: break-word;
-  hyphens: auto;
+  hyphens: manual;
 }
 .k-h1--step {
   font-size: var(--text-xl);
@@ -2462,6 +2463,347 @@ a.k-btn {
   .k-incident__grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+/* ------------------------------------------------- 6B.3: resolve, complaint drafts and the incident page */
+.k-expandable {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.k-expandable__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.k-disclosure__button:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+.k-recordlang {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-top: var(--space-3);
+}
+.k-nextstep {
+  border-left: 4px solid var(--color-navy-700);
+}
+.k-nextstep > .k-btn {
+  align-self: flex-start;
+}
+.k-nextstep--prepare_again {
+  border-left-color: var(--color-warning-text);
+}
+.k-nextstep--closed {
+  border-left-color: var(--color-border-strong);
+}
+.k-nextstep__eyebrow {
+  font-size: var(--text-sm);
+  font-weight: 650;
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+:lang(hi) .k-nextstep__eyebrow {
+  text-transform: none;
+  letter-spacing: 0;
+}
+.k-reported-diff--incident h2 {
+  font-size: clamp(1.25rem, 5vw, 1.75rem);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.k-reported-diff__sentence {
+  font-size: var(--text-lg);
+  overflow-wrap: anywhere;
+}
+.k-incident__layout {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+}
+.k-incident__main,
+.k-incident__side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+}
+.k-identity__grid--compact {
+  margin-bottom: var(--space-2);
+}
+.k-manage .k-actions {
+  margin-top: var(--space-2);
+}
+/* complaint preparation */
+.k-resolve {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.k-resolve__about {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+.k-resolve__stale h3 {
+  margin-bottom: var(--space-2);
+}
+.k-loadingnote {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-info-bg);
+  border: 1px solid var(--color-info-border);
+  color: var(--color-info-text);
+}
+.k-loadingnote > span:last-child {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.k-draftoptions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.k-draftoptions__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: var(--space-4);
+}
+.k-draftoption {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  min-width: 0;
+}
+.k-draftoption > .k-btn:last-child,
+.k-draftoption > .k-notice:last-child {
+  margin-top: auto;
+}
+.k-consent {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-muted);
+  min-width: 0;
+}
+/* the draft as a document */
+.k-draftdoc {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.k-draftdoc__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+.k-draftdoc__meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: var(--space-2) var(--space-4);
+}
+.k-draftdoc__meta dt {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+.k-draftdoc__meta dd {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.k-draftdoc__paper {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: clamp(1rem, 4vw, 2rem);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-top: 4px solid var(--color-navy-700);
+  border-radius: var(--radius-sm);
+  box-shadow: 0 1px 2px rgb(16 35 63 / 0.06);
+  max-width: 48rem;
+  line-height: var(--leading-normal);
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.k-draftdoc__paper:lang(hi) {
+  line-height: var(--leading-hindi);
+}
+.k-draftdoc__subject {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.k-draftdoc__label {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+.k-draftdoc__details {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.k-draftdoc__details > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+}
+.k-draftdoc__details dt {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+.k-draftdoc__details small {
+  color: var(--color-text-muted);
+}
+.k-draftdoc__diff {
+  padding: var(--space-3) var(--space-4);
+  border-left: 4px solid var(--color-warning-border);
+  background: var(--color-warning-bg);
+  border-radius: var(--radius-sm);
+}
+.k-draftdoc__limits {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+.k-draftdoc__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.k-draftdoc__actions .k-hint:empty {
+  display: none;
+}
+.k-draftdoc__exact {
+  font-family: inherit;
+  white-space: pre-wrap;
+  min-height: 12rem;
+}
+.k-draftreview,
+.k-external {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
+  min-width: 0;
+}
+.k-external__recorded {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+/* protection plan: "On this page" */
+.k-jumpnav {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-surface-muted);
+  border-radius: var(--radius-md);
+}
+.k-jumpnav__title {
+  font-size: var(--text-sm);
+  font-weight: 650;
+  color: var(--color-text-muted);
+}
+.k-jumpnav ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  list-style: none;
+  padding: 0;
+}
+.k-jumpnav__link {
+  min-height: var(--target);
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--color-action-secondary-border);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  color: var(--color-action-link);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.k-jumpnav__link:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.k-plan__more {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.k-actionsgroup__title:focus,
+.k-resources > h3:focus,
+#complaint-heading:focus {
+  outline: none;
+}
+.k-actionsgroup__title:focus-visible,
+.k-resources > h3:focus-visible,
+#complaint-heading:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 4px;
+  border-radius: var(--radius-sm);
+}
+/* The incident page nests boxes (page, card, option, paper). With large text on a narrow screen their padding would
+   leave almost no room for words, so nested padding follows the page's width instead of the text size. */
+.k-incident {
+  container-type: inline-size;
+  container-name: incident;
+}
+@container incident (max-width: 40rem) {
+  .k-incident .k-card,
+  .k-incident .k-draftoption,
+  .k-incident .k-draftdoc__paper,
+  .k-incident .k-draftdoc__diff,
+  .k-incident .k-consent,
+  .k-incident .k-loadingnote,
+  .k-incident .k-alert,
+  .k-incident .k-notice,
+  .k-incident .k-actioncard,
+  .k-incident .k-resource,
+  .k-incident .k-jumpnav {
+    padding-inline: clamp(8px, 3.5cqi, 20px);
+  }
+  .k-incident .k-btn {
+    padding-inline: clamp(8px, 3cqi, 20px);
+  }
+}
+@media (max-width: 40rem) {
+  .k-panel.k-incident {
+    padding-inline: clamp(10px, 3.5vw, 20px);
+  }
+}
+@media (min-width: 64rem) {
+  .k-incident__layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.7fr) minmax(18rem, 1fr);
     align-items: start;
   }
 }

@@ -18,8 +18,9 @@ import {
   type IncidentOperation,
   type IntakeState,
 } from "@/lib/incidentFacts";
-import type { CustomerFacts, IncidentCategory, IncidentResponse, ProtectionPlan, Provenance } from "@/lib/incidentTypes";
-import { createIncident, getIncident, getProtectionPlan, patchIncident, type ApiResult } from "@/lib/kavach";
+import type { CustomerFacts, ExternalChannel, IncidentCategory, IncidentResponse, ProtectionPlan, Provenance } from "@/lib/incidentTypes";
+import { createIncident, draftIncident, getIncident, getProtectionPlan, patchIncident, type ApiResult } from "@/lib/kavach";
+import { draftRequest, planDraftError, planLifecycleError, type ResolveAction, type ResolveErrorPlan, type ResolveFailure } from "@/lib/resolve";
 import { normalizeInrInput } from "@/lib/money";
 import { createRunTracker } from "@/lib/requestRun";
 import type { Language } from "@/lib/types";
@@ -46,6 +47,8 @@ interface IncidentJourneyProps {
   onDirtyChange: (dirty: boolean) => void;
   onActivityChange: (active: boolean) => void;
   onBackendTrouble: () => void;
+  /** The backend's AI execution mode from readiness, or null when unknown. Used only for the AI disclosure. */
+  backendMode: "mock" | "live" | null;
   onHome: () => void;
   /** Present when the payment review this help started from is still open. */
   onBackToPayment?: () => void;
@@ -74,6 +77,7 @@ export function IncidentJourney({
   onDirtyChange,
   onActivityChange,
   onBackendTrouble,
+  backendMode,
   onHome,
   onBackToPayment,
   onStartStandalone,
@@ -100,6 +104,8 @@ export function IncidentJourney({
   const [editBase, setEditBase] = useState<string | null>(null);
   const [unchanged, setUnchanged] = useState(false);
   const [busy, setBusy] = useState<Busy>(null);
+  const [action, setAction] = useState<ResolveAction | null>(null);
+  const [resolveFailure, setResolveFailure] = useState<ResolveFailure | null>(null);
   const [failure, setFailure] = useState<{ message: IncidentErrorMessage; outcomeUnknown: boolean; operation: IncidentOperation } | null>(null);
   const [nowMs] = useState(() => Date.now());
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -123,8 +129,13 @@ export function IncidentJourney({
   }, [state, screen, onDirtyChange]);
 
   useEffect(() => {
-    onActivityChange(busy !== null);
-  }, [busy, onActivityChange]);
+    onActivityChange(busy !== null || action !== null);
+  }, [busy, action, onActivityChange]);
+  /** The incident on screen now. A late answer for another incident is never applied. */
+  const incidentIdRef = useRef<string | null>(resumeIncident?.incident_id ?? null);
+  useEffect(() => {
+    incidentIdRef.current = incident?.incident_id ?? null;
+  }, [incident]);
 
   useEffect(() => {
     containerRef.current?.querySelector<HTMLElement>("[data-screen-heading]")?.focus();
@@ -158,15 +169,16 @@ export function IncidentJourney({
       const run = reads.begin();
       setBusy("refresh");
       const result = await getIncident(id, run.signal);
-      if (!reads.isCurrent(run.id)) return;
+      if (!reads.isCurrent(run.id)) return false;
       setBusy(null);
       if (!result.ok) {
         applyFailure(result, "get");
-        return;
+        return false;
       }
       setIncident(result.data);
       onIncidentChange(result.data);
       if (!options.quiet) setRefreshedNotice(true);
+      return true;
     },
     [reads, applyFailure, onIncidentChange],
   );
@@ -348,6 +360,7 @@ export function IncidentJourney({
     setSavedNotice(false);
     setRefreshedNotice(false);
     setJustCreated(false);
+    setResolveFailure(null);
     setStepIndex(0);
     setFailure(null);
     setScreen("edit");
@@ -399,6 +412,76 @@ export function IncidentJourney({
       await refresh(id, { quiet: true });
     }
   }
+
+  /**
+   * One RESOLVE change (draft, review, external submission, close). One at a time, never repeated. A failure that
+   * may have changed the server (unknown outcome, AI error, invalid transition) is followed by a GET, and the
+   * buttons are then drawn from the server's answer.
+   */
+  async function runResolve(
+    kind: ResolveAction,
+    send: (id: string, signal: AbortSignal) => Promise<ApiResult<IncidentResponse>>,
+    planError: (failure: Failure) => ResolveErrorPlan,
+  ): Promise<boolean> {
+    if (!incident || lock.current) return false;
+    const id = incident.incident_id;
+    lock.current = true;
+    const run = writes.begin();
+    setAction(kind);
+    setResolveFailure(null);
+    setRefreshedNotice(false);
+    setSavedNotice(false);
+    setJustCreated(false);
+    let reload = false;
+    let applied = false;
+    try {
+      const result = await send(id, run.signal);
+      if (!writes.isCurrent(run.id) || incidentIdRef.current !== id) return false;
+      if (result.ok) {
+        if (result.data.incident_id !== id) return false;
+        setIncident(result.data);
+        onIncidentChange(result.data);
+        applied = true;
+        return true;
+      }
+      const plan = planError(result);
+      if (plan.effect === "none") return false;
+      if (plan.effect === "incident_gone") {
+        setIncident(null);
+        onIncidentChange(null);
+        setScreen("gone");
+        return false;
+      }
+      if (plan.waitSeconds) cooldown.start(plan.waitSeconds);
+      if (plan.backendTrouble) onBackendTrouble();
+      setResolveFailure({ message: plan.message ?? "unexpected", offerTemplate: plan.offerTemplate, checked: false });
+      reload = plan.effect === "reload";
+    } finally {
+      if (writes.isCurrent(run.id)) {
+        lock.current = false;
+        setAction(null);
+      }
+    }
+    if (reload && !applied && incidentIdRef.current === id) {
+      const fresh = await refresh(id, { quiet: true });
+      if (fresh) setResolveFailure((current) => (current ? { ...current, checked: true } : current));
+    }
+    return applied;
+  }
+  function requestDraft(mode: "template" | "ai", draftLanguage: Language, consent: boolean): Promise<boolean> {
+    const body = draftRequest(mode, draftLanguage, consent);
+    if (!body) return Promise.resolve(false); // no consent, no AI request: never a silent template either
+    return runResolve(
+      mode === "ai" ? "draft_ai" : "draft_template",
+      (id, signal) => draftIncident(id, body, signal),
+      (failure) => planDraftError(failure, mode),
+    );
+  }
+  const markReviewed = () =>
+    runResolve("review", (id, signal) => patchIncident(id, { action: "mark_reviewed" }, signal), planLifecycleError);
+  const reportSubmission = (channel: ExternalChannel) =>
+    runResolve("report", (id, signal) => patchIncident(id, { action: "report_external_submission", channel }, signal), planLifecycleError);
+  const closeIncident = () => runResolve("close", (id, signal) => patchIncident(id, { action: "close" }, signal), planLifecycleError);
 
   function continueStandalone() {
     setLink(null);
@@ -532,9 +615,22 @@ export function IncidentJourney({
                   </Button>
                 </div>
               ) : null}
-              <ProtectionPlanView t={t} plan={currentPlan} language={language} idPrefix="plan" />
+              <ProtectionPlanView
+                t={t}
+                plan={currentPlan}
+                language={language}
+                idPrefix="plan"
+                jump={{
+                  onCreate: () => {
+                    const target = document.getElementById("plan-create");
+                    target?.scrollIntoView({ block: "center" });
+                    target?.focus({ preventScroll: true });
+                  },
+                }}
+              />
               <div className="k-actions">
                 <Button
+                  id="plan-create"
                   variant="primary"
                   size="lg"
                   block
@@ -553,6 +649,17 @@ export function IncidentJourney({
                 </Button>
                 <Button variant="tertiary" block onClick={onHome}>
                   {t.plan.done}
+                </Button>
+                <Button
+                  variant="tertiary"
+                  block
+                  onClick={() => {
+                    const heading = document.getElementById("plan-heading");
+                    heading?.scrollIntoView({ block: "start" });
+                    heading?.focus({ preventScroll: true });
+                  }}
+                >
+                  {t.plan.toTop}
                 </Button>
               </div>
             </>
@@ -610,10 +717,20 @@ export function IncidentJourney({
           savedNotice={savedNotice}
           refreshedNotice={refreshedNotice}
           busy={busy === "refresh" ? "refresh" : null}
+          action={action}
+          backendMode={backendMode}
+          resolveFailure={resolveFailure}
+          waitSeconds={cooldown.remainingSeconds}
+          onDismissFailure={() => setResolveFailure(null)}
+          onDraft={requestDraft}
+          onReview={markReviewed}
+          onReport={reportSubmission}
+          onClose={closeIncident}
           onEdit={startEdit}
           onRefresh={() => {
             setRefreshedNotice(false);
             setSavedNotice(false);
+            setResolveFailure(null);
             void refresh(incident.incident_id);
           }}
           onHome={onHome}

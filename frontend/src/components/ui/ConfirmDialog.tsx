@@ -33,11 +33,22 @@ export function ConfirmDialog({
   const titleId = useId();
   const bodyId = useId();
 
+  const openerRef = useRef<HTMLElement | null>(null);
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
-    if (!open && dialog.open) dialog.close();
+    if (open && !dialog.open) {
+      openerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      dialog.showModal();
+    }
+    if (!open && dialog.open) {
+      dialog.close();
+      // Return focus to the control that opened the dialog, if it still exists. A parent may move focus elsewhere
+      // afterwards (for example to the home heading after a reset): its effects run after this one.
+      const opener = openerRef.current;
+      openerRef.current = null;
+      if (opener?.isConnected) opener.focus();
+    }
   }, [open]);
 
   return (

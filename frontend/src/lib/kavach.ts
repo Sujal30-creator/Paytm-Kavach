@@ -314,8 +314,8 @@ export const patchIncident = (incidentId: string, body: PatchRequest, signal?: A
   );
 
 /**
- * POST /incidents/{id}/draft. Reserved for the complaint draft screens (Prompt 6B.3): nothing in the interface
- * calls it yet. An "ai" draft may reach an AI provider, so it gets the long timeout.
+ * POST /incidents/{id}/draft. Sent only when the customer presses a draft button, never repeated automatically.
+ * An "ai" draft may reach an AI provider, so it gets the long timeout.
  */
 export const draftIncident = (incidentId: string, body: DraftRequest, signal?: AbortSignal) =>
   requestApi<IncidentResponse>(

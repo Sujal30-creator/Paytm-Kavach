@@ -147,7 +147,7 @@ export function HomeScreen({ copy, language, onStartCheck, onStartHelp, resume }
           <ul className="k-coverage__list">
             <CoverageItem icon={<ShieldIcon />} title={home.prevent.title} body={home.prevent.body} status={home.availableNow} available />
             <CoverageItem icon={<LifebuoyIcon />} title={home.protect.title} body={home.protect.body} status={home.availableNow} available />
-            <CoverageItem icon={<DocumentIcon />} title={home.resolve.title} body={home.resolve.body} status={home.partlyAvailable} available={false} />
+            <CoverageItem icon={<DocumentIcon />} title={home.resolve.title} body={home.resolve.body} status={home.availableNow} available />
           </ul>
         </section>
 

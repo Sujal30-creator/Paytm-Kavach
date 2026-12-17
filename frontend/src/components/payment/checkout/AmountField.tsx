@@ -10,13 +10,15 @@ interface AmountFieldProps {
   onChange: (value: string) => void;
   problem: MoneyInputReason | null;
   disabled: boolean;
+  /** Optional: lets a form check the value when the customer leaves the field. */
+  onBlur?: () => void;
 }
 
 /**
  * A rupee amount input. What the customer types is never reformatted while they type, so the caret never jumps.
  * The strict parser runs only to show a non-destructive preview ("Will be checked as ₹4,999") and on submit.
  */
-export function AmountField({ copy, id, label, hint, value, onChange, problem, disabled }: AmountFieldProps) {
+export function AmountField({ copy, id, label, hint, value, onChange, problem, disabled, onBlur }: AmountFieldProps) {
   const hintId = `${id}-hint`;
   const errorId = `${id}-error`;
   const previewId = `${id}-preview`;
@@ -45,6 +47,7 @@ export function AmountField({ copy, id, label, hint, value, onChange, problem, d
           aria-invalid={problem ? true : undefined}
           aria-describedby={describedBy}
           onChange={(event) => onChange(event.target.value)}
+          onBlur={onBlur}
         />
       </div>
       <p id={hintId} className="k-hint">

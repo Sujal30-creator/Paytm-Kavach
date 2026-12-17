@@ -1,0 +1,65 @@
+# Browser regression suites
+
+Real-browser checks of the Kavach frontend against a local backend in mock AI and in-memory mode. They use plain
+Node (22 or later) and a local Chrome or Chromium over the DevTools protocol. There is no test framework and no
+extra dependency.
+
+| Suite | Covers |
+|---|---|
+| `prevent.mjs` | PREVENT: analysis, checkout, recipients, 499 versus 4,999 warning, total due, already paid, recipient mismatch, screenshot confirmation and correction, Hindi home |
+| `protect.mjs` | PROTECT: Get help, intake, payment status rules, strict amounts, sensitive details, plan, resources, linked entry, create, dashboard, resume, privacy |
+| `protect-edit.mjs` | Editing, stale draft after an edit, closed record, other session, backend restart and outage, create timeout, new session, Hindi, keyboard |
+| `resolve.mjs` | RESOLVE: template and AI drafts, consent, preview, copy, review, stale drafts, allowance, failures, external submission, closure, timeline, new-session protection, Hindi, keyboard, expiry |
+| `responsive.mjs` | 10 sizes, English and Hindi, 100% and 200% text, for the help journey and RESOLVE screens, plus reduced motion |
+
+Lines in the output are `PASS`, `FAIL` or `INFO`. A label that starts with `[double]` uses a controlled test double
+injected into the page (for example a hanging request or a refused clipboard). `[API setup]` means state was
+prepared or probed with a direct API call. Everything else is a real interaction with the mock backend.
+
+## Run
+
+1. Build and start the frontend with the API address the suites will use:
+
+   ```sh
+   cd frontend
+   NEXT_PUBLIC_API_BASE_URL=http://127.0.0.1:54672 npm run build
+   npx next start -p 54673
+   ```
+
+2. In another terminal, run the suites. `KAVACH_START_BACKEND=1` lets them start (and, for the expiry and outage
+   scenarios, restart) the backend themselves in mock and memory mode, from a temporary working directory with a
+   minimal environment. No `.env` file, database or AI credential is used.
+
+   ```sh
+   cd frontend
+   KAVACH_START_BACKEND=1 npm run test:browser            # all suites
+   KAVACH_START_BACKEND=1 node scripts/browser/run-all.mjs resolve
+   ```
+
+   Without `KAVACH_START_BACKEND=1`, start a mock backend yourself on the API address, with `CORS_ORIGINS` set to
+   the frontend origin. The restart scenarios are then skipped.
+
+The backend needs its virtual environment at `backend/.venv` (see `backend/README.md`), or set
+`KAVACH_BACKEND_PYTHON`.
+
+## Configuration
+
+| Variable | Default |
+|---|---|
+| `KAVACH_FRONTEND_URL` | `http://localhost:54673` |
+| `KAVACH_API_URL` | `http://127.0.0.1:54672` |
+| `KAVACH_START_BACKEND` | unset (use a backend you started) |
+| `KAVACH_BACKEND_PYTHON` | `backend/.venv/bin/python` |
+| `KAVACH_BROWSER_OUT` | `<system temp>/kavach-browser` (Chrome profile, results, backend log) |
+| `KAVACH_SHOTS_DIR` | `<KAVACH_BROWSER_OUT>/shots` |
+| `KAVACH_CDP_PORT` | `9567` |
+| `CHROME_PATH` | the usual macOS and Linux locations |
+| `KAVACH_RESPONSIVE_ONLY` | run one responsive combination, for example `en-390-100` |
+
+Screenshots, profiles and results are written outside the repository. Do not commit them.
+
+## Data
+
+`fixtures.json` holds the synthetic messages from `docs/mock-fixture-catalogue.md`. The screenshot cases use the
+synthetic images in `backend/tests/ai/eval/images/`. No real personal or payment data is used, and nothing is
+sent to an external service: the backend runs with `AI_PROVIDER=mock`.

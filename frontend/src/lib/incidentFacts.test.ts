@@ -313,8 +313,13 @@ describe("English and Hindi incident copy", () => {
     assert.match(COPY.hi.reset.body, /मिटाए नहीं जाते/);
     assert.doesNotMatch(COPY.en.leave.body, /Nothing is saved/);
   });
-  it("the home page no longer claims help is unavailable, and drafting is not offered yet", () => {
+  it("the home page describes help and complaint drafts as available, with no 'coming next' labels", () => {
     assert.ok(!("helpUnavailable" in COPY.en.home));
-    assert.match(INCIDENT_COPY.en.overview.progress.draftLater, /next update/);
+    for (const lang of ["en", "hi"] as const) {
+      assert.ok(!("partlyAvailable" in COPY[lang].home));
+      assert.ok(!("comingNext" in COPY[lang].home));
+    }
+    assert.equal(COPY.en.home.resolve.body, "Prepare a complaint draft and keep track of the steps you report.");
+    assert.doesNotMatch(COPY.en.home.resolve.body, /coming next|submit|money back|guarantee|bank-verified/i);
   });
 });

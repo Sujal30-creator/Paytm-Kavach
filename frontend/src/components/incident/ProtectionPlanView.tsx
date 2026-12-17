@@ -4,6 +4,7 @@ import type { IncidentCopy } from "@/lib/incidentCopy";
 import { hostOf, safePhoneHref, safeResourceUrl } from "@/lib/incidentFacts";
 import type { ActionView, ProtectionPlan, ResourceView } from "@/lib/incidentTypes";
 import type { Language } from "@/lib/types";
+import { Expandable } from "./Expandable";
 
 interface ProtectionPlanViewProps {
   t: IncidentCopy;
@@ -14,6 +15,23 @@ interface ProtectionPlanViewProps {
   level?: 2 | 3;
   /** Prefix for element ids, so two plans on one page never share ids. */
   idPrefix: string;
+  /** The incident page shows the reported difference itself, higher up. */
+  hideDiscrepancy?: boolean;
+  /**
+   * Incident page: the situation and every "Do this now" step stay visible. Follow-up steps, official contacts and
+   * limits are one press away. Nothing is removed or reordered.
+   */
+  compact?: boolean;
+  /** Plan screen: "On this page" links. `onCreate` jumps to the create-record action. */
+  jump?: { onCreate?: () => void };
+}
+
+/** Move to a section heading: scroll it into view and focus it, without changing the URL. */
+function jumpTo(id: string) {
+  const target = document.getElementById(id);
+  if (!target) return;
+  target.scrollIntoView({ block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  target.focus({ preventScroll: true });
 }
 
 const DEVANAGARI = /[\u0900-\u097F]/;
@@ -22,47 +40,19 @@ const DEVANAGARI = /[\u0900-\u097F]/;
  * The server's protection plan, in the server's order. Kavach does not rank, filter or reword the guidance: it only
  * groups it by the priority the server gave ("immediate" first) and labels where each step comes from.
  */
-export function ProtectionPlanView({ t, plan, language, level = 2, idPrefix }: ProtectionPlanViewProps) {
+export function ProtectionPlanView({ t, plan, language, level = 2, idPrefix, hideDiscrepancy = false, compact = false, jump }: ProtectionPlanViewProps) {
   const H = level === 2 ? "h2" : "h3";
   const immediate = plan.actions.filter((action) => action.priority === "immediate");
   const followUp = plan.actions.filter((action) => action.priority === "follow_up");
   const lang = plan.language;
   const resourcesById = new Map(plan.resources.map((resource) => [resource.id, resource]));
-  return (
-    <div className="k-plan" lang={lang}>
-      <section className="k-card k-situation" aria-labelledby={`${idPrefix}-situation`}>
-        <H id={`${idPrefix}-situation`} className="k-h2">
-          {plan.situation.headline}
-        </H>
-        <p>{plan.situation.summary}</p>
-        {plan.situation.note ? <p className="k-notice">{plan.situation.note}</p> : null}
-      </section>
-      {plan.discrepancy ? (
-        <section className="k-card k-reported-diff" aria-labelledby={`${idPrefix}-diff`} lang={language}>
-          <H id={`${idPrefix}-diff`} className="k-h3">
-            {t.plan.discrepancyTitle}
-          </H>
-          <p className="k-reported-diff__row">
-            <span>
-              {plan.discrepancy.direction === "over"
-                ? t.plan.discrepancyOver
-                : plan.discrepancy.direction === "under"
-                  ? t.plan.discrepancyUnder
-                  : t.plan.discrepancyEqual}
-            </span>
-            <Amount amount={plan.discrepancy.difference} currency={plan.discrepancy.currency} size="xl" />
-          </p>
-          <p className="k-hint">{t.plan.discrepancyBasis}</p>
-        </section>
-      ) : null}
-      {immediate.length > 0 ? (
-        <ActionList t={t} title={t.plan.immediate} actions={immediate} tone="immediate" H={H} id={`${idPrefix}-now`} resourcesById={resourcesById} language={language} />
-      ) : null}
+  const secondary = (
+    <>
       {followUp.length > 0 ? (
         <ActionList t={t} title={t.plan.followUp} actions={followUp} tone="follow_up" H={H} id={`${idPrefix}-then`} resourcesById={resourcesById} language={language} />
       ) : null}
       <section className="k-resources" aria-labelledby={`${idPrefix}-resources`}>
-        <H id={`${idPrefix}-resources`} className="k-h3" lang={language}>
+        <H id={`${idPrefix}-resources`} tabIndex={-1} className="k-h3" lang={language}>
           {t.plan.resourcesTitle}
         </H>
         <p className="k-hint" lang={language}>
@@ -99,8 +89,90 @@ export function ProtectionPlanView({ t, plan, language, level = 2, idPrefix }: P
             <li key={limitation.code}>{limitation.text}</li>
           ))}
         </ul>
-        {plan.meta.translation_note ? <p className="k-hint">{plan.meta.translation_note}</p> : null}
+        {/* meta.translation_note is the backend's internal review note (English, for developers). Its presence only
+            says the Hindi guidance is unreviewed, which is told to the customer in their own words. */}
+        {plan.meta.translation_note ? (
+          <p className="k-hint" lang={language}>
+            {t.plan.translationNote}
+          </p>
+        ) : null}
       </section>
+    </>
+  );
+  return (
+    <div className="k-plan" lang={lang}>
+      <section className="k-card k-situation" aria-labelledby={`${idPrefix}-situation`}>
+        <H id={`${idPrefix}-situation`} className="k-h2">
+          {plan.situation.headline}
+        </H>
+        <p>{plan.situation.summary}</p>
+        {plan.situation.note ? <p className="k-notice">{plan.situation.note}</p> : null}
+      </section>
+      {jump ? (
+        <nav className="k-jumpnav" aria-label={t.plan.jumpTitle} lang={language}>
+          <p className="k-jumpnav__title">{t.plan.jumpTitle}</p>
+          <ul>
+            {immediate.length > 0 ? (
+              <li>
+                <button type="button" className="k-jumpnav__link" onClick={() => jumpTo(`${idPrefix}-now`)}>
+                  {t.plan.immediate}
+                </button>
+              </li>
+            ) : null}
+            {followUp.length > 0 ? (
+              <li>
+                <button type="button" className="k-jumpnav__link" onClick={() => jumpTo(`${idPrefix}-then`)}>
+                  {t.plan.followUp}
+                </button>
+              </li>
+            ) : null}
+            <li>
+              <button type="button" className="k-jumpnav__link" onClick={() => jumpTo(`${idPrefix}-resources`)}>
+                {t.plan.jumpResources}
+              </button>
+            </li>
+            {jump.onCreate ? (
+              <li>
+                <button type="button" className="k-jumpnav__link" onClick={jump.onCreate}>
+                  {t.plan.jumpCreate}
+                </button>
+              </li>
+            ) : null}
+          </ul>
+        </nav>
+      ) : null}
+      {plan.discrepancy && !hideDiscrepancy ? (
+        <section className="k-card k-reported-diff" aria-labelledby={`${idPrefix}-diff`} lang={language}>
+          <H id={`${idPrefix}-diff`} className="k-h3">
+            {t.plan.discrepancyTitle}
+          </H>
+          <p className="k-reported-diff__row">
+            <span>
+              {plan.discrepancy.direction === "over"
+                ? t.plan.discrepancyOver
+                : plan.discrepancy.direction === "under"
+                  ? t.plan.discrepancyUnder
+                  : t.plan.discrepancyEqual}
+            </span>
+            <Amount amount={plan.discrepancy.difference} currency={plan.discrepancy.currency} size="xl" />
+          </p>
+          <p className="k-hint">{t.plan.discrepancyBasis}</p>
+        </section>
+      ) : null}
+      {immediate.length > 0 ? (
+        <ActionList t={t} title={t.plan.immediate} actions={immediate} tone="immediate" H={H} id={`${idPrefix}-now`} resourcesById={resourcesById} language={language} />
+      ) : null}
+      {compact ? (
+        <div lang={language}>
+          <Expandable id={`${idPrefix}-more`} showLabel={t.overview.guidanceToggle.show} hideLabel={t.overview.guidanceToggle.hide}>
+            <div className="k-plan__more" lang={lang}>
+              {secondary}
+            </div>
+          </Expandable>
+        </div>
+      ) : (
+        secondary
+      )}
     </div>
   );
 }
@@ -119,7 +191,7 @@ interface ActionListProps {
 function ActionList({ t, title, actions, tone, H, id, resourcesById, language }: ActionListProps) {
   return (
     <section className={`k-actionsgroup k-actionsgroup--${tone}`} aria-labelledby={id}>
-      <H id={id} className="k-h3 k-actionsgroup__title" lang={language}>
+      <H id={id} tabIndex={-1} className="k-h3 k-actionsgroup__title" lang={language}>
         {tone === "immediate" ? <AlertTriangleIcon aria-hidden="true" /> : <CheckIcon aria-hidden="true" />}
         {title}
       </H>

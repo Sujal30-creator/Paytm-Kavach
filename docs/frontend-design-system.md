@@ -196,8 +196,8 @@ All five use the shared client (base URL, `X-Demo-Session-Id`, error envelope, c
 | `getProtectionPlan` | `POST /protection/plan` | 15 s | Stateless, never calls AI. |
 | `createIncident` | `POST /incidents` | 15 s | Not idempotent. After an unknown outcome the UI says so and does not repeat it. |
 | `getIncident` | `GET /incidents/{id}` | 15 s | Refresh and resume. |
-| `patchIncident` | `PATCH /incidents/{id}` | 15 s | Only `update_facts` is used in this milestone, always with the complete facts. |
-| `draftIncident` | `POST /incidents/{id}/draft` | 15 s template, 75 s AI | Available for Prompt 6B.3. Nothing in the interface calls it yet. |
+| `patchIncident` | `PATCH /incidents/{id}` | 15 s | `update_facts` (complete facts), `mark_reviewed`, `report_external_submission`, `close` (6B.3). |
+| `draftIncident` | `POST /incidents/{id}/draft` | 15 s template, 75 s AI | Called only when the customer presses a draft button (6B.3). |
 
 ### Entry points
 
@@ -218,21 +218,122 @@ All five use the shared client (base URL, `X-Demo-Session-Id`, error envelope, c
 - The plan screen is shown only for the exact facts it was requested for (a key of the facts). Changed answers request a new plan. A plan in another language shows a note and an explicit "Show these steps in …" button.
 - Actions keep the server's order, grouped by `priority`, each labelled by `basis`. Resources are only those in the response. Links open on click only, over https, to official hosts (`gov.in`, `rbi.org.in`, `paytm.com`), in a new tab with `noopener noreferrer`. Phones are `tel:` links for digit-only numbers.
 - Review lists every answer with "Change", the record language, what saving does and does not do, and the confirmation box, which is never pre-ticked. Create sends `customer_confirmed: true` once.
-- The overview shows the server's `demo_reference` ("for this demo only, not a complaint number"), status, revision, created, updated and expiry times (Asia/Kolkata), facts, the server's difference, progress (recorded, steps, draft placeholder or stale notice, customer-reported submission, closed) and the timeline. Closed incidents are read-only. The server's `meta.notice` is English only, so the overview shows the same demo-only statement from the frontend copy in the interface language.
+- The overview shows the server's `demo_reference` ("for this demo only, not a complaint number"), status, revision, created, updated and expiry times (Asia/Kolkata), facts, the server's difference, progress and the timeline (see RESOLVE below for the 6B.3 layout). Closed incidents are read-only. The server's `meta.notice` is English only, so the overview shows the same demo-only statement from the frontend copy in the interface language.
 - Editing reuses the questions, starts from the server's facts, keeps the link, and sends `update_facts` with the complete facts. Unchanged facts are not sent. A stale draft shows `stale_draft_notice` and no draft text.
 
 ### State, privacy and recovery
 
 - The current incident lives in `KavachApp` memory only. "Resume current incident" appears on Home while it exists and re-reads it with `GET`. Nothing is put in a URL or browser storage. After a full reload the incident is not recoverable (no list endpoint).
 - Reads ignore late answers. Changes are one at a time. Leaving with unsaved answers asks first. Leaving a saved incident does not.
-- New session rotates the session id and clears all memory. The copy says records on the server are not deleted, they expire.
+- New session rotates the session id and clears all memory. Since 6B.3 it asks first whenever something would be lost (see RESOLVE below).
 - "Check another request" and "Cancel demo payment" now return home without rotating the session, so an open incident stays reachable. Only New session rotates it.
 - `incident_not_found` (missing, expired or another session's, indistinguishable) forgets the incident and offers Start again. A timed-out create says the outcome is unknown and that starting again could make a second record. A timed-out or uncertain edit re-reads the incident instead of repeating it.
 
-### Not built yet (Prompt 6B.3)
+## RESOLVE: complaint drafts, review, submission and closure (6B.3)
 
-Complaint drafts (template and AI with consent), mark reviewed, report an external submission and close. The overview shows a "drafts arrive in the next update" placeholder, and `draftIncident` is ready.
+### Architecture
+
+| Path | Role |
+|---|---|
+| `lib/resolve.ts` | Pure rules read from the server record: what may be offered (`capabilities`), the next step, progress stages with server timestamps only, the exact draft request body, error plans for drafts and lifecycle changes, and the clipboard write. Nothing here writes complaint text, decides staleness or computes money. |
+| `components/incident/ComplaintPanel.tsx` | "Prepare your complaint": draft language, the two options, AI consent, loading, stale notice, preview, review, external submission, replacement dialog. |
+| `components/incident/DraftPreview.tsx` | The draft as a document, Copy complaint, and the exact text for manual copying. |
+| `components/incident/IncidentOverview.tsx` | Incident page layout and the close dialog. |
+| `components/incident/Expandable.tsx` | Button-driven expand and collapse for secondary sections. |
+| `IncidentJourney.tsx` (`runResolve`) | Sends every RESOLVE change: one at a time (ref lock and run tracker), never repeated, the answer applied only for the incident on screen, and a `GET` after any failure whose effect on the server may have changed. |
+
+### Incident page order
+
+Reference and status (and a record-language chip when the record language differs from the screen), the next step
+(one action from `status`, `draft_state` and `external_submission`), the customer-reported difference when the server
+returns `plan.discrepancy` ("₹4,500 difference reported. You reported paying ₹4,999 when you intended to pay ₹499."
+from the server's facts and difference; nothing for unpaid, unknown or equal), complaint preparation, then protection
+steps. The situation and every "Do this now" step stay visible; follow-up steps, official contacts, open questions and
+limits are behind "Show all steps and official contacts". Progress, recorded events, the reported details and record
+management are in a side column on wide screens (64rem and up) and below on phones.
+
+### Drafts
+
+- Two options with equal weight: "Create a standard draft" (`mode: "template"`, no AI, no consent, no allowance) and
+  "Prepare with AI" (`mode: "ai"`). Neither is called more accurate or official. Nothing is requested on load or after
+  creating the incident.
+- Draft language defaults to the record language. A saved draft keeps its language; switching the screen language
+  sends nothing.
+- AI consent: an unticked box per request, inside the AI option. Without it no request is built (`draftRequest` returns
+  null). With it the body is exactly `{ "mode": "ai", "language": …, "consent_external_ai": true }`. Consent is cleared
+  after each request, when the customer declines a replacement, and it never carries to another incident.
+- Disclosure depends on readiness (`modes.ai_execution_mode`): mock says an offline demo generator is used and nothing
+  is sent externally; live says only the language, the type of concern and the kind of draft go to Google's Gemini
+  service, never amounts, dates, names or description; unknown gives the live wording conservatively. This matches
+  `docs/incident-api-integration.md` section 4.4.
+- The allowance is the server's `ai_drafts.remaining` of `limit`, re-read after every AI attempt (a failed attempt may
+  count). At zero the AI button is replaced by an explanation; the standard draft stays.
+- Replacing a current draft asks first ("Replace the current draft?", focus on "Keep current draft"). A stale draft
+  has no text, so preparing again does not ask.
+- Loading: a live region says "Preparing your complaint draft…" and, for AI, that it may take longer and is not sent
+  again. Buttons are disabled and the language switch is locked. No percentages or fake stages.
+- Failures follow `planDraftError`: allowance used up, provider unavailable or error, invalid output, provider
+  timeout, rate limit (with `Retry-After`), facts changed during generation, closed, busy. Each says that no AI draft
+  was saved and the earlier draft is unchanged, re-reads the incident, and offers "Create a standard draft instead" as
+  a button. Nothing switches to a template by itself and nothing is retried. When the browser stops waiting (75 s)
+  the message says the server may still have saved a draft or counted an attempt, and the incident is read back.
+
+### Preview, copy and review
+
+- The preview shows the server's draft only: type, how it was made (`generation.execution`: "Kavach standard
+  template", "Demo AI generator (offline, simulated)", "AI-assisted wording"), language, time, state, subject,
+  summary, confirmed details with provenance notes, the discrepancy text, the request, missing information, evidence
+  checklist, review notice, limitations and `generation_notice`. All of it is rendered as text with `lang` set to the
+  draft language. No HTML is rendered and nothing is added.
+- "Copy complaint" writes exactly `copy_text` on press. Success is shown only after the write resolves. If the
+  clipboard is missing or refused, the exact text opens in a read-only text area, selected, with "Select all the text".
+  Copying never marks the draft reviewed or sent. Complaint text is never stored in browser storage, URLs or logs.
+- Review ("I have reviewed this draft") is offered only for a current draft in `draft_prepared`, after a checklist.
+  The reviewed state is read from the timeline (a review after the latest draft) and says it is the customer's own
+  check. A stale draft cannot be reviewed or copied.
+- Staleness is the server's (`draft_state`). An amount edit makes the draft stale and the page shows
+  `stale_draft_notice`; a description-only edit keeps it current, as the backend decides.
+
+### External submission and closure
+
+- "Have you submitted your complaint elsewhere?" offers the six `channel` values and "Record that I submitted it".
+  It explains the customer sends it themselves and Kavach neither contacts nor checks anyone. The recorded state shows
+  the server's `external_submission.note`, the channel and time, and "Reported by you · Not verified by Kavach"
+  (`verified: false`). Nothing else is asked and nothing is recorded automatically.
+- "Close incident" opens a dialog ("Close this incident?") saying closing is not a refund or a resolution, with focus on
+  "Keep incident open". After `close` the page is read-only: no edits, drafts, review, submission or close; a current
+  draft stays readable and copyable.
+- Progress shows six stages from server state and events (recorded, guidance, draft, reviewed by you, sent by you
+  elsewhere, closed), not as a strict sequence. Pending stages have no time. The events list shows each event with its
+  draft mode or channel.
+
+### New session and leaving
+
+- New session asks first when an incident is held in memory ("You will lose access to the current incident (KVC-DEMO-…)
+  from this session. Starting a new session does not delete records already saved on the server."), when answers or
+  results are on screen, or when a request is still running. Otherwise it resets at once. "Keep current session" has
+  focus, Escape cancels and focus returns to the menu button. Confirming rotates the session id once, unmounts both
+  journeys (cancelling their requests, so a late answer cannot restore old state) and focuses the home heading.
+- Home navigation never resets the session. It asks only when unsaved answers or a running request would be lost; a
+  running request is not cancelled on the server, and Resume reads the result.
+
+### Other 6B.3 corrections
+
+- The plan's `meta.translation_note` is a backend developer note ("Hindi text is machine-authored and needs human
+  review during frontend integration"). The frontend no longer shows it; its presence shows the customer-facing
+  "Hindi guidance is a machine-authored first draft." in the interface language. The backend contract is unchanged.
+- The plan screen has "On this page" buttons (Do this now, Then, Official contacts, Create a record) that scroll and
+  focus without changing the URL, and "Back to top".
+- Headings no longer hyphenate automatically (`hyphens: manual`); long words still break when they do not fit.
+- Incident amounts are checked by the strict parser when the field loses focus, as well as on Next.
+- Copy no longer promises complete redaction ("tries to remove … cannot catch everything") or deletion at expiry
+  ("can no longer be opened").
+
+### Browser regression suites
+
+`frontend/scripts/browser/` (see its README): `prevent`, `protect`, `protect-edit`, `resolve` and `responsive`, run
+with `KAVACH_START_BACKEND=1 npm run test:browser`. Output goes to the system temp directory.
 
 ## Known limits
 
-Phase 3 screens are not built. Backend explanations, evidence and next steps are shown in the language the backend wrote them in, so an English interface can show a Hindi explanation for a Hindi request (a note says so). Hindi copy, including the payment and help labels, needs native review. Backend guidance follows the record's language, not the interface language. The "Check again in …" note assumes only English and Hindi exist. The no-mismatch "Finish demonstration" step is local: nothing is recorded.
+Backend explanations, evidence and next steps are shown in the language the backend wrote them in, so an English interface can show a Hindi explanation for a Hindi request (a note says so). Hindi copy, including the payment and help labels, needs native review. Backend guidance follows the record's language, not the interface language. The "Check again in …" note assumes only English and Hindi exist. The no-mismatch "Finish demonstration" step is local: nothing is recorded. There is no list endpoint, so an incident cannot be reopened after a full page reload. Edits to a draft are not saved (the backend has no draft editing). Server strings such as `meta.notice` are English only; `stale_draft_notice`, `external_submission.note` and draft text follow the record or draft language.

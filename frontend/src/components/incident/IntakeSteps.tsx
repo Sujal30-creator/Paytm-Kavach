@@ -1,5 +1,5 @@
 "use client";
-import { useId } from "react";
+import { useId, useState } from "react";
 import { AmountField } from "@/components/payment/checkout/AmountField";
 import { Button } from "@/components/ui/Button";
 import type { Copy } from "@/lib/copy";
@@ -26,7 +26,7 @@ import {
   type IncidentCategory,
   type ProtectionPlan,
 } from "@/lib/incidentTypes";
-import { formatMoneyDisplay } from "@/lib/money";
+import { formatMoneyDisplay, normalizeInrInput } from "@/lib/money";
 import type { Language } from "@/lib/types";
 import { CheckGroup, RadioGroup } from "./ChoiceGroup";
 
@@ -137,7 +137,16 @@ export function DetailsStep({ t, appCopy, language, state, onChange, disabled, p
   const bounds = incidentDateBounds(nowMs);
   const count = countChars(state.description);
   const format = (n: number) => n.toLocaleString(language === "hi" ? "hi-IN" : "en-IN");
-  const amountProblem = (reason: FactProblems["reportedAmount"]) => reason ?? null;
+  // A value the strict parser refuses is reported when the customer leaves the field, not only on Next.
+  const [left, setLeft] = useState<{ reported: boolean; intended: boolean }>({ reported: false, intended: false });
+  const onLeave = (key: "reported" | "intended") => () => setLeft((current) => ({ ...current, [key]: true }));
+  const blurProblem = (value: string, key: "reported" | "intended") => {
+    if (!left[key] || !value.trim()) return null;
+    const parsed = normalizeInrInput(value);
+    return parsed.ok ? null : parsed.reason;
+  };
+  const amountProblem = (reason: FactProblems["reportedAmount"], value: string, key: "reported" | "intended") =>
+    reason ?? blurProblem(value, key);
   return (
     <fieldset className="k-choicegroup" disabled={disabled}>
       <legend className="k-h3">{t.details.legend}</legend>
@@ -154,8 +163,12 @@ export function DetailsStep({ t, appCopy, language, state, onChange, disabled, p
           label={t.details.reportedLabel}
           hint={t.details.reportedHint}
           value={state.reportedAmount}
-          onChange={(value) => onChange({ ...state, reportedAmount: value })}
-          problem={amountProblem(problems.reportedAmount)}
+          onChange={(value) => {
+            setLeft((current) => ({ ...current, reported: false }));
+            onChange({ ...state, reportedAmount: value });
+          }}
+          onBlur={onLeave("reported")}
+          problem={amountProblem(problems.reportedAmount, state.reportedAmount, "reported")}
           disabled={disabled}
         />
       ) : null}
@@ -167,8 +180,12 @@ export function DetailsStep({ t, appCopy, language, state, onChange, disabled, p
             label={t.details.intendedLabel}
             hint={t.details.intendedHint}
             value={state.intendedAmount}
-            onChange={(value) => onChange({ ...state, intendedAmount: value })}
-            problem={amountProblem(problems.intendedAmount)}
+            onChange={(value) => {
+              setLeft((current) => ({ ...current, intended: false }));
+              onChange({ ...state, intendedAmount: value });
+            }}
+            onBlur={onLeave("intended")}
+            problem={amountProblem(problems.intendedAmount, state.intendedAmount, "intended")}
             disabled={disabled}
           />
           {prefill ? (

@@ -128,15 +128,33 @@ export function KavachApp() {
   }, []);
 
   const dirty = (paymentOpen && journeyDirty) || (helpSeed !== null && helpDirty);
+  const pending = journeyActive || helpActive;
+  /** What a new session would take away from the customer. Any of these asks first. */
+  const sessionLoss = { incident: currentIncident?.demo_reference ?? null, work: dirty, pending };
+  const [focusHome, setFocusHome] = useState(0);
 
   function requestLeave(kind: Exclude<PendingLeave, null>) {
-    if (view !== "home" && dirty) {
+    if (kind === "new_session") {
+      if (sessionLoss.incident || sessionLoss.work || sessionLoss.pending) {
+        setPendingLeave(kind);
+        return;
+      }
+      resetEverything();
+      setFocusHome((n) => n + 1);
+      return;
+    }
+    // Going home never resets the session. It asks only when answers on screen or a running request would be lost.
+    if (view !== "home" && (dirty || pending)) {
       setPendingLeave(kind);
       return;
     }
-    if (kind === "new_session") resetEverything();
-    else goHome();
+    goHome();
   }
+
+  // After a confirmed reset, focus the home heading (also when the home screen was already showing).
+  useEffect(() => {
+    if (focusHome > 0) document.querySelector<HTMLElement>("#view-home [data-screen-heading]")?.focus();
+  }, [focusHome]);
 
   /** Leave both journeys. The session and any incident record stay: Resume brings the incident back. */
   function goHome() {
@@ -154,14 +172,36 @@ export function KavachApp() {
   function confirmLeave() {
     const kind = pendingLeave;
     setPendingLeave(null);
-    if (kind === "new_session") resetEverything();
-    else if (kind === "home") goHome();
+    if (kind === "new_session") {
+      // The session id rotates exactly once. The journeys unmount, which cancels their requests, so a late answer
+      // from the old session can never restore old state.
+      resetEverything();
+      setFocusHome((n) => n + 1);
+    } else if (kind === "home") goHome();
   }
 
   const leaveCopy =
     pendingLeave === "home"
-      ? { title: copy.leave.title, body: copy.leave.body, confirm: copy.leave.confirm }
-      : { title: copy.reset.title, body: copy.reset.body, confirm: copy.reset.confirm };
+      ? {
+          title: copy.leave.title,
+          body: [dirty ? copy.leave.body : null, pending ? copy.leave.pending : null].filter(Boolean).join(" ") || copy.leave.body,
+          confirm: copy.leave.confirm,
+          cancel: copy.leave.cancel,
+        }
+      : {
+          title: copy.reset.title,
+          body:
+            [
+              sessionLoss.incident ? copy.reset.incident(sessionLoss.incident) : null,
+              sessionLoss.work ? copy.reset.work : null,
+              sessionLoss.pending ? copy.reset.pending : null,
+              sessionLoss.incident ? null : copy.reset.noServerChange,
+            ]
+              .filter(Boolean)
+              .join(" ") || copy.reset.body,
+          confirm: copy.reset.confirm,
+          cancel: copy.reset.cancel,
+        };
 
   const backToPayment = helpSeed?.link && paymentOpen ? () => setView("payment") : undefined;
 
@@ -241,6 +281,7 @@ export function KavachApp() {
               onDirtyChange={setHelpDirty}
               onActivityChange={setHelpActive}
               onBackendTrouble={refreshReadiness}
+              backendMode={backendMode}
               onHome={() => requestLeave("home")}
               onBackToPayment={backToPayment}
               onStartStandalone={() => startHelp(null)}
@@ -259,7 +300,7 @@ export function KavachApp() {
         title={leaveCopy.title}
         body={leaveCopy.body}
         confirmLabel={leaveCopy.confirm}
-        cancelLabel={copy.reset.cancel}
+        cancelLabel={leaveCopy.cancel}
         tone="danger"
         onConfirm={confirmLeave}
         onCancel={() => setPendingLeave(null)}

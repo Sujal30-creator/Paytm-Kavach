@@ -55,7 +55,25 @@
     "suggested_next_steps": [
       "Ask the sender which amount is correct through an official channel.",
       "Do not share OTPs or PINs with anyone."
-    ]
+    ],
+    "scam_analysis": {
+      "concern_level": "MEDIUM",
+      "signals": [
+        {
+          "kind": "manipulation",
+          "label": "REWARD_BAIT",
+          "strength": "low",
+          "matched_evidence": [
+            "000",
+            "rs",
+            "refund",
+            "earn"
+          ]
+        }
+      ],
+      "recommended_action": "Verify any prize or cashback claim through the official service's website or helpline."
+    },
+    "semantic_patterns": []
   },
   "meta": {
     "provider": "mock",

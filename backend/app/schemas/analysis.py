@@ -81,6 +81,48 @@ class Grounding(StrEnum):
     NOT_CHECKABLE = "not_checkable"
 
 
+class ManipulationTechnique(StrEnum):
+    """Persuasion tactics the ML classifier can detect in a message."""
+
+    URGENCY = "URGENCY"
+    THREAT = "THREAT"
+    IMPERSONATION = "IMPERSONATION"
+    SECRECY = "SECRECY"
+    REWARD_BAIT = "REWARD_BAIT"
+    CREDENTIAL_REQUEST = "CREDENTIAL_REQUEST"
+    ADVANCE_FEE = "ADVANCE_FEE"
+    PRESSURE_TO_PAY = "PRESSURE_TO_PAY"
+
+
+class ScamCategory(StrEnum):
+    """Recognised scam scenario families."""
+
+    FAKE_KYC_UPDATE = "fake_kyc_update"
+    ELECTRICITY_DISCONNECTION = "electricity_disconnection"
+    FAKE_REFUND = "fake_refund"
+    CASHBACK_AND_REWARDS = "cashback_and_rewards"
+    JOB_AND_TASK_SCAM = "job_and_task_scam"
+    FAKE_CUSTOMER_SUPPORT = "fake_customer_support"
+    GOVERNMENT_IMPERSONATION = "government_impersonation"
+    INVESTMENT_MANIPULATION = "investment_manipulation"
+    FAKE_DELIVERY_CHARGES = "fake_delivery_charges"
+    EMERGENCY_MONEY_REQUEST = "emergency_money_request"
+
+
+class SignalStrength(StrEnum):
+    """Qualitative strength of a detected signal (no raw probabilities in API responses)."""
+
+    LOW = "low"
+    MEDIUM = "medium"
+    HIGH = "high"
+
+
+class ScamConcernLevel(StrEnum):
+    NONE = "NONE"
+    MEDIUM = "MEDIUM"
+    HIGH = "HIGH"
+
+
 class AmbiguityIndicator(StrEnum):
     # Server only
     AMOUNT_AMBIGUOUS = "amount_ambiguous"
@@ -170,6 +212,81 @@ class ClaimedRecipient(BaseModel):
     handle: Annotated[str | None, Field(max_length=120)] = None
 
 
+class ManipulationSignal(BaseModel):
+    """One detected manipulation technique or scam category from the ML classifier.
+
+    ``kind`` distinguishes the two signal types. ``strength`` is a qualitative band
+    (``low``, ``medium``, ``high``) mapped deterministically from the classifier threshold;
+    raw probabilities are never exposed. ``matched_evidence`` lists the feature tokens that
+    most contributed to the detection — the UI can display them as "warning signs". The
+    classifier is deterministic Python; it never makes payment decisions.
+    """
+
+    kind: Annotated[str, Field(pattern=r"^(manipulation|scam_category)$")]
+    label: str
+    strength: SignalStrength
+    matched_evidence: Annotated[list[str], Field(max_length=10)] = Field(default_factory=list)
+
+
+class ScamAnalysis(BaseModel):
+    """ML-generated scam and manipulation analysis attached to an ``AnalysisResult``.
+
+    ``concern_level`` is HIGH when any high-priority manipulation technique is found, MEDIUM
+    when only a scam category pattern is detected, and NONE when nothing is found. It is
+    computed deterministically in Python from the detected signals, never by the ML model
+    directly. ``recommended_action`` is a plain-language suggestion. It is NOT a verdict and
+    does NOT establish whether the message is fraudulent.
+    """
+
+    concern_level: ScamConcernLevel
+    signals: Annotated[list[ManipulationSignal], Field(max_length=20)] = Field(default_factory=list)
+    recommended_action: Annotated[str | None, Field(max_length=400)] = None
+
+
+class SemanticPatternMatch(BaseModel):
+    """A catalogued scam scenario matched semantically against the incoming text.
+
+    Complements ``ScamAnalysis``: Feature 1 detects manipulation tactics, while Feature 3
+    identifies which previously catalogued scam pattern the message resembles.
+    """
+
+    pattern_id: Annotated[str, Field(max_length=80)]
+    pattern_title: Annotated[str, Field(max_length=160)]
+    pattern_title_hi: Annotated[str, Field(max_length=160)]
+    category: Annotated[str, Field(max_length=80)]
+    match_strength: SignalStrength
+    common_characteristics: list[str] = Field(default_factory=list)
+    common_characteristics_hi: list[str] = Field(default_factory=list)
+    matched_cues: list[str] = Field(default_factory=list)
+    guidance: Annotated[str, Field(max_length=400)]
+    guidance_hi: Annotated[str, Field(max_length=400)]
+
+
+class SemanticMatchRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    text: Annotated[str, Field(min_length=1, max_length=4000)]
+
+    @field_validator("text")
+    @classmethod
+    def _non_blank(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("text must not be blank")
+        return value
+
+
+class SemanticMatchMeta(BaseModel):
+    ai_used: Literal[False] = False
+    verification_performed: Literal[False] = False
+    request_id: str
+
+
+class SemanticMatchResponse(BaseModel):
+    scam_analysis: ScamAnalysis | None = None
+    semantic_patterns: list[SemanticPatternMatch] = Field(default_factory=list)
+    meta: SemanticMatchMeta
+
+
 class AnalysisResult(BaseModel):
     """The post-processed, minimised result. This is what is stored."""
 
@@ -192,6 +309,8 @@ class AnalysisResult(BaseModel):
     ambiguity_indicators: list[AmbiguityIndicator] = Field(default_factory=list)
     explanation: str
     suggested_next_steps: list[str] = Field(default_factory=list)
+    scam_analysis: ScamAnalysis | None = None
+    semantic_patterns: list[SemanticPatternMatch] = Field(default_factory=list)
 
 
 class AnalysisMeta(BaseModel):

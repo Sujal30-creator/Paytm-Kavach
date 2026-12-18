@@ -40,7 +40,9 @@
     "explanation": "The screenshot confirms that a payment of ₹700 was received on 3 Jan. It does not ask for any payment. This analysis cannot confirm that the message is genuine.",
     "suggested_next_steps": [
       "Compare the amount with your own payment records."
-    ]
+    ],
+    "scam_analysis": null,
+    "semantic_patterns": []
   },
   "meta": {
     "provider": "mock",

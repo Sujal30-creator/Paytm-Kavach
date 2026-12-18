@@ -179,10 +179,21 @@ def create_app(
         BodyLimitMiddleware,
         limits={
             ("POST", f"{settings.api_v1_prefix}/analysis/text"): settings.max_text_chars * 6 + 4096,
+            ("POST", f"{settings.api_v1_prefix}/analysis/semantic-match"): (
+                settings.max_text_chars * 6 + 4096
+            ),
             ("POST", f"{settings.api_v1_prefix}/analysis/image"): (
                 settings.max_image_bytes + MULTIPART_OVERHEAD_BYTES
             ),
             ("POST", f"{settings.api_v1_prefix}/payments/assess"): settings.max_json_body_bytes,
+            ("POST", f"{settings.api_v1_prefix}/payments/anomaly"): settings.max_json_body_bytes,
+            (
+                "POST",
+                f"{settings.api_v1_prefix}/payments/impersonation-check",
+            ): settings.max_json_body_bytes,
+            ("POST", f"{settings.api_v1_prefix}/payments/intent-check"): (
+                settings.max_json_body_bytes
+            ),
             ("POST", f"{settings.api_v1_prefix}/protection/plan"): settings.max_json_body_bytes,
             ("POST", f"{settings.api_v1_prefix}/incidents"): settings.max_json_body_bytes,
         },

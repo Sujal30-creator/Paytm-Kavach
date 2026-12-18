@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronLeftIcon } from "@/components/Icons";
 import { HomeScreen, type InputMode } from "@/components/home/HomeScreen";
 import { IncidentJourney } from "@/components/incident/IncidentJourney";
+import { AnomalySimulator } from "@/components/payment/AnomalySimulator";
 import { PaymentJourney, type PaymentContext } from "@/components/payment/PaymentJourney";
 import { AppHeader } from "@/components/shell/AppHeader";
 import { BackendMode } from "@/components/shell/BackendMode";
@@ -16,7 +17,7 @@ import type { IncidentLink } from "@/lib/incidentFacts";
 import type { IncidentResponse } from "@/lib/incidentTypes";
 import type { Language, ReadinessResponse } from "@/lib/types";
 
-type View = "home" | "payment" | "help";
+type View = "home" | "payment" | "help" | "anomaly";
 type PendingLeave = "new_session" | "home" | null;
 
 interface HelpSeed {
@@ -235,6 +236,7 @@ export function KavachApp() {
               language={language}
               onStartCheck={startCheck}
               onStartHelp={() => startHelp(null)}
+              onStartAnomalyDemo={() => setView("anomaly")}
               resume={
                 currentIncident
                   ? { demoReference: currentIncident.demo_reference, onResume: () => startHelp(null, true) }
@@ -286,6 +288,14 @@ export function KavachApp() {
               onBackToPayment={backToPayment}
               onStartStandalone={() => startHelp(null)}
             />
+          </div>
+        ) : null}
+        {view === "anomaly" ? (
+          <div id="view-anomaly" className="k-journey-wrap">
+            <Button variant="tertiary" className="k-backhome" icon={<ChevronLeftIcon />} onClick={() => setView("home")}>
+              {copy.journey.backHome}
+            </Button>
+            <AnomalySimulator language={language} onDone={() => setView("home")} />
           </div>
         ) : null}
       </main>

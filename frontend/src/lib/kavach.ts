@@ -7,7 +7,19 @@ import type {
   ConfirmationResponse,
   MerchantDirectory,
   ReadinessResponse,
+  SemanticMatchResponse,
 } from "./types";
+import type {
+  PaymentAnomalyRequest,
+  PaymentAnomalyResponse,
+  ProfileDirectoryResponse,
+} from "./anomalyTypes";
+import type {
+  ImpersonationCheckRequest,
+  ImpersonationCheckResponse,
+  IntentCheckRequest,
+  IntentCheckResponse,
+} from "./protectionCheckTypes";
 import type {
   CreateIncidentRequest,
   DraftRequest,
@@ -251,11 +263,42 @@ function interrupted(timedOut: boolean, signal: AbortSignal | undefined): ApiRes
 export const getMerchants = (signal?: AbortSignal) =>
   requestApi<MerchantDirectory>("/demo/merchants", { method: "GET" }, { includeSession: false, signal });
 
+export const getDemoProfiles = (signal?: AbortSignal) =>
+  requestApi<ProfileDirectoryResponse>("/demo/profiles", { method: "GET" }, { includeSession: false, signal });
+
+export const assessPaymentAnomaly = (body: PaymentAnomalyRequest, signal?: AbortSignal) =>
+  requestApi<PaymentAnomalyResponse>(
+    "/payments/anomaly",
+    { method: "POST", body: JSON.stringify(body) },
+    { signal },
+  );
+
+export const checkRecipientImpersonation = (body: ImpersonationCheckRequest, signal?: AbortSignal) =>
+  requestApi<ImpersonationCheckResponse>(
+    "/payments/impersonation-check",
+    { method: "POST", body: JSON.stringify(body) },
+    { signal },
+  );
+
+export const checkPaymentIntent = (body: IntentCheckRequest, signal?: AbortSignal) =>
+  requestApi<IntentCheckResponse>(
+    "/payments/intent-check",
+    { method: "POST", body: JSON.stringify(body) },
+    { signal },
+  );
+
 export const analyseText = (text: string, signal?: AbortSignal) =>
   requestApi<AnalysisResponse>(
     "/analysis/text",
     { method: "POST", body: JSON.stringify({ text }) },
     { timeoutMs: TIMEOUT_AI_MS, signal },
+  );
+
+export const matchSemanticPatterns = (text: string, signal?: AbortSignal) =>
+  requestApi<SemanticMatchResponse>(
+    "/analysis/semantic-match",
+    { method: "POST", body: JSON.stringify({ text }) },
+    { signal },
   );
 
 export const analyseImage = (file: File, signal?: AbortSignal) => {

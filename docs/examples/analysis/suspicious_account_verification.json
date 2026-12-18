@@ -65,6 +65,83 @@
     "suggested_next_steps": [
       "Do not share the OTP.",
       "Contact your bank or wallet provider through its official app or helpline."
+    ],
+    "scam_analysis": {
+      "concern_level": "HIGH",
+      "signals": [
+        {
+          "kind": "scam_category",
+          "label": "fake_kyc_update",
+          "strength": "high",
+          "matched_evidence": [
+            "kyc",
+            "otp",
+            "kyc"
+          ]
+        },
+        {
+          "kind": "manipulation",
+          "label": "URGENCY",
+          "strength": "medium",
+          "matched_evidence": [
+            "immediately",
+            "hours",
+            "today",
+            "in"
+          ]
+        },
+        {
+          "kind": "manipulation",
+          "label": "THREAT",
+          "strength": "medium",
+          "matched_evidence": [
+            "kyc",
+            "pay",
+            "to avoid",
+            "avoid"
+          ]
+        },
+        {
+          "kind": "manipulation",
+          "label": "CREDENTIAL_REQUEST",
+          "strength": "high",
+          "matched_evidence": [
+            "share",
+            "account",
+            "otp",
+            "kyc"
+          ]
+        }
+      ],
+      "recommended_action": "Do not share OTPs, PINs, CVVs or passwords with anyone asking for payment."
+    },
+    "semantic_patterns": [
+      {
+        "pattern_id": "fake_kyc_verification",
+        "pattern_title": "Fake KYC verification",
+        "pattern_title_hi": "नकली KYC सत्यापन",
+        "category": "fake_kyc_update",
+        "match_strength": "high",
+        "common_characteristics": [
+          "Threat of account suspension.",
+          "Immediate verification request.",
+          "Unsolicited payment or credential request."
+        ],
+        "common_characteristics_hi": [
+          "खाता बंद या सस्पेंड होने की धमकी।",
+          "तुरंत सत्यापन (verification) पूरा करने का दबाव।",
+          "अनचाहा भुगतान या OTP/PIN साझा करने की माँग।"
+        ],
+        "matched_cues": [
+          "KYC / account verification",
+          "account suspension threat",
+          "bank or wallet account",
+          "immediate urgency",
+          "OTP / PIN / credential request"
+        ],
+        "guidance": "Verify the request independently through your bank's official channels.",
+        "guidance_hi": "बैंक या ऐप के आधिकारिक चैनलों से स्वतंत्र रूप से इस अनुरोध की जाँच करें।"
+      }
     ]
   },
   "meta": {

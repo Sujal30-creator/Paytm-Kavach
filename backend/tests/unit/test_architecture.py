@@ -151,6 +151,8 @@ def test_no_float_annotation_on_a_money_field():
     "path",
     [
         "app/schemas/analysis.py",
+        "app/schemas/anomaly.py",
+        "app/schemas/protection_checks.py",
         "app/services/money.py",
         "app/services/extraction_postprocess.py",
         "app/repositories/base.py",
@@ -210,10 +212,8 @@ FORBIDDEN_PACKAGES = {
     "faiss",
     "weaviate",
     "openai",
-    "scikit-learn",
     "sklearn",
     "pandas",
-    "numpy",
     "google-generativeai",
 }
 
@@ -334,4 +334,6 @@ def test_the_incident_domain_adds_no_runtime_dependency():
         "sqlalchemy",
         "asyncpg",
         "alembic",
-    }  # the same ten as before Phase 3: nothing was added for incidents
+        "scikit-learn",
+        "numpy",
+    }  # base ten plus scikit-learn and numpy for Phase 4 local ML scam detection

@@ -107,7 +107,7 @@ describe("sample recognition (mock mode matches exact catalogue text only)", () 
   it("every sample text is exactly the text in docs/mock-fixture-catalogue.md (skipped when the docs are absent)", (t) => {
     const path = new URL("../../../docs/mock-fixture-catalogue.md", import.meta.url);
     if (!fs.existsSync(path)) return t.skip("catalogue not present in this copy");
-    const catalogue = fs.readFileSync(path, "utf8");
+    const catalogue = fs.readFileSync(path, "utf8").replace(/\r\n/g, "\n");
     for (const sample of SAMPLE_MESSAGES) {
       const heading = catalogue.indexOf(`### \`${sample.id}\``);
       assert.ok(heading >= 0, `${sample.id} is in the catalogue`);

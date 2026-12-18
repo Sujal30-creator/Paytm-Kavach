@@ -25,8 +25,13 @@ from app.schemas.analysis import (
     FinancialIntent,
     Grounding,
     InputType,
+    ManipulationSignal,
     MessageCategory,
     Money,
+    ScamAnalysis,
+    ScamConcernLevel,
+    SemanticPatternMatch,
+    SignalStrength,
 )
 from app.services.money import (
     AmountError,
@@ -46,6 +51,78 @@ MAX_STEPS, MAX_STEP_CHARS = 5, 200
 MAX_PHRASES, MAX_PHRASE_CHARS = 5, 100
 MAX_EXPLANATION_CHARS = 600
 MAX_ORG_CHARS, MAX_PURPOSE_CHARS, MAX_NAME_CHARS = 120, 200, 120
+
+MAX_EVIDENCE_WORDS = 4
+MAX_SIGNAL_LABEL_CHARS = 60
+MAX_RECOMMENDED_ACTION_CHARS = 400
+
+
+def _run_scam_detection(source_text: str) -> ScamAnalysis | None:
+    """Run the ML scam detector on normalised text. Returns None on any failure.
+
+    This is called only for text input with sufficient content. It never raises: a classifier
+    error degrades gracefully to no scam analysis rather than failing the whole request.
+    """
+    try:
+        from app.ml.scam_detector import detect
+
+        detection = detect(source_text)
+        signals = []
+        for sig in detection.signals:
+            evidence = [
+                w[:MAX_SIGNAL_LABEL_CHARS] for w in sig.matched_evidence[:MAX_EVIDENCE_WORDS]
+            ]
+            signals.append(
+                ManipulationSignal(
+                    kind=sig.kind,
+                    label=sig.label[:MAX_SIGNAL_LABEL_CHARS],
+                    strength=SignalStrength(sig.strength),
+                    matched_evidence=evidence,
+                )
+            )
+        action = (
+            detection.recommended_action[:MAX_RECOMMENDED_ACTION_CHARS]
+            if detection.recommended_action
+            else None
+        )
+        return ScamAnalysis(
+            concern_level=ScamConcernLevel(detection.risk_level),
+            signals=signals,
+            recommended_action=action,
+        )
+    except Exception:  # pragma: no cover – classifier failures must never break analysis
+        return None
+
+
+def _run_semantic_matching(source_text: str) -> list[SemanticPatternMatch]:
+    """Match normalised text semantically against the curated scam pattern library."""
+    try:
+        from app.ml.semantic_matcher import match_semantic_patterns
+
+        matches = match_semantic_patterns(source_text)
+        return [
+            SemanticPatternMatch(
+                pattern_id=m.pattern.pattern_id,
+                pattern_title=m.pattern.pattern_title,
+                pattern_title_hi=m.pattern.pattern_title_hi,
+                category=m.pattern.category,
+                match_strength=SignalStrength(m.strength),
+                common_characteristics=list(m.pattern.common_characteristics),
+                common_characteristics_hi=list(m.pattern.common_characteristics_hi),
+                matched_cues=list(m.matched_cues),
+                guidance=m.pattern.guidance,
+                guidance_hi=m.pattern.guidance_hi,
+            )
+            for m in matches
+        ]
+    except Exception:  # pragma: no cover – semantic matcher failures must never break analysis
+        return []
+
+
+def run_local_pattern_checks(text: str) -> tuple[ScamAnalysis | None, list[SemanticPatternMatch]]:
+    """Run both local ML checks (Feature 1 + Feature 3) on arbitrary normalised text."""
+    return _run_scam_detection(text), _run_semantic_matching(text)
+
 
 REQUESTED_AMOUNT_MISSING = "The requested amount is not stated."
 INSUFFICIENT_MISSING = "The input did not contain enough readable financial information."
@@ -305,5 +382,15 @@ def postprocess(
         ambiguity_indicators=indicators,
         explanation=_clean(wire.explanation, MAX_EXPLANATION_CHARS) or DEFAULT_EXPLANATION,
         suggested_next_steps=steps,
+        scam_analysis=(
+            _run_scam_detection(source_text)
+            if input_type == InputType.TEXT and source_text
+            else None
+        ),
+        semantic_patterns=(
+            _run_semantic_matching(source_text)
+            if input_type == InputType.TEXT and source_text
+            else []
+        ),
     )
     return result, status

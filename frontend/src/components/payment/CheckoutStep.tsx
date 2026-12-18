@@ -4,8 +4,12 @@ import { formatMoneyDisplay, type MoneyInputReason } from "@/lib/money";
 import type { BaselineState } from "@/lib/paymentBaseline";
 import type { AnalysisResponse, DemoMerchant, Language } from "@/lib/types";
 import { AmountField } from "./checkout/AmountField";
+import { ProfilePicker, type ProfileState } from "./checkout/ProfilePicker";
 import { RecipientPicker, type DirectoryState, type RecipientMode } from "./checkout/RecipientPicker";
 import { RequestSummary } from "./checkout/RequestSummary";
+import type { PersonaSummary } from "@/lib/anomalyTypes";
+import { PROTECTION_CHECK_COPY } from "@/lib/protectionCheckCopy";
+import type { SimulatedActionKind } from "@/lib/protectionCheckTypes";
 
 interface CheckoutStepProps {
   copy: Copy;
@@ -26,6 +30,14 @@ interface CheckoutStepProps {
   merchants: DemoMerchant[];
   directory: DirectoryState;
   onReloadMerchants: () => void;
+  profiles?: PersonaSummary[];
+  profileState?: ProfileState;
+  selectedProfileId?: string;
+  onSelectProfile?: (profileId: string) => void;
+  onRetryProfiles?: () => void;
+  onLoadAnomalyDemo?: () => void;
+  simulatedAction?: SimulatedActionKind;
+  onSimulatedActionChange?: (action: SimulatedActionKind) => void;
   /** A sample's synthetic demo suggestion. It is applied only when the customer presses its button. */
   suggestion: { amountText: string; merchantName: string; onUse: () => void } | null;
   busy: boolean;
@@ -56,6 +68,14 @@ export function CheckoutStep({
   merchants,
   directory,
   onReloadMerchants,
+  profiles = [],
+  profileState = "ready",
+  selectedProfileId = "",
+  onSelectProfile,
+  onRetryProfiles,
+  onLoadAnomalyDemo,
+  simulatedAction = "pay_debit",
+  onSimulatedActionChange,
   suggestion,
   busy,
   submitDisabled,
@@ -137,6 +157,48 @@ export function CheckoutStep({
             onHandleChange={onHandleChange}
             onRetryDirectory={onReloadMerchants}
           />
+          {onSelectProfile && onRetryProfiles ? (
+            <ProfilePicker
+              language={language}
+              profiles={profiles}
+              profileState={profileState}
+              selectedProfileId={selectedProfileId}
+              onSelectProfile={onSelectProfile}
+              onRetryProfiles={onRetryProfiles}
+              onLoadDemoScenario={onLoadAnomalyDemo}
+              disabled={busy}
+            />
+          ) : null}
+          {onSimulatedActionChange ? (
+            <fieldset className="k-intent-fieldset" disabled={busy}>
+              <legend className="k-h3">{PROTECTION_CHECK_COPY[language].checkoutActionLegend}</legend>
+              <p className="k-hint">{PROTECTION_CHECK_COPY[language].checkoutActionLead}</p>
+              <div className="k-intent-options">
+                {(["pay_debit", "approve_collect_debit", "check_only"] as const).map((kind) => {
+                  const opt = PROTECTION_CHECK_COPY[language].actionOptions[kind];
+                  const selected = simulatedAction === kind;
+                  return (
+                    <label
+                      key={kind}
+                      className={`k-intent-option${selected ? " is-selected" : ""}`}
+                    >
+                      <input
+                        type="radio"
+                        name="simulated_payment_action"
+                        value={kind}
+                        checked={selected}
+                        onChange={() => onSimulatedActionChange(kind)}
+                      />
+                      <span className="k-pick__text">
+                        <strong>{opt.title}</strong>
+                        <small>{opt.hint}</small>
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+            </fieldset>
+          ) : null}
           <div className="k-actions">
             <Button type="submit" variant="primary" size="lg" block loading={busy} disabled={submitDisabled}>
               {busy ? t.submitting : t.submit}

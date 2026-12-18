@@ -51,7 +51,9 @@
     "suggested_next_steps": [
       "Check the amount in the provider's official app or on your paper bill.",
       "Do not share OTPs or PINs with anyone."
-    ]
+    ],
+    "scam_analysis": null,
+    "semantic_patterns": []
   },
   "meta": {
     "provider": "mock",

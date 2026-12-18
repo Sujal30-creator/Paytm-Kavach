@@ -77,7 +77,8 @@ def test_v1_complaint_and_both_analysis_prompts_are_unchanged():
         "v2/text_task.md": "b542a419526fd0797c6851b397416d09d2ac4bdea524648f44671925e03c9521",
     }
     for name, digest in expected.items():
-        assert hashlib.sha256((PROMPTS_DIR / name).read_bytes()).hexdigest() == digest, name
+        raw = (PROMPTS_DIR / name).read_bytes().replace(b"\r\n", b"\n")
+        assert hashlib.sha256(raw).hexdigest() == digest, name
 
 
 def test_v2_loads_and_holds_no_digit_amount_or_live_scenario_value():

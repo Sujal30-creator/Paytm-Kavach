@@ -44,7 +44,25 @@
     "suggested_next_steps": [
       "Ask the sender to confirm the details through an official channel before doing anything.",
       "Do not share OTPs or PINs with anyone."
-    ]
+    ],
+    "scam_analysis": {
+      "concern_level": "MEDIUM",
+      "signals": [
+        {
+          "kind": "manipulation",
+          "label": "URGENCY",
+          "strength": "low",
+          "matched_evidence": [
+            "immediately",
+            "hours",
+            "today",
+            "in"
+          ]
+        }
+      ],
+      "recommended_action": "Take a moment to verify the request through official channels before paying."
+    },
+    "semantic_patterns": []
   },
   "meta": {
     "provider": "mock",

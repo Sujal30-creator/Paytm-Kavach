@@ -1,5 +1,5 @@
 import { formatIndianGrouping } from "./money.ts";
-import type { AnalysisResponse, ExtractedAmount, Grounding } from "./types";
+import type { AnalysisResponse, ExtractedAmount, Grounding, ScamAnalysis, SemanticPatternMatch } from "./types";
 /**
  * Turns an analysis response into what the "Here's what Kavach understood" screen shows. This is presentation logic
  * only. It never computes, sums, ranks or picks an amount: the requested amount is exactly `result.requested_amount`
@@ -75,6 +75,8 @@ export interface AnalysisView {
   ambiguityIndicators: string[];
   nextSteps: string[];
   explanation: string;
+  scamAnalysis: ScamAnalysis | null;
+  semanticPatterns: SemanticPatternMatch[];
   /** Whether the journey may go on to the payment step, and how strongly to suggest it. */
   canContinue: boolean;
   continueEmphasis: "primary" | "secondary";
@@ -189,6 +191,8 @@ export function buildAnalysisView(analysis: AnalysisResponse): AnalysisView {
     ambiguityIndicators: result.ambiguity_indicators,
     nextSteps: result.suggested_next_steps,
     explanation: result.explanation,
+    scamAnalysis: result.scam_analysis ?? null,
+    semanticPatterns: result.semantic_patterns ?? [],
     canContinue,
     continueEmphasis: strongPath ? "primary" : "secondary",
     transparency: {

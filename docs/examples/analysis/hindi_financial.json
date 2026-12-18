@@ -51,6 +51,35 @@
     "suggested_next_steps": [
       "बिल की राशि अपने बिजली प्रदाता के आधिकारिक ऐप से जाँचें।",
       "किसी के साथ ओटीपी या पिन साझा न करें।"
+    ],
+    "scam_analysis": {
+      "concern_level": "NONE",
+      "signals": [],
+      "recommended_action": null
+    },
+    "semantic_patterns": [
+      {
+        "pattern_id": "electricity_disconnection_scare",
+        "pattern_title": "Electricity disconnection scare",
+        "pattern_title_hi": "बिजली कनेक्शन काटने का डर",
+        "category": "electricity_disconnection",
+        "match_strength": "high",
+        "common_characteristics": [
+          "Threat of imminent power disconnection.",
+          "Short deadline creating artificial urgency.",
+          "Request to pay an individual or bypass official customer care."
+        ],
+        "common_characteristics_hi": [
+          "तुरंत बिजली कनेक्शन काटने की धमकी।",
+          "कम समय सीमा देकर जल्दबाज़ी पैदा करना।",
+          "आधिकारिक कस्टमर केयर से बात किए बिना तुरंत भुगतान का दबाव।"
+        ],
+        "matched_cues": [
+          "electricity utility"
+        ],
+        "guidance": "Check your electricity bill directly in your power provider's official app or on your paper bill.",
+        "guidance_hi": "अपने बिजली प्रदाता के आधिकारिक ऐप या कागज़ के बिल में सीधे बिल की स्थिति जाँचें।"
+      }
     ]
   },
   "meta": {

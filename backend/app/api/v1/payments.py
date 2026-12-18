@@ -6,8 +6,20 @@ from fastapi import APIRouter, Request, Response
 
 from app.api.deps import PaymentServiceDep, SessionKeyDep, SettingsDep
 from app.core.error_handlers import request_id_of
+from app.schemas.anomaly import PaymentAnomalyRequest, PaymentAnomalyResponse
 from app.schemas.errors import ErrorResponse
 from app.schemas.payment import AssessmentResponse, AssessRequest
+from app.schemas.protection_checks import (
+    ImpersonationCheckRequest,
+    ImpersonationCheckResponse,
+    IntentCheckRequest,
+    IntentCheckResponse,
+)
+from app.services.payments.advanced_checks import (
+    evaluate_impersonation_check,
+    evaluate_intent_check,
+)
+from app.services.payments.anomaly import assess_payment_anomaly
 
 router = APIRouter(prefix="/payments", tags=["payments"])
 
@@ -69,3 +81,72 @@ async def get_assessment(
     A missing, expired or other-session assessment returns the same 404 body.
     """
     return await service.get_assessment(assessment_id, session_key, request_id_of(request))
+
+
+@router.post(
+    "/anomaly",
+    response_model=PaymentAnomalyResponse,
+    summary="Evaluate a proposed payment against a synthetic customer profile",
+    responses=_errors(422),
+)
+async def assess_anomaly(
+    body: PaymentAnomalyRequest,
+    request: Request,
+    _session_key: SessionKeyDep,
+    service: PaymentServiceDep,
+    settings: SettingsDep,
+) -> PaymentAnomalyResponse:
+    """Run local personalised anomaly detection (Isolation Forest + Median/MAD baseline)
+    against a synthetic customer profile. Requires `X-Demo-Session-Id`. No AI is called and
+    no payment is executed, approved or blocked.
+    """
+    return assess_payment_anomaly(
+        body,
+        directory=service._directory,
+        settings=settings,
+        request_id=request_id_of(request),
+    )
+
+
+@router.post(
+    "/impersonation-check",
+    response_model=ImpersonationCheckResponse,
+    summary="Check whether a selected recipient looks visually similar to a known recipient",
+    responses=_errors(422),
+)
+async def check_impersonation(
+    body: ImpersonationCheckRequest,
+    request: Request,
+    _session_key: SessionKeyDep,
+    service: PaymentServiceDep,
+) -> ImpersonationCheckResponse:
+    """Detect lookalike recipient spellings, confusable characters and near-matches against
+    the expected recipient or synthetic merchant directory. Requires `X-Demo-Session-Id`.
+    """
+    return evaluate_impersonation_check(
+        body,
+        directory=service._directory,
+        request_id=request_id_of(request),
+    )
+
+
+@router.post(
+    "/intent-check",
+    response_model=IntentCheckResponse,
+    summary="Check whether expected money direction matches the simulated payment action",
+    responses=_errors(422),
+)
+async def check_intent(
+    body: IntentCheckRequest,
+    request: Request,
+    _session_key: SessionKeyDep,
+    settings: SettingsDep,
+) -> IntentCheckResponse:
+    """Identify mismatches between expecting to receive money (e.g. refund or sale) and
+    approving an outgoing debit or collect request. Requires `X-Demo-Session-Id`.
+    """
+    return evaluate_intent_check(
+        body,
+        settings=settings,
+        request_id=request_id_of(request),
+    )

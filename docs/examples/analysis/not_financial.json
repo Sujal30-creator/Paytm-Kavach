@@ -23,7 +23,25 @@
     "missing_information": [],
     "ambiguity_indicators": [],
     "explanation": "This message does not appear to involve money or a payment request.",
-    "suggested_next_steps": []
+    "suggested_next_steps": [],
+    "scam_analysis": {
+      "concern_level": "HIGH",
+      "signals": [
+        {
+          "kind": "manipulation",
+          "label": "IMPERSONATION",
+          "strength": "low",
+          "matched_evidence": [
+            "pay rs",
+            "support",
+            "number",
+            "delivery"
+          ]
+        }
+      ],
+      "recommended_action": "Verify the sender's identity through the official website or app before proceeding."
+    },
+    "semantic_patterns": []
   },
   "meta": {
     "provider": "mock",

@@ -38,6 +38,45 @@ export type RecommendedAction =
 
 export type Grounding = "grounded" | "not_checkable" | "not_grounded";
 
+export type SignalStrength = "low" | "medium" | "high";
+export type ScamConcernLevel = "NONE" | "MEDIUM" | "HIGH";
+
+export interface ManipulationSignal {
+  kind: "manipulation" | "scam_category";
+  label: string;
+  strength: SignalStrength;
+  matched_evidence: string[];
+}
+
+export interface ScamAnalysis {
+  concern_level: ScamConcernLevel;
+  signals: ManipulationSignal[];
+  recommended_action: string | null;
+}
+
+export interface SemanticPatternMatch {
+  pattern_id: string;
+  pattern_title: string;
+  pattern_title_hi: string;
+  category: string;
+  match_strength: SignalStrength;
+  common_characteristics: string[];
+  common_characteristics_hi: string[];
+  matched_cues: string[];
+  guidance: string;
+  guidance_hi: string;
+}
+
+export interface SemanticMatchResponse {
+  scam_analysis: ScamAnalysis | null;
+  semantic_patterns: SemanticPatternMatch[];
+  meta: {
+    ai_used: false;
+    verification_performed: false;
+    request_id: string;
+  };
+}
+
 /** Money is always a decimal string such as "4999.00". Never a number. */
 export type Money = string;
 
@@ -84,6 +123,8 @@ export interface AnalysisResult {
   ambiguity_indicators: string[];
   explanation: string;
   suggested_next_steps: string[];
+  scam_analysis?: ScamAnalysis | null;
+  semantic_patterns?: SemanticPatternMatch[];
 }
 
 export interface AnalysisMeta {

@@ -11,6 +11,7 @@ import {
   UploadImageIcon,
 } from "@/components/Icons";
 import { Button } from "@/components/ui/Button";
+import { ANOMALY_COPY } from "@/lib/anomalyCopy";
 import type { Copy } from "@/lib/copy";
 import { SAMPLE_MESSAGES } from "@/lib/samples";
 import type { Language } from "@/lib/types";
@@ -23,12 +24,15 @@ interface HomeScreenProps {
   onStartCheck: (mode: InputMode, sampleId?: string) => void;
   /** Opens the guided help journey (standalone: no analysis needed). */
   onStartHelp: () => void;
+  /** Opens the interactive personalised anomaly simulator. */
+  onStartAnomalyDemo?: () => void;
   /** Present only while an incident from this session is held in memory. */
   resume?: { demoReference: string; onResume: () => void } | null;
 }
 
-export function HomeScreen({ copy, language, onStartCheck, onStartHelp, resume }: HomeScreenProps) {
+export function HomeScreen({ copy, language, onStartCheck, onStartHelp, onStartAnomalyDemo, resume }: HomeScreenProps) {
   const home = copy.home;
+  const anomalyCopy = ANOMALY_COPY[language];
 
   return (
     <div className="k-home">
@@ -150,6 +154,18 @@ export function HomeScreen({ copy, language, onStartCheck, onStartHelp, resume }
             <CoverageItem icon={<DocumentIcon />} title={home.resolve.title} body={home.resolve.body} status={home.availableNow} available />
           </ul>
         </section>
+
+        {onStartAnomalyDemo ? (
+          <section className="k-card k-anomaly-entry" aria-labelledby="anomaly-entry-heading">
+            <h2 id="anomaly-entry-heading" className="k-h3">
+              {anomalyCopy.homeCardTitle}
+            </h2>
+            <p className="k-muted">{anomalyCopy.homeCardBody}</p>
+            <Button variant="secondary" block onClick={onStartAnomalyDemo}>
+              {anomalyCopy.homeCardAction}
+            </Button>
+          </section>
+        ) : null}
 
       </div>
     </div>

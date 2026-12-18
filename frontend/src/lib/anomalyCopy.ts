@@ -1,0 +1,143 @@
+import type { AnomalyConcernLevel, AnomalyMethod } from "./anomalyTypes";
+import type { Language } from "./types";
+
+export interface AnomalyCopy {
+  pickerTitle: string;
+  pickerLead: string;
+  noneOption: string;
+  noneHint: string;
+  loadingProfiles: string;
+  profilesFailed: string;
+  retryProfiles: string;
+  demoFillButton: string;
+  historyHeading: (count: number) => string;
+  panelTitle: string;
+  concernLabel: Record<AnomalyConcernLevel, string>;
+  insufficientLabel: string;
+  mismatchSummaryLabel: string;
+  mismatchNone: string;
+  mismatchPresent: string;
+  anomalySummaryLabel: string;
+  methodLabel: Record<AnomalyMethod, string>;
+  baselineHeading: string;
+  medianLabel: string;
+  rangeLabel: string;
+  madLabel: string;
+  ratioLabel: string;
+  indicatorsHeading: string;
+  featuresHeading: string;
+  syntheticNote: string;
+  homeCardTitle: string;
+  homeCardBody: string;
+  homeCardAction: string;
+  simulatorTitle: string;
+  simulatorLead: string;
+  simulatorRun: string;
+  simulatorRunning: string;
+  simulatorAmountLabel: string;
+  simulatorMerchantLabel: string;
+  simulatorLoadScenario: string;
+  simulatorSimulatedRequest: string;
+}
+
+const en: AnomalyCopy = {
+  pickerTitle: "Choose a synthetic customer profile (optional)",
+  pickerLead: "Compare this payment against a synthetic customer's historical pattern (Isolation Forest + Median/MAD).",
+  noneOption: "No profile selected (amount & recipient check only)",
+  noneHint: "Select a synthetic persona to include personalised behavioural anomaly checks.",
+  loadingProfiles: "Loading synthetic profiles…",
+  profilesFailed: "Could not load synthetic profiles.",
+  retryProfiles: "Try again",
+  demoFillButton: "Load ₹12,000 electricity anomaly scenario",
+  historyHeading: (count: number) => `Recent synthetic history (${count} recorded transactions)`,
+  panelTitle: "Personalised behavioural check",
+  concernLabel: {
+    HIGH: "High",
+    MEDIUM: "Medium",
+    NONE: "Normal",
+  },
+  insufficientLabel: "Insufficient history",
+  mismatchSummaryLabel: "Amount mismatch",
+  mismatchNone: "None",
+  mismatchPresent: "Detected",
+  anomalySummaryLabel: "Personalised anomaly",
+  methodLabel: {
+    isolation_forest_and_baseline: "Isolation Forest + Median & MAD baseline",
+    statistical_baseline: "Statistical baseline (Median & MAD)",
+    insufficient_history: "Insufficient history (< 3 transactions)",
+  },
+  baselineHeading: "Historical baseline",
+  medianLabel: "Usual median",
+  rangeLabel: "Recent range",
+  madLabel: "MAD",
+  ratioLabel: "Multiple of median",
+  indicatorsHeading: "Deviation indicators",
+  featuresHeading: "Behavioural features evaluated",
+  syntheticNote:
+    "Demonstration only using synthetic customer histories. A future Paytm integration could use authorised transaction history for personalised protection.",
+  homeCardTitle: "Personalised anomaly detection",
+  homeCardBody:
+    "See how Kavach flags an unusual ₹12,000 electricity payment against a customer's ₹480–₹550 history even when there is no bill mismatch.",
+  homeCardAction: "Try personalised anomaly demo",
+  simulatorTitle: "Personalised payment anomaly check",
+  simulatorLead:
+    "Test how Isolation Forest and a Median/MAD baseline flag payments that differ sharply from a synthetic customer's usual pattern.",
+  simulatorRun: "Check behavioural anomaly",
+  simulatorRunning: "Checking pattern…",
+  simulatorAmountLabel: "Payment amount (INR)",
+  simulatorMerchantLabel: "Recipient",
+  simulatorLoadScenario: "Reset to ₹12,000 electricity scenario",
+  simulatorSimulatedRequest: "Simulated bill & entered payment both match at ₹12,000 to Sunrise Power Ltd (no amount mismatch).",
+};
+
+const hi: AnomalyCopy = {
+  pickerTitle: "सिंथेटिक ग्राहक प्रोफ़ाइल चुनें (वैकल्पिक)",
+  pickerLead: "इस भुगतान की तुलना एक सिंथेटिक ग्राहक के पिछले पैटर्न (Isolation Forest + Median/MAD) से करें।",
+  noneOption: "कोई प्रोफ़ाइल नहीं चुनी (केवल राशि और प्राप्तकर्ता जाँच)",
+  noneHint: "व्यक्तिगत व्यवहार विचलन जाँच जोड़ने के लिए एक सिंथेटिक प्रोफ़ाइल चुनें।",
+  loadingProfiles: "सिंथेटिक प्रोफ़ाइल लोड हो रहे हैं…",
+  profilesFailed: "सिंथेटिक प्रोफ़ाइल लोड नहीं हो सके।",
+  retryProfiles: "फिर से प्रयास करें",
+  demoFillButton: "₹12,000 बिजली बिल विचलन डेमो भरें",
+  historyHeading: (count: number) => `हाल का सिंथेटिक इतिहास (कुल ${count} भुगतान)`,
+  panelTitle: "व्यक्तिगत व्यवहार जाँच",
+  concernLabel: {
+    HIGH: "उच्च",
+    MEDIUM: "मध्यम",
+    NONE: "सामान्य",
+  },
+  insufficientLabel: "अपर्याप्त इतिहास",
+  mismatchSummaryLabel: "राशि अंतर",
+  mismatchNone: "कोई नहीं",
+  mismatchPresent: "मिला",
+  anomalySummaryLabel: "व्यक्तिगत विचलन",
+  methodLabel: {
+    isolation_forest_and_baseline: "Isolation Forest + माध्य और MAD आधार रेखा",
+    statistical_baseline: "सांख्यिकीय आधार रेखा (माध्य और MAD)",
+    insufficient_history: "अपर्याप्त इतिहास (3 से कम भुगतान)",
+  },
+  baselineHeading: "ऐतिहासिक आधार रेखा",
+  medianLabel: "सामान्य माध्य",
+  rangeLabel: "हाल की सीमा",
+  madLabel: "MAD",
+  ratioLabel: "माध्य से गुना",
+  indicatorsHeading: "विचलन संकेतक",
+  featuresHeading: "जाँची गई व्यवहार विशेषताएँ",
+  syntheticNote:
+    "यह केवल सिंथेटिक ग्राहक इतिहास का प्रदर्शन है। भविष्य में Paytm एकीकरण अधिकृत लेन-देन इतिहास से व्यक्तिगत सुरक्षा दे सकता है।",
+  homeCardTitle: "व्यक्तिगत भुगतान विचलन पहचान",
+  homeCardBody:
+    "देखें कि जब बिल में कोई अंतर न हो, तब भी कवच ₹480–₹550 के इतिहास के मुकाबले ₹12,000 के असामान्य बिजली भुगतान को कैसे चिह्नित करता है।",
+  homeCardAction: "व्यक्तिगत विचलन डेमो देखें",
+  simulatorTitle: "व्यक्तिगत भुगतान विचलन जाँच",
+  simulatorLead:
+    "देखें कि Isolation Forest और Median/MAD आधार रेखा सिंथेटिक ग्राहक के सामान्य पैटर्न से अलग भुगतान को कैसे पहचानती है।",
+  simulatorRun: "व्यवहार विचलन जाँचें",
+  simulatorRunning: "पैटर्न जाँचा जा रहा है…",
+  simulatorAmountLabel: "भुगतान राशि (INR)",
+  simulatorMerchantLabel: "प्राप्तकर्ता",
+  simulatorLoadScenario: "₹12,000 बिजली बिल परिदृश्य पर रीसेट करें",
+  simulatorSimulatedRequest: "अनुरोधित बिल और दर्ज भुगतान दोनों Sunrise Power Ltd को ₹12,000 हैं (कोई राशि अंतर नहीं)।",
+};
+
+export const ANOMALY_COPY: Record<Language, AnomalyCopy> = { en, hi };

@@ -5,9 +5,14 @@ import type { Copy } from "@/lib/copy";
 import { buildAssessmentView, type AssessmentView } from "@/lib/assessmentView";
 import { INCIDENT_COPY } from "@/lib/incidentCopy";
 import { formatMoneyDisplay } from "@/lib/money";
+import type { PaymentAnomalyResponse } from "@/lib/anomalyTypes";
+import type { ImpersonationCheckResponse, IntentCheckResponse } from "@/lib/protectionCheckTypes";
 import type { AssessmentResponse, ConfirmationRequest, Language } from "@/lib/types";
 import { AmountComparison } from "./result/AmountComparison";
 import { ConfirmationPanel } from "./result/ConfirmationPanel";
+import { ImpersonationWarningPanel } from "./result/ImpersonationWarningPanel";
+import { IntentMismatchPanel } from "./result/IntentMismatchPanel";
+import { PersonalisedAnomalyPanel } from "./result/PersonalisedAnomalyPanel";
 import { RecipientComparison } from "./result/RecipientComparison";
 import { RelatedAmountNote } from "./result/RelatedAmountNote";
 import { OtherReasons, WhyDetails } from "./result/ResultReasons";
@@ -16,6 +21,9 @@ interface ResultStepProps {
   copy: Copy;
   language: Language;
   assessment: AssessmentResponse;
+  anomaly?: PaymentAnomalyResponse | null;
+  impersonation?: ImpersonationCheckResponse | null;
+  intentCheck?: IntentCheckResponse | null;
   fromImage: boolean;
   typedHandle: string | null;
   screenshotUrl: string | null;
@@ -77,6 +85,9 @@ export function ResultStep({
   copy,
   language,
   assessment,
+  anomaly = null,
+  impersonation = null,
+  intentCheck = null,
   fromImage,
   typedHandle,
   screenshotUrl,
@@ -187,6 +198,21 @@ export function ResultStep({
             </div>
           ) : null}
           <OtherReasons copy={copy} view={view} />
+          {impersonation && impersonation.status === "lookalike_detected" ? (
+            <ImpersonationWarningPanel language={language} result={impersonation} />
+          ) : null}
+          {intentCheck &&
+          (intentCheck.intent_mismatch === "mismatch" ||
+            ["RECEIVE", "REFUND", "CASHBACK", "COLLECT"].includes(intentCheck.detected_intent)) ? (
+            <IntentMismatchPanel language={language} result={intentCheck} />
+          ) : null}
+          {anomaly ? (
+            <PersonalisedAnomalyPanel
+              language={language}
+              anomaly={anomaly}
+              amountMismatchPresent={Boolean(view.comparison && !view.comparison.exact_match)}
+            />
+          ) : null}
           {actionCodes.has("check_official_source") ? <p className="k-hint">{t.actions.checkOfficial}</p> : null}
           {actionCodes.has("cancel_payment") ? <p className="k-hint">{t.actions.consideredCancelling}</p> : null}
           <ResultActions

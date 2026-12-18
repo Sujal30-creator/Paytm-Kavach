@@ -15,10 +15,21 @@ import {
   analyseImage,
   analyseText,
   assessPayment,
+  assessPaymentAnomaly,
+  checkPaymentIntent,
+  checkRecipientImpersonation,
   confirmAmount,
+  getDemoProfiles,
   getMerchants,
+  matchSemanticPatterns,
   type ApiResult,
 } from "@/lib/kavach";
+import type { PaymentAnomalyResponse, PersonaSummary } from "@/lib/anomalyTypes";
+import type {
+  ImpersonationCheckResponse,
+  IntentCheckResponse,
+  SimulatedActionKind,
+} from "@/lib/protectionCheckTypes";
 import { findSample, SAMPLE_MESSAGES } from "@/lib/samples";
 import { formatMoneyDisplay, normalizeInrInput, type MoneyInputReason } from "@/lib/money";
 import { knownBaseline } from "@/lib/paymentBaseline";
@@ -37,6 +48,7 @@ import type {
 import { AnalysisLoading } from "./AnalysisLoading";
 import { AnalysisStep } from "./AnalysisStep";
 import { CheckoutStep } from "./CheckoutStep";
+import type { ProfileState } from "./checkout/ProfilePicker";
 import type { DirectoryState, RecipientMode } from "./checkout/RecipientPicker";
 import { JourneyProgress, type JourneyStep } from "./JourneyProgress";
 import { RequestStep, type BackendMode } from "./RequestStep";
@@ -130,6 +142,13 @@ export function PaymentJourney({
   const [handleProblem, setHandleProblem] = useState(false);
   const [merchants, setMerchants] = useState<DemoMerchant[]>([]);
   const [directory, setDirectory] = useState<DirectoryState>("loading");
+  const [profiles, setProfiles] = useState<PersonaSummary[]>([]);
+  const [profileState, setProfileState] = useState<ProfileState>("loading");
+  const [selectedProfileId, setSelectedProfileId] = useState<string>("");
+  const [anomaly, setAnomaly] = useState<PaymentAnomalyResponse | null>(null);
+  const [simulatedAction, setSimulatedAction] = useState<SimulatedActionKind>("pay_debit");
+  const [impersonation, setImpersonation] = useState<ImpersonationCheckResponse | null>(null);
+  const [intentCheck, setIntentCheck] = useState<IntentCheckResponse | null>(null);
   /** The latest assessment that asked for confirmation. Its candidates are shown again after a stale confirmation. */
   const [requiredAssessment, setRequiredAssessment] = useState<AssessmentResponse | null>(null);
   const [staleNotice, setStaleNotice] = useState(false);
@@ -205,6 +224,17 @@ export function PaymentJourney({
     setDirectory("ready");
   }, [requestSignal]);
 
+  const loadProfiles = useCallback(async () => {
+    setProfileState("loading");
+    const result = await getDemoProfiles(requestSignal());
+    if (!result.ok) {
+      if (result.kind !== "aborted") setProfileState("failed");
+      return;
+    }
+    setProfiles(result.data.profiles);
+    setProfileState("ready");
+  }, [requestSignal]);
+
   useEffect(() => {
     // Load the recipient list once when the journey opens. The state updates happen after the response arrives.
     const controller = new AbortController();
@@ -214,6 +244,13 @@ export function PaymentJourney({
         setMerchants(result.data.merchants);
         setDirectory("ready");
       } else if (result.kind !== "aborted") setDirectory("failed");
+    });
+    getDemoProfiles(controller.signal).then((result) => {
+      if (controller.signal.aborted) return;
+      if (result.ok) {
+        setProfiles(result.data.profiles);
+        setProfileState("ready");
+      } else if (result.kind !== "aborted") setProfileState("failed");
     });
     return () => controller.abort();
   }, []);
@@ -276,6 +313,10 @@ export function PaymentJourney({
     setHandleProblem(false);
     setRequiredAssessment(null);
     setStaleNotice(false);
+    setAnomaly(null);
+    setSimulatedAction("pay_debit");
+    setImpersonation(null);
+    setIntentCheck(null);
   }
 
   function goTo(next: JourneyStep, focus: FocusTarget = "heading") {
@@ -392,11 +433,30 @@ export function PaymentJourney({
       // The customer cancelled, started a new session, or sent a newer request: this answer is out of date.
       if (!analysisRuns.isCurrent(run.id)) return;
       if (!result.ok) return applyFailure(result, "analyse");
+      let nextAnalysis = result.data;
+      if (
+        mode === "text" &&
+        !nextAnalysis.result.scam_analysis &&
+        (!nextAnalysis.result.semantic_patterns || nextAnalysis.result.semantic_patterns.length === 0)
+      ) {
+        const localRes = await matchSemanticPatterns(text.trim(), run.signal);
+        if (!analysisRuns.isCurrent(run.id)) return;
+        if (localRes.ok) {
+          nextAnalysis = {
+            ...nextAnalysis,
+            result: {
+              ...nextAnalysis.result,
+              scam_analysis: localRes.data.scam_analysis,
+              semantic_patterns: localRes.data.semantic_patterns,
+            },
+          };
+        }
+      }
       // A new analysis never inherits the payment typed for an earlier one.
       setConfirmation(null);
       setAssessment(null);
       clearPayment();
-      setAnalysis(result.data);
+      setAnalysis(nextAnalysis);
       goTo("understand");
     } finally {
       if (analysisRuns.isCurrent(run.id)) {
@@ -441,25 +501,76 @@ export function PaymentJourney({
     setBusyKind("other");
     setBusyLabel(copy.checkout.submitting);
     setFailure(null);
+    const lang = options.language ?? language;
     try {
-      const result = await assessPayment(
+      const selectedRecipientLabel =
+        recipientMode === "handle" && handle.trim()
+          ? handle.trim()
+          : recipientMode === "merchant" && merchantId
+            ? (merchants.find((m) => m.merchant_id === merchantId)?.display_name ?? null)
+            : null;
+      const expectedRecipientLabel =
+        analysis.result.claimed_recipient?.name ??
+        analysis.result.claimed_recipient?.handle ??
+        analysis.result.claimed_organisation ??
+        null;
+
+      const anomalyPromise = selectedProfileId
+        ? assessPaymentAnomaly(
+            {
+              profile_id: selectedProfileId,
+              amount: parsed.normalized,
+              currency: "INR",
+              merchant_id: recipientMode === "merchant" && merchantId ? merchantId : null,
+              language: lang,
+            },
+            run.signal,
+          )
+        : Promise.resolve(null);
+      const impersonationPromise = selectedRecipientLabel
+        ? checkRecipientImpersonation(
+            {
+              selected_recipient: selectedRecipientLabel,
+              expected_recipient: expectedRecipientLabel,
+              language: lang,
+            },
+            run.signal,
+          )
+        : Promise.resolve(null);
+      const intentPromise = checkPaymentIntent(
         {
-          analysis_id: analysis.analysis_id,
-          proposed_payment: {
-            amount: parsed.normalized,
-            currency: "INR",
-            recipient:
-              recipientMode === "merchant" && merchantId
-                ? { merchant_id: merchantId }
-                : recipientMode === "handle"
-                  ? { handle: handle.trim() }
-                  : null,
-          },
-          confirmation_id: options.confirmationId ?? confirmation?.confirmation_id,
-          language: options.language ?? language,
+          message_text: analysis.input_type === "text" ? text : "",
+          extracted_financial_intent: analysis.result.financial_intent ?? null,
+          amount: parsed.normalized,
+          currency: "INR",
+          simulated_action: simulatedAction,
+          language: lang,
         },
         run.signal,
       );
+      const [result, anomalyResult, impersonationResult, intentResult] = await Promise.all([
+        assessPayment(
+          {
+            analysis_id: analysis.analysis_id,
+            proposed_payment: {
+              amount: parsed.normalized,
+              currency: "INR",
+              recipient:
+                recipientMode === "merchant" && merchantId
+                  ? { merchant_id: merchantId }
+                  : recipientMode === "handle"
+                    ? { handle: handle.trim() }
+                    : null,
+            },
+            confirmation_id: options.confirmationId ?? confirmation?.confirmation_id,
+            language: lang,
+          },
+          run.signal,
+        ),
+        anomalyPromise,
+        impersonationPromise,
+        intentPromise,
+      ]);
       if (!paymentRuns.isCurrent(run.id)) return;
       if (!result.ok) return applyFailure(result, "assess");
       if (result.data.outcome === "confirmation_required") {
@@ -468,9 +579,24 @@ export function PaymentJourney({
         setStaleNotice(false);
       }
       setAssessment(result.data);
+      setAnomaly(anomalyResult && anomalyResult.ok ? anomalyResult.data : null);
+      setImpersonation(
+        impersonationResult && impersonationResult.ok ? impersonationResult.data : null,
+      );
+      setIntentCheck(intentResult && intentResult.ok ? intentResult.data : null);
       setDemoFinished(false);
       goTo("result");
-      if (result.data.outcome === "strong_warning" && soundEnabled) playWarningTone();
+      if (
+        (result.data.outcome === "strong_warning" ||
+          (anomalyResult && anomalyResult.ok && anomalyResult.data.concern_level === "HIGH") ||
+          (impersonationResult &&
+            impersonationResult.ok &&
+            impersonationResult.data.concern_level === "HIGH") ||
+          (intentResult && intentResult.ok && intentResult.data.concern_level === "HIGH")) &&
+        soundEnabled
+      ) {
+        playWarningTone();
+      }
     } finally {
       if (paymentRuns.isCurrent(run.id)) {
         setBusy(false);
@@ -676,6 +802,36 @@ export function PaymentJourney({
           merchants={merchants}
           directory={directory}
           onReloadMerchants={loadMerchants}
+          profiles={profiles}
+          profileState={profileState}
+          selectedProfileId={selectedProfileId}
+          onSelectProfile={(profileId) => {
+            setSelectedProfileId(profileId);
+            setAssessment(null);
+            setAnomaly(null);
+            setImpersonation(null);
+            setIntentCheck(null);
+          }}
+          onRetryProfiles={loadProfiles}
+          onLoadAnomalyDemo={() => {
+            setSelectedProfileId("household_customer");
+            setAmount("12000.00");
+            setAmountProblem(null);
+            setRecipientMode("merchant");
+            setMerchantId("mch_sunrise_power");
+            setHandle("");
+            setHandleProblem(false);
+            setAssessment(null);
+            setAnomaly(null);
+            setImpersonation(null);
+            setIntentCheck(null);
+          }}
+          simulatedAction={simulatedAction}
+          onSimulatedActionChange={(nextAction) => {
+            setSimulatedAction(nextAction);
+            setAssessment(null);
+            setIntentCheck(null);
+          }}
           suggestion={
             suggestionSample?.suggestedAmount
               ? {
@@ -697,6 +853,9 @@ export function PaymentJourney({
           copy={copy}
           language={language}
           assessment={assessment}
+          anomaly={anomaly}
+          impersonation={impersonation}
+          intentCheck={intentCheck}
           fromImage={analysis.input_type === "image"}
           typedHandle={recipientMode === "handle" ? handle.trim() || null : null}
           screenshotUrl={analysis.input_type === "image" && screenshot.previewUrl ? screenshot.previewUrl : null}

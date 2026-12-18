@@ -27,7 +27,9 @@
     "explanation": "This is mock mode. It only recognises the documented sample messages, and this input is not one of them, so nothing was extracted.",
     "suggested_next_steps": [
       "Use one of the sample messages from the fixture catalogue."
-    ]
+    ],
+    "scam_analysis": null,
+    "semantic_patterns": []
   },
   "meta": {
     "provider": "mock",

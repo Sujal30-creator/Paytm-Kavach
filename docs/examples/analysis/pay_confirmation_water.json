@@ -40,7 +40,13 @@
     "explanation": "The message says a payment of INR 1250 for a water bill was received. It does not ask for any payment. This analysis cannot confirm that the message is genuine.",
     "suggested_next_steps": [
       "Compare the amount with your own payment records."
-    ]
+    ],
+    "scam_analysis": {
+      "concern_level": "NONE",
+      "signals": [],
+      "recommended_action": null
+    },
+    "semantic_patterns": []
   },
   "meta": {
     "provider": "mock",

@@ -3,6 +3,7 @@
 import importlib.util
 import json
 import re
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -102,7 +103,9 @@ def test_examples_are_deterministic_and_hold_no_secrets_real_identifiers_or_odd_
 
 
 async def test_the_examples_match_what_the_backend_returns_today(make_settings):
-    app = create_app(make_settings())
+    tick = iter(range(1, 1000))
+    base = datetime(2026, 12, 15, 10, 0, 0, tzinfo=UTC)
+    app = create_app(make_settings(), clock=lambda: base + timedelta(seconds=next(tick)))
     async with make_client(app) as client:
         live = await GENERATOR.build_incident_examples(client)
     assert set(live) == set(NAMES)

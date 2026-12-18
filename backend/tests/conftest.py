@@ -8,6 +8,7 @@ import json
 import logging
 import re
 import socket
+import threading
 from collections.abc import AsyncIterator, Callable, Iterator
 from typing import Any
 
@@ -35,9 +36,19 @@ def block_network(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatc
         return
     real_connect = socket.socket.connect
     real_connect_ex = socket.socket.connect_ex
+    real_socketpair = socket.socketpair
+    local_state = threading.local()
+
+    def guarded_socketpair(*args: Any, **kwargs: Any) -> Any:
+        # Windows ProactorEventLoop._make_self_pipe uses socket.socketpair() over loopback.
+        local_state.in_socketpair = True
+        try:
+            return real_socketpair(*args, **kwargs)
+        finally:
+            local_state.in_socketpair = False
 
     def guarded_connect(self: socket.socket, address: Any) -> Any:
-        if self.family in _INTERNET_FAMILIES:
+        if self.family in _INTERNET_FAMILIES and not getattr(local_state, "in_socketpair", False):
             # Close the unusable socket. ``socket.create_connection`` only closes it on OSError,
             # so without this a blocked attempt leaked one open socket per call.
             self.close()
@@ -45,10 +56,11 @@ def block_network(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatc
         return real_connect(self, address)
 
     def guarded_connect_ex(self: socket.socket, address: Any) -> Any:
-        if self.family in _INTERNET_FAMILIES:
+        if self.family in _INTERNET_FAMILIES and not getattr(local_state, "in_socketpair", False):
             raise NetworkBlockedError("network access is blocked in the default test suite")
         return real_connect_ex(self, address)
 
+    monkeypatch.setattr(socket, "socketpair", guarded_socketpair)
     monkeypatch.setattr(socket.socket, "connect", guarded_connect)
     monkeypatch.setattr(socket.socket, "connect_ex", guarded_connect_ex)
 

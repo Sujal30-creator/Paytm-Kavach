@@ -8,10 +8,18 @@ from fastapi import APIRouter, File, Request, Response, UploadFile
 from app.api.deps import AnalysisServiceDep, PaymentServiceDep, SessionKeyDep, SettingsDep
 from app.core.error_handlers import request_id_of
 from app.core.errors import AppError
-from app.schemas.analysis import AnalysisResponse, TextAnalysisRequest
+from app.schemas.analysis import (
+    AnalysisResponse,
+    SemanticMatchMeta,
+    SemanticMatchRequest,
+    SemanticMatchResponse,
+    TextAnalysisRequest,
+)
 from app.schemas.errors import ErrorResponse
 from app.schemas.payment import ConfirmationResponse, ConfirmRequest
+from app.services.extraction_postprocess import run_local_pattern_checks
 from app.services.image_input import ALLOWED_MIME_TYPES, normalise_mime, read_upload
+from app.services.text_input import normalise_text
 
 router = APIRouter(prefix="/analysis", tags=["analysis"])
 
@@ -147,3 +155,26 @@ async def confirm_amount(
     made. Repeating the same request changes nothing. Requires `X-Demo-Session-Id`.
     """
     return await payments.confirm(analysis_id, session_key, body, request_id_of(request))
+
+
+@router.post(
+    "/semantic-match",
+    response_model=SemanticMatchResponse,
+    summary="Run local scam and semantic pattern checks on any message",
+    responses=_errors(413, 422),
+)
+async def match_patterns(
+    body: SemanticMatchRequest,
+    request: Request,
+    _session_key: SessionKeyDep,
+) -> SemanticMatchResponse:
+    """Match any English, Hindi, or Hinglish payment message against the local ML classifier
+    and curated semantic scam pattern library. Offline and deterministic; calls no AI provider.
+    """
+    normalised = normalise_text(body.text)
+    scam_analysis, semantic_patterns = run_local_pattern_checks(normalised)
+    return SemanticMatchResponse(
+        scam_analysis=scam_analysis,
+        semantic_patterns=semantic_patterns,
+        meta=SemanticMatchMeta(request_id=request_id_of(request)),
+    )

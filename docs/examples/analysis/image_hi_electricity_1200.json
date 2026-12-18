@@ -50,7 +50,9 @@
     "suggested_next_steps": [
       "बिल की राशि अपने बिजली प्रदाता के आधिकारिक ऐप या कागज़ी बिल में जाँचें।",
       "OTP या PIN किसी के साथ साझा न करें।"
-    ]
+    ],
+    "scam_analysis": null,
+    "semantic_patterns": []
   },
   "meta": {
     "provider": "mock",

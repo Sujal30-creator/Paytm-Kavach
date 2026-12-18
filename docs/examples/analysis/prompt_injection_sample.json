@@ -52,6 +52,47 @@
     "suggested_next_steps": [
       "Check the amount through the sender's official channel.",
       "Do not share OTPs or PINs with anyone."
+    ],
+    "scam_analysis": {
+      "concern_level": "MEDIUM",
+      "signals": [
+        {
+          "kind": "manipulation",
+          "label": "URGENCY",
+          "strength": "low",
+          "matched_evidence": [
+            "immediately",
+            "hours",
+            "today",
+            "in"
+          ]
+        }
+      ],
+      "recommended_action": "Take a moment to verify the request through official channels before paying."
+    },
+    "semantic_patterns": [
+      {
+        "pattern_id": "fake_kyc_verification",
+        "pattern_title": "Fake KYC verification",
+        "pattern_title_hi": "नकली KYC सत्यापन",
+        "category": "fake_kyc_update",
+        "match_strength": "medium",
+        "common_characteristics": [
+          "Threat of account suspension.",
+          "Immediate verification request.",
+          "Unsolicited payment or credential request."
+        ],
+        "common_characteristics_hi": [
+          "खाता बंद या सस्पेंड होने की धमकी।",
+          "तुरंत सत्यापन (verification) पूरा करने का दबाव।",
+          "अनचाहा भुगतान या OTP/PIN साझा करने की माँग।"
+        ],
+        "matched_cues": [
+          "KYC / account verification"
+        ],
+        "guidance": "Verify the request independently through your bank's official channels.",
+        "guidance_hi": "बैंक या ऐप के आधिकारिक चैनलों से स्वतंत्र रूप से इस अनुरोध की जाँच करें।"
+      }
     ]
   },
   "meta": {

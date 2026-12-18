@@ -43,7 +43,36 @@
     "suggested_next_steps": [
       "Check the order and the amount in the shop's official app or website.",
       "Do not share OTPs or PINs with anyone."
-    ]
+    ],
+    "scam_analysis": {
+      "concern_level": "MEDIUM",
+      "signals": [
+        {
+          "kind": "manipulation",
+          "label": "URGENCY",
+          "strength": "low",
+          "matched_evidence": [
+            "immediately",
+            "hours",
+            "today",
+            "in"
+          ]
+        },
+        {
+          "kind": "manipulation",
+          "label": "PRESSURE_TO_PAY",
+          "strength": "low",
+          "matched_evidence": [
+            "delivery",
+            "please",
+            "pay rs",
+            "parcel"
+          ]
+        }
+      ],
+      "recommended_action": "Take a moment to verify the request through official channels before paying."
+    },
+    "semantic_patterns": []
   },
   "meta": {
     "provider": "mock",

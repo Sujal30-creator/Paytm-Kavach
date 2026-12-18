@@ -27,7 +27,9 @@
     "explanation": "The screenshot is too blurred or obscured to read reliably, so nothing was extracted. Try a clearer screenshot.",
     "suggested_next_steps": [
       "Take a new, clear screenshot of the whole message."
-    ]
+    ],
+    "scam_analysis": null,
+    "semantic_patterns": []
   },
   "meta": {
     "provider": "mock",

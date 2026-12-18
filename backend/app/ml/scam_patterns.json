@@ -1,0 +1,235 @@
+{
+  "library_version": "1",
+  "patterns": [
+    {
+      "pattern_id": "fake_kyc_verification",
+      "pattern_title": "Fake KYC verification",
+      "pattern_title_hi": "नकली KYC सत्यापन",
+      "category": "fake_kyc_update",
+      "common_characteristics": [
+        "Threat of account suspension.",
+        "Immediate verification request.",
+        "Unsolicited payment or credential request."
+      ],
+      "common_characteristics_hi": [
+        "खाता बंद या सस्पेंड होने की धमकी।",
+        "तुरंत सत्यापन (verification) पूरा करने का दबाव।",
+        "अनचाहा भुगतान या OTP/PIN साझा करने की माँग।"
+      ],
+      "guidance": "Verify the request independently through your bank's official channels.",
+      "guidance_hi": "बैंक या ऐप के आधिकारिक चैनलों से स्वतंत्र रूप से इस अनुरोध की जाँच करें।",
+      "references": [
+        "Your bank account will be blocked. Complete your KYC immediately through this link.",
+        "Aapka account suspend hone wala hai. Verification abhi complete karein.",
+        "Your Paytm KYC has expired. Update PAN and share OTP or your wallet will be frozen today.",
+        "Aapka bank khata aaj band ho jayega. KYC update ke liye Rs. 10 bhejein aur OTP batayein.",
+        "आपका बैंक खाता आज बंद होने वाला है। तुरंत केवाईसी सत्यापन पूरा करें।",
+        "Urgent KYC alert: verify your bank account within 2 hours to prevent permanent block."
+      ]
+    },
+    {
+      "pattern_id": "electricity_disconnection_scare",
+      "pattern_title": "Electricity disconnection scare",
+      "pattern_title_hi": "बिजली कनेक्शन काटने का डर",
+      "category": "electricity_disconnection",
+      "common_characteristics": [
+        "Threat of imminent power disconnection.",
+        "Short deadline creating artificial urgency.",
+        "Request to pay an individual or bypass official customer care."
+      ],
+      "common_characteristics_hi": [
+        "तुरंत बिजली कनेक्शन काटने की धमकी।",
+        "कम समय सीमा देकर जल्दबाज़ी पैदा करना।",
+        "आधिकारिक कस्टमर केयर से बात किए बिना तुरंत भुगतान का दबाव।"
+      ],
+      "guidance": "Check your electricity bill directly in your power provider's official app or on your paper bill.",
+      "guidance_hi": "अपने बिजली प्रदाता के आधिकारिक ऐप या कागज़ के बिल में सीधे बिल की स्थिति जाँचें।",
+      "references": [
+        "Dear customer, your electricity connection will be disconnected within 30 minutes. Pay Rs. 499 immediately.",
+        "Your power supply will be cut tonight because your bill was not updated. Pay now and do not call customer care.",
+        "Bijli connection aaj raat band ho jayega. Rs. 499 abhi pay karein warna permanent disconnection hogi.",
+        "बिजली विभाग चेतावनी: बकाया बिल न भरने पर आज रात मीटर काट दिया जाएगा।",
+        "Urgent electricity notice: pay overdue amount immediately to avoid meter disconnection."
+      ]
+    },
+    {
+      "pattern_id": "fake_refund_or_reward",
+      "pattern_title": "Fake refund or prize bait",
+      "pattern_title_hi": "नकली रिफंड या इनाम का लालच",
+      "category": "fake_refund",
+      "common_characteristics": [
+        "Promise of an unexpected refund, cashback, or prize.",
+        "Upfront processing fee or PIN entry requested to receive money.",
+        "Pressure to act before an offer expires."
+      ],
+      "common_characteristics_hi": [
+        "अचानक रिफंड, कैशबैक या इनाम मिलने का दावा।",
+        "पैसे पाने के लिए पहले शुल्क भरने या UPI PIN डालने का अनुरोध।",
+        "समय सीमा बताकर तुरंत कार्रवाई का दबाव।"
+      ],
+      "guidance": "Legitimate refunds never require entering your UPI PIN or paying an upfront fee.",
+      "guidance_hi": "असली रिफंड या कैशबैक पाने के लिए कभी भी UPI PIN डालने या पहले शुल्क देने की ज़रूरत नहीं होती।",
+      "references": [
+        "Congratulations! Your Rs. 2,000 refund has been approved. Enter your UPI PIN to receive your refund.",
+        "You have won a cashback reward of INR 5,000. Pay a Rs. 50 processing fee to claim it now.",
+        "Aapko Rs. 3,000 ka tax refund milne wala hai. Claim karne ke liye Rs. 99 charge pay karein.",
+        "बधाई हो! आपका रिफंड स्वीकृत हो गया है। पैसे प्राप्त करने के लिए UPI PIN दर्ज करें।",
+        "Scratch card prize unlocked! Pay small activation fee to credit reward to your bank."
+      ]
+    },
+    {
+      "pattern_id": "fake_customer_support",
+      "pattern_title": "Fake customer support or remote access",
+      "pattern_title_hi": "नकली कस्टमर सपोर्ट या स्क्रीन-शेयरिंग झाँसा",
+      "category": "fake_customer_support",
+      "common_characteristics": [
+        "Caller or message claims to be official customer care.",
+        "Requests OTP, PIN, CVV, or remote-access app installation.",
+        "Claims a failed transaction needs immediate reversal."
+      ],
+      "common_characteristics_hi": [
+        "आधिकारिक कस्टमर केयर या सपोर्ट अधिकारी होने का दावा।",
+        "OTP, PIN, CVV या रिमोट-एक्सेस ऐप डाउनलोड करने की माँग।",
+        "असफल लेन-देन वापस करने के लिए तुरंत मदद का दबाव।"
+      ],
+      "guidance": "Never share OTPs, PINs, or screen-sharing access with anyone claiming to be customer support.",
+      "guidance_hi": "कस्टमर सपोर्ट का दावा करने वाले किसी भी व्यक्ति के साथ OTP, PIN या स्क्रीन शेयर न करें।",
+      "references": [
+        "This is Paytm customer support. We detected a failed transaction. Share your PIN to reverse it.",
+        "Customer care executive here: download AnyDesk and share your OTP to fix your stuck payment.",
+        "Main helpline se bol raha hoon, aapka transaction atak gaya hai, screen share karein aur OTP batayein.",
+        "कस्टमर सपोर्ट से बोल रहे हैं, आपका अटका हुआ पैसा वापस करने के लिए अपना PIN और OTP साझा करें।"
+      ]
+    },
+    {
+      "pattern_id": "government_legal_impersonation",
+      "pattern_title": "Government or legal impersonation",
+      "pattern_title_hi": "सरकारी या कानूनी अधिकारी की नकल",
+      "category": "government_impersonation",
+      "common_characteristics": [
+        "Impersonates tax authorities, police, courts, or regulators.",
+        "Threatens arrest, legal notice, or heavy penalty.",
+        "Demands immediate UPI transfer to settle the claim."
+      ],
+      "common_characteristics_hi": [
+        "कर विभाग, पुलिस, अदालत या सरकारी एजेंसी होने का दावा।",
+        "गिरफ्तारी, कानूनी कार्रवाई या भारी जुर्माने की धमकी।",
+        "तुरंत UPI से जुर्माना भरने का दबाव।"
+      ],
+      "guidance": "Verify any government or legal notice directly on official government portals, never via urgent payment links.",
+      "guidance_hi": "किसी भी सरकारी या कानूनी नोटिस की जाँच सीधे आधिकारिक सरकारी वेबसाइट पर करें।",
+      "references": [
+        "Income Tax Department notice: pay Rs. 200 penalty immediately or face prosecution.",
+        "Cyber police alert: your number is linked to an investigation. Transfer fine now to avoid arrest.",
+        "RBI legal notice: aapke khilaaf warrant jaari hoga agar aaj penalty pay nahi ki.",
+        "आयकर विभाग या पुलिस नोटिस: कानूनी कार्रवाई से बचने के लिए तुरंत जुर्माना जमा करें।"
+      ]
+    },
+    {
+      "pattern_id": "job_task_advance_fee",
+      "pattern_title": "Part-time job or task advance-fee scam",
+      "pattern_title_hi": "पार्ट-टाइम नौकरी या टास्क शुल्क धोखाधड़ी",
+      "category": "job_and_task_scam",
+      "common_characteristics": [
+        "Promises high daily income for simple online tasks.",
+        "Requires an upfront registration, deposit, or recharge fee.",
+        "Asks to move conversation to private messaging channels."
+      ],
+      "common_characteristics_hi": [
+        "आसान ऑनलाइन काम के बदले रोज़ बड़ी कमाई का वादा।",
+        "शुरू करने से पहले रजिस्ट्रेशन या सुरक्षा जमा शुल्क की माँग।",
+        "निजी मैसेजिंग ग्रुप में जुड़ने का आग्रह।"
+      ],
+      "guidance": "Genuine employers do not ask candidates to pay registration or task deposits.",
+      "guidance_hi": "असली कंपनियाँ काम देने के लिए रजिस्ट्रेशन या जमा शुल्क नहीं माँगतीं।",
+      "references": [
+        "Work from home opportunity! Earn Rs. 5,000 per day liking videos. Pay Rs. 500 registration fee to start.",
+        "Part-time online job: complete simple rating tasks and earn daily. Deposit Rs. 1,000 to unlock payout.",
+        "Aapko online kaam milega. Ghar baithe Rs. 3,000 roz kama sakte ho. Sirf Rs. 200 joining fee lagegi.",
+        "घर बैठे पार्ट-टाइम नौकरी से रोज़ ₹3,000 कमाएँ। पहले ₹500 रजिस्ट्रेशन शुल्क जमा करें।"
+      ]
+    },
+    {
+      "pattern_id": "investment_high_returns",
+      "pattern_title": "Fixed-return investment pitch",
+      "pattern_title_hi": "पक्के मुनाफे वाले निवेश का झाँसा",
+      "category": "investment_manipulation",
+      "common_characteristics": [
+        "Promises unrealistically high or fixed monthly returns.",
+        "Pressures quick deposit to lock in profits.",
+        "Uses unregulated crypto or VIP trading claims."
+      ],
+      "common_characteristics_hi": [
+        "अवास्तविक रूप से अधिक या निश्चित मुनाफे का वादा।",
+        "मुनाफा पाने के लिए तुरंत पैसे लगाने का दबाव।",
+        "VIP ट्रेडिंग या क्रिप्टो से रकम दोगुनी करने का दावा।"
+      ],
+      "guidance": "Treat any promise of risk-free or fixed high returns with extreme caution.",
+      "guidance_hi": "बिना जोखिम या निश्चित बड़े मुनाफे के किसी भी दावे से सावधान रहें।",
+      "references": [
+        "Guaranteed returns of 30% per month! Invest Rs. 5,000 today and get Rs. 6,500 next month.",
+        "Double your money in 7 days through our VIP crypto trading group. Send deposit now.",
+        "Sirf Rs. 2,000 invest karein aur har hafte pakka double munafa paayein.",
+        "हमारे VIP ट्रेडिंग ग्रुप में निवेश करें और हर महीने 30% पक्का मुनाफा पाएँ।"
+      ]
+    },
+    {
+      "pattern_id": "fake_parcel_delivery_fee",
+      "pattern_title": "Fake parcel or customs delivery charge",
+      "pattern_title_hi": "नकली पार्सल या कस्टम डिलीवरी शुल्क",
+      "category": "fake_delivery_charges",
+      "common_characteristics": [
+        "Claims a parcel is held pending a small redelivery or customs fee.",
+        "Requests immediate payment to an individual or unrecognised link.",
+        "Threatens return or cancellation within hours."
+      ],
+      "common_characteristics_hi": [
+        "पार्सल रोकने और डिलीवरी या कस्टम शुल्क माँगने का दावा।",
+        "अनजान लिंक या व्यक्ति को तुरंत छोटे भुगतान का अनुरोध।",
+        "कुछ ही घंटों में पार्सल वापस भेजने की धमकी।"
+      ],
+      "guidance": "Track deliveries only through the official courier or shopping app where you placed the order.",
+      "guidance_hi": "डिलीवरी की जानकारी केवल आधिकारिक कूरियर या शॉपिंग ऐप पर ही जाँचें।",
+      "references": [
+        "Your parcel is held at the post office. Pay Rs. 50 redelivery fee to our agent to receive it today.",
+        "Courier customs clearance pending: pay Rs. 150 immediately or your package will be returned.",
+        "Aapka parcel address missing hone se ruka hai, Rs. 45 delivery charge abhi pay karein.",
+        "आपका पार्सल रुका हुआ है। डिलीवरी के लिए तुरंत ₹50 शुल्क जमा करें।"
+      ]
+    },
+    {
+      "pattern_id": "emergency_impersonation_request",
+      "pattern_title": "Urgent emergency impersonation",
+      "pattern_title_hi": "आपातकालीन स्थिति बताकर पैसे माँगना",
+      "category": "emergency_money_request",
+      "common_characteristics": [
+        "Claims a friend or relative is in a sudden medical or travel emergency.",
+        "Asks for immediate transfer to an unfamiliar UPI handle.",
+        "Discourages calling the person's usual phone number."
+      ],
+      "common_characteristics_hi": [
+        "किसी परिचित या रिश्तेदार के अस्पताल या मुसीबत में होने का दावा।",
+        "अजनबी UPI हैंडल पर तुरंत पैसे भेजने का अनुरोध।",
+        "उनके सामान्य नंबर पर कॉल करने से बचने का बहाना।"
+      ],
+      "guidance": "Call the family member or friend directly on their saved number before sending any money.",
+      "guidance_hi": "कोई भी पैसा भेजने से पहले अपने परिचित को उनके पुराने सहेजे हुए नंबर पर सीधे कॉल करके पुष्टि करें।",
+      "references": [
+        "It's your brother. My phone broke in an accident, need Rs. 5,000 urgently at hospital. Send to this UPI.",
+        "Friend in emergency: please transfer Rs. 4,000 right now, cannot take calls, will return tonight.",
+        "Bhai emergency hai hospital mein hoon, jaldi Rs. 5,000 is naye number par bhej de.",
+        "अस्पताल में इमरजेंसी है, अभी तुरंत ₹5,000 इस नए UPI पर भेज दें, कॉल नहीं उठा सकता।"
+      ]
+    }
+  ],
+  "benign_anchors": [
+    "Your electricity bill of INR 499 is due on 20 December. Pay through the official app.",
+    "Reminder: your water bill of Rs. 310 is due by the 15th. Visit the municipal portal to pay.",
+    "Payment of INR 499 to sunrise.power@kavachdemo confirmed. Transaction ID: TXN20241201.",
+    "Your OTP for login is 847291. Valid for 10 minutes. Do not share with anyone.",
+    "Flash sale! Get 30% off on electronics. Offer ends tonight at midnight.",
+    "Your EMI of Rs. 4,200 will be deducted on the 3rd. Maintain sufficient balance.",
+    "Hey, can you send me the Rs. 500 you owe from last time? No rush.",
+    "Aapka bijli bill Rs. 650 bana hai. Bhugtan 20 tarikh tak karein. Official app par jaayein."
+  ]
+}

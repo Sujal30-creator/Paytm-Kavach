@@ -6,6 +6,8 @@ import { AmountSummary, KindNotice } from "./analysis/AmountSummary";
 import { EvidencePanel, TransparencyPanel } from "./analysis/DisclosurePanels";
 import { Explanation, FactsAndConcerns, NextSteps } from "./analysis/InsightLists";
 import { AmountBreakdown, RequestDetails } from "./analysis/RequestDetails";
+import { ScamAnalysisPanel } from "./analysis/ScamAnalysisPanel";
+import { SemanticPatternPanel } from "./analysis/SemanticPatternPanel";
 import type { BackendMode } from "./RequestStep";
 interface AnalysisStepProps {
   copy: Copy;
@@ -75,6 +77,12 @@ export function AnalysisStep({
               view={view}
               showLanguageNote={explanationLanguageDiffers(analysis.result.detected_language, language)}
             />
+          ) : null}
+          {view.scamAnalysis ? (
+            <ScamAnalysisPanel language={language} scamAnalysis={view.scamAnalysis} />
+          ) : null}
+          {view.semanticPatterns.length > 0 ? (
+            <SemanticPatternPanel language={language} patterns={view.semanticPatterns} />
           ) : null}
           <AmountBreakdown copy={copy} view={view} />
         </div>

@@ -51,7 +51,13 @@
     "suggested_next_steps": [
       "Check the amount and due date in your provider's official app or on your paper bill.",
       "Do not share OTPs or PINs with anyone."
-    ]
+    ],
+    "scam_analysis": {
+      "concern_level": "NONE",
+      "signals": [],
+      "recommended_action": null
+    },
+    "semantic_patterns": []
   },
   "meta": {
     "provider": "mock",

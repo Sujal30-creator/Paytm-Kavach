@@ -46,6 +46,9 @@ None in the code for a mock deployment. Practical steps that block a working dep
    authentication.
 
 Not verified at all: Render's Python and `uv` detection, Next.js 16 on Vercel, cold starts and sleep on free plans.
+Update (6E.1): the platform documentation was reviewed and the settings, commands and order are in
+[deployment-guide.md](deployment-guide.md); a build without `NEXT_PUBLIC_API_BASE_URL` was confirmed to target
+`http://localhost:8000` silently. Nothing has been deployed.
 
 ## Public demonstration strategy
 

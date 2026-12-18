@@ -1,0 +1,34 @@
+# Render Blueprint for the PUBLIC DEMO backend of Paytm Kavach (docs/deployment-guide.md).
+#
+# Safe by construction:
+# - Mock AI and in-memory storage only. No Gemini key, no database URL, no credentials in this file.
+# - AI_PROVIDER and PERSISTENCE_MODE are fixed here, so a Blueprint sync puts them back to mock and memory.
+#   A controlled live backend is NOT created from this file (see docs/deployment-guide.md, "Controlled live").
+# - Free plan stated explicitly (a Blueprint without `plan` selects a paid instance type).
+# - No preDeployCommand: no migration ever runs from here.
+# - One instance and one worker: the memory store, rate limits and admission are per process.
+services:
+  - type: web
+    name: kavach-api-demo
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: uv sync --locked --no-dev
+    startCommand: uv run --no-sync uvicorn app.main:create_app --factory --host 0.0.0.0 --port "$PORT" --workers 1
+    healthCheckPath: /health
+    envVars:
+      # Render's default Python is newer than the verified 3.11; a fully qualified version is required here.
+      - key: PYTHON_VERSION
+        value: 3.11.11
+      - key: APP_ENV
+        value: production
+      - key: AI_PROVIDER
+        value: mock
+      - key: PERSISTENCE_MODE
+        value: memory
+      - key: LOG_LEVEL
+        value: INFO
+      # The exact Vercel production origin as a JSON list, for example ["https://<project>.vercel.app"].
+      # Entered in the Dashboard when the Blueprint is created; no wildcard.
+      - key: CORS_ORIGINS
+        sync: false

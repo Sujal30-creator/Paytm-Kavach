@@ -1,8 +1,9 @@
 """Public interface for scam and manipulation detection.
 
-The classifier is trained once per process: at application startup (``warm_up``) or, if that
-is disabled, on the first call. Training runs in-process in about a second on the synthetic
-dataset, is guarded by a lock so concurrent first calls train it once, and needs no network.
+The classifier is prepared once per process (``app.ml.local_models``): loaded from the
+artifacts built at deploy time, or, in local development without artifacts, trained in-process.
+This happens at application startup (``warm_up``) or, if that is disabled, on the first call.
+It is guarded by a lock so concurrent first calls prepare it once, and needs no network.
 
 The detector runs synchronously (pure CPU). It is called from the deterministic
 post-processing layer, never from the AI provider path.
@@ -23,9 +24,7 @@ Output contract:
 
 from __future__ import annotations
 
-import threading
 from dataclasses import dataclass, field
-from functools import lru_cache
 from typing import TYPE_CHECKING
 
 from app.ml.context import assess_context
@@ -33,20 +32,15 @@ from app.ml.context import assess_context
 if TYPE_CHECKING:
     from app.ml.classifier import ScamClassifier
 
-_lock = threading.Lock()
-
-
-@lru_cache(maxsize=1)
-def _train_once() -> ScamClassifier:
-    from app.ml.classifier import train_classifier
-
-    return train_classifier()
-
 
 def _get_classifier() -> ScamClassifier:
-    """Train and cache the classifier (once per process, thread-safe)."""
-    with _lock:
-        return _train_once()
+    """The process-wide classifier: loaded from build-time artifacts or trained once.
+
+    Thread-safe and loaded at most once per process; see ``app.ml.local_models``.
+    """
+    from app.ml.local_models import get_local_models
+
+    return get_local_models().classifier
 
 
 @dataclass(frozen=True)

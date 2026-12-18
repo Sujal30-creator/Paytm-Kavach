@@ -13,7 +13,13 @@ services:
     runtime: python
     plan: free
     rootDir: backend
-    buildCommand: uv sync --locked --no-dev
+    # 1. Install runtime dependencies and compile their bytecode at build time (a fresh instance
+    #    otherwise recompiles every imported module on each cold start).
+    # 2. Fit the static local ML models once and write the verified artifacts to
+    #    app/ml/model_artifacts (docs/ml-cold-start-optimisation.md). The build fails if they
+    #    differ from freshly fitted models.
+    # 3. Compile the application's own bytecode.
+    buildCommand: uv sync --locked --no-dev --compile-bytecode && uv run --no-sync python -m scripts.build_ml_artifacts && uv run --no-sync python -m compileall -q app
     startCommand: uv run --no-sync uvicorn app.main:create_app --factory --host 0.0.0.0 --port "$PORT" --workers 1
     healthCheckPath: /health
     envVars:
@@ -28,6 +34,21 @@ services:
         value: memory
       - key: LOG_LEVEL
         value: INFO
+      # Load the build-time ML artifacts; never fit models at startup. Startup stops if they are
+      # missing or invalid (the previous deploy keeps serving). Rollback: set to "train".
+      - key: ML_ARTIFACT_POLICY
+        value: required
+      # One numerical thread: the instance has 0.15 CPU and one worker, local ML calls are already
+      # bounded by ML_MAX_CONCURRENCY, and the matrices involved are small. Thread pools sized to
+      # the host's cores would only compete for the same CPU quota.
+      - key: OPENBLAS_NUM_THREADS
+        value: "1"
+      - key: OMP_NUM_THREADS
+        value: "1"
+      - key: MKL_NUM_THREADS
+        value: "1"
+      - key: NUMEXPR_NUM_THREADS
+        value: "1"
       # The exact Vercel production origin as a JSON list, for example ["https://<project>.vercel.app"].
       # Entered in the Dashboard when the Blueprint is created; no wildcard.
       - key: CORS_ORIGINS

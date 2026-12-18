@@ -50,6 +50,10 @@ ALLOWED_FIELDS = frozenset(
         "reason",
         "error_count",
         "retry_disposition",
+        # Local model preparation at startup (enumerated values and a duration only)
+        "source",
+        "policy",
+        "load_ms",
     }
 )
 

@@ -42,7 +42,9 @@ R = required, O = optional (default applies), – = not used.
 | `ML_MAX_CONCURRENCY` | O | O | O | O | 2 | 1–8 local ML checks at once (worker threads), per process | no | – |
 | `ML_MAX_PENDING` | O | O | O | O | 32 | 0–256 waiting before 503 `service_busy` | no | – |
 | `ML_RATE_LIMIT_PER_MINUTE` | O | O | O | O | 600 | 0–10000 local ML requests per minute, process-wide (0 disables) | no | – |
-| `ML_WARMUP_ON_STARTUP` | O | O | O | O | true | train the local text models at startup | no | – |
+| `ML_WARMUP_ON_STARTUP` | O | O | O | O | true | prepare (load or, if allowed, fit) the local text models at startup instead of on the first request; with `ML_ARTIFACT_POLICY=required` they are always loaded at startup | no | – |
+| `ML_ARTIFACT_POLICY` | O | O | O | O | unset: `required` if `APP_ENV=production`, else `auto` | `required` loads the build-time artifacts (`python -m scripts.build_ml_artifacts`) or stops startup, never fits; `auto` loads valid artifacts, else fits locally; `train` always fits (rollback switch). See `ml-cold-start-optimisation.md` | no | `required` (C) |
+| `OPENBLAS_NUM_THREADS`, `OMP_NUM_THREADS`, `MKL_NUM_THREADS`, `NUMEXPR_NUM_THREADS` | – | – | O | O | library default (host core count) | read by the numerical libraries, not by Kavach settings; `1` on the 0.15 CPU Free instance so thread pools do not compete for one CPU quota | no | `1` (C) |
 | `LOG_LEVEL` | O | O | O | O | `INFO` | `DEBUG` … `CRITICAL` | no | `INFO` |
 | `ANALYSIS_RETENTION_HOURS` | O | O | O | O | 24 | 1–168 | no | – |
 | `MEMORY_MAX_RECORDS` | O | – | O | – | 1000 | 10–100000; oldest evicted first | no | – |

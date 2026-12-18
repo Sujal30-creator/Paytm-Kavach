@@ -36,16 +36,19 @@ PREVENT, PROTECT and RESOLVE screen. The live demo shows real Gemini behaviour w
   profiles are in `ml/personas.py`). Files outside `backend/` (`docs/examples`, `.gitignore`,
   `frontend/scripts/browser/fixtures.json`) are needed only by tests. Verified in 6E.2A by running the production
   install from a `git archive` of `backend/` alone.
-- **Local ML (6E.2A).** `scikit-learn` and `numpy` are runtime dependencies (locked 1.9.1 and 2.4.6 for Python 3.11;
-  `scipy`, `joblib` and `threadpoolctl` come with them). They are installed by `--no-dev`; the production virtual
-  environment is about 215 MB. No model file is downloaded: the text models are trained from the bundled JSON at
-  startup (`ML_WARMUP_ON_STARTUP=true`, measured about 0.2 s after imports), and Isolation Forest models are fitted on
-  first use per synthetic profile and cached. Measured locally with the exact start command (loopback): about 7 s
-  from process start to the first `/health` 200 on a cold first run, and about 205 MB resident memory after a full
-  smoke test, within the 512 MB of a Free instance (**unverified on Render** until deployed). The ML checks run in
-  2 worker threads with a process-wide limit of 600 per minute (`ML_*` settings); like the AI limits these are per
-  process.
-- `uv sync --locked --no-dev` installs the runtime set only (verified: pytest, ruff and httpx absent; FastAPI,
+- **Local ML (6E.2A, build-time artifacts since 6F.5).** `scikit-learn` and `numpy` are runtime dependencies
+  (locked 1.9.1 and 2.4.6 for Python 3.11; `scipy`, `joblib` and `threadpoolctl` come with them). They are installed
+  by `--no-dev`. No model file is downloaded. The static text models (scam classifier, semantic pattern index) are
+  fitted **once during the build** by `python -m scripts.build_ml_artifacts` and written to `app/ml/model_artifacts`
+  (git-ignored, about 5.5 MB, non-executable JSON + NumPy arrays). At startup they are verified and loaded; with
+  `APP_ENV=production` nothing is fitted, and missing or invalid artifacts stop startup
+  (`ML_ARTIFACT_POLICY`, see `docs/ml-cold-start-optimisation.md`). Isolation Forest models are still fitted on first
+  use per synthetic profile and cached. The Render logs of the previous build showed `ml.warmup_completed` at
+  108.4 s (and 70.2 s before that) with runtime training; measured on a MacBook after 6F.5: about 1.9 s from process
+  start to the first readiness 200 (about 4.9 s before), about 211 MB resident memory, within the 512 MB of a Free
+  instance (**the Render figure is unverified until the next deploy**). The ML checks run in 2 worker threads with a
+  process-wide limit of 600 per minute (`ML_*` settings); like the AI limits these are per process.
+- `uv sync --locked --no-dev --compile-bytecode` installs the runtime set only and compiles its bytecode at build time (verified: pytest, ruff and httpx absent; FastAPI,
   Uvicorn, Pydantic Settings, google-genai, Pillow, python-multipart, SQLAlchemy, asyncpg and Alembic present; the
   Gemini provider module imports).
 - `uv run --no-sync …` is needed at start: plain `uv run` would sync the default groups again, including dev tools.
@@ -79,15 +82,20 @@ workflow). It creates:
 |---|---|
 | Service type | Web Service, runtime Python, plan **Free** (stated explicitly: a Blueprint without `plan` selects a paid type [render-blueprint]) |
 | Root Directory | `backend` |
-| Build Command | `uv sync --locked --no-dev` |
+| Build Command | `uv sync --locked --no-dev --compile-bytecode && uv run --no-sync python -m scripts.build_ml_artifacts && uv run --no-sync python -m compileall -q app` |
 | Start Command | `uv run --no-sync uvicorn app.main:create_app --factory --host 0.0.0.0 --port "$PORT" --workers 1` |
 | Health Check Path | `/health` |
-| Environment | `PYTHON_VERSION=3.11.11`, `APP_ENV=production`, `AI_PROVIDER=mock`, `PERSISTENCE_MODE=memory`, `LOG_LEVEL=INFO`; `CORS_ORIGINS` is asked for at creation (`sync: false`) |
+| Environment | `PYTHON_VERSION=3.11.11`, `APP_ENV=production`, `AI_PROVIDER=mock`, `PERSISTENCE_MODE=memory`, `LOG_LEVEL=INFO`, `ML_ARTIFACT_POLICY=required`, `OPENBLAS_NUM_THREADS=1`, `OMP_NUM_THREADS=1`, `MKL_NUM_THREADS=1`, `NUMEXPR_NUM_THREADS=1`; `CORS_ORIGINS` is asked for at creation (`sync: false`) |
 
 `AI_PROVIDER` and `PERSISTENCE_MODE` are fixed in the file, so a Blueprint sync restores mock and memory if someone
 changes them in the Dashboard. Values marked `sync: false` are requested only when the Blueprint is first created and
 ignored on later syncs. [render-blueprint] No `preDeployCommand`: no migration runs. Without a Blueprint, enter the same
 values on **New > Web Service**.
+
+**Existing service (manually created):** editing `render.yaml` does not change it. In the Dashboard set the Build
+Command above and add the five environment variables listed (see `docs/ml-cold-start-optimisation.md`,
+"Deployment"). If the Build Command is not updated, the new code refuses to start without artifacts and the deploy
+fails its health check; the previous deploy keeps serving.
 
 ## Frontend on Vercel
 
@@ -212,6 +220,7 @@ the Dashboard, `APP_ENV=staging`, its own `CORS_ORIGINS`, and do not share its U
 | Text analysis 3.95 s, image 10.72 s, AI drafts 4.50–6.63 s | browser 75 s; backend AI budget 45 s total, 25 s per attempt, 1 retry | low; a retry adds up to one more attempt within the same 45 s |
 | Assessment 2.63–3.09 s, incident 4.91 s, PATCH ~3.5 s | browser 15 s | mostly database round trips from a local machine; a Render service in a region near the database should be faster (**unverified**) |
 | Free spin-up ~1 minute [render-free] | browser 15 s | the first request after idle can time out; the UI says Kavach is not reachable and keeps the input. Warm the service before demos |
+| Backend startup after spin-up: 131 s observed on Render before 6F.5 (108.4 s of it ML training) | frontend readiness window 150 s | 6F.5 loads build-time artifacts instead of training and compiles bytecode at build time; MacBook 4.9 s → 1.9 s. The Render figure must be re-measured after the next deploy (`ml-cold-start-optimisation.md`) |
 | Image upload | 5 MiB, 4096 px, 12 MP (settings) | larger images are refused with a typed error |
 | Duplicate clicks | create, edit, draft and review are locked and never retried | covered by tests |
 

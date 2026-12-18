@@ -85,6 +85,10 @@ class Settings(BaseSettings):
     ml_rate_limit_per_minute: int = Field(default=600, ge=0, le=10_000)
     # Train the local text models during startup so no customer request pays for it.
     ml_warmup_on_startup: bool = True
+    # How the static text models are prepared (app.ml.local_models): "required" loads the
+    # build-time artifacts or stops startup, "auto" loads them when valid and otherwise fits
+    # locally, "train" always fits. Unset: "required" with APP_ENV=production, else "auto".
+    ml_artifact_policy: Literal["auto", "required", "train"] | None = None
 
     # Input limits
     max_text_chars: int = Field(default=4000, ge=100, le=20000)
@@ -109,6 +113,18 @@ class Settings(BaseSettings):
     cleanup_batch_size: int = Field(default=100, ge=1, le=1000)
 
     # ---- field validators -------------------------------------------------------------
+    @property
+    def effective_ml_artifact_policy(self) -> Literal["auto", "required", "train"]:
+        if self.ml_artifact_policy is not None:
+            return self.ml_artifact_policy
+        return "required" if self.app_env == "production" else "auto"
+
+    @field_validator("ml_artifact_policy", mode="before")
+    @classmethod
+    def _policy(cls, value: Any) -> Any:
+        value = _blank_to_none(value)
+        return value.strip().lower() if isinstance(value, str) else value
+
     @field_validator("app_env", "persistence_mode", "ai_provider", "db_ssl_mode", mode="before")
     @classmethod
     def _lower(cls, value: Any) -> Any:

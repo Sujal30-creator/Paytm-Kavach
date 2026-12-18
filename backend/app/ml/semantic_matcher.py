@@ -14,7 +14,6 @@ from __future__ import annotations
 
 import json
 import re
-import threading
 import unicodedata
 from dataclasses import dataclass
 from functools import lru_cache
@@ -241,6 +240,39 @@ def _semantic_document(text: str) -> str:
     return f"{norm} {bridge}"
 
 
+def semantic_components(n_docs: int) -> int:
+    """Number of latent dimensions for a fit corpus of ``n_docs`` documents."""
+    return min(36, max(2, n_docs - 1))
+
+
+def build_semantic_embedder(n_components: int) -> Pipeline:
+    """The unfitted embedder: word + character TF-IDF, TruncatedSVD, L2 normalisation."""
+    word_tfidf = TfidfVectorizer(
+        analyzer="word",
+        ngram_range=(1, 2),
+        sublinear_tf=True,
+        min_df=1,
+        token_pattern=r"(?u)\b\w+\b",
+    )
+    char_tfidf = TfidfVectorizer(
+        analyzer="char_wb",
+        ngram_range=(3, 5),
+        sublinear_tf=True,
+        min_df=1,
+    )
+    union = FeatureUnion(
+        [("word", word_tfidf), ("char", char_tfidf)],
+        transformer_weights={"word": 1.2, "char": 0.5},
+    )
+    return Pipeline(
+        [
+            ("features", union),
+            ("svd", TruncatedSVD(n_components=n_components, random_state=42)),
+            ("norm", Normalizer(norm="l2")),
+        ]
+    )
+
+
 def _strength_for(similarity: float) -> str:
     if similarity >= 0.72:
         return "high"
@@ -257,55 +289,57 @@ class SemanticPatternIndex:
         patterns: list[ScamPattern],
         benign_anchors: list[str],
     ) -> None:
+        """Fit the embedder on the pattern references and benign anchors (training path)."""
+        ref_docs = self._set_layout(patterns)
+        benign_docs = [_semantic_document(a) for a in benign_anchors]
+        fit_corpus = ref_docs + benign_docs
+        n_components = semantic_components(len(fit_corpus))
+        self._embedder = build_semantic_embedder(n_components)
+        self._embedder.fit(fit_corpus)
+        self._ref_embeddings: np.ndarray = self._embedder.transform(ref_docs)
+        self._benign_embeddings: np.ndarray = (
+            self._embedder.transform(benign_docs)
+            if benign_anchors
+            else np.empty((0, n_components), dtype=np.float64)
+        )
+
+    @classmethod
+    def from_fitted(
+        cls,
+        patterns: list[ScamPattern],
+        embedder: Pipeline,
+        ref_embeddings: np.ndarray,
+        benign_embeddings: np.ndarray,
+    ) -> SemanticPatternIndex:
+        """An index from an already fitted embedder (build-time artifacts, ``app.ml.artifacts``).
+
+        Nothing is fitted here. The reference layout is derived from ``patterns`` exactly as in
+        ``__init__``, so the embedding rows line up with the same references.
+        """
+        index = cls.__new__(cls)
+        ref_docs = index._set_layout(patterns)
+        if ref_embeddings.shape[0] != len(ref_docs):
+            raise ValueError("reference embeddings do not match the pattern library")
+        index._embedder = embedder
+        index._ref_embeddings = ref_embeddings
+        index._benign_embeddings = benign_embeddings
+        return index
+
+    def _set_layout(self, patterns: list[ScamPattern]) -> list[str]:
+        """Record which pattern each reference belongs to; return the reference documents."""
         self._patterns = list(patterns)
         ref_docs: list[str] = []
         ref_pattern_idx: list[int] = []
         ref_concept_sets: list[frozenset[str]] = []
-
         for p_idx, pattern in enumerate(self._patterns):
             for ref in pattern.references:
                 ref_docs.append(_semantic_document(ref))
                 ref_pattern_idx.append(p_idx)
                 tokens, _ = _extract_concepts(ref)
                 ref_concept_sets.append(frozenset(tokens))
-
         self._ref_pattern_idx = ref_pattern_idx
         self._ref_concept_sets = ref_concept_sets
-
-        fit_corpus = ref_docs + [_semantic_document(a) for a in benign_anchors]
-        word_tfidf = TfidfVectorizer(
-            analyzer="word",
-            ngram_range=(1, 2),
-            sublinear_tf=True,
-            min_df=1,
-            token_pattern=r"(?u)\b\w+\b",
-        )
-        char_tfidf = TfidfVectorizer(
-            analyzer="char_wb",
-            ngram_range=(3, 5),
-            sublinear_tf=True,
-            min_df=1,
-        )
-        union = FeatureUnion(
-            [("word", word_tfidf), ("char", char_tfidf)],
-            transformer_weights={"word": 1.2, "char": 0.5},
-        )
-        n_docs = len(fit_corpus)
-        n_components = min(36, max(2, n_docs - 1))
-        self._embedder = Pipeline(
-            [
-                ("features", union),
-                ("svd", TruncatedSVD(n_components=n_components, random_state=42)),
-                ("norm", Normalizer(norm="l2")),
-            ]
-        )
-        self._embedder.fit(fit_corpus)
-        self._ref_embeddings: np.ndarray = self._embedder.transform(ref_docs)
-        self._benign_embeddings: np.ndarray = (
-            self._embedder.transform([_semantic_document(a) for a in benign_anchors])
-            if benign_anchors
-            else np.empty((0, n_components), dtype=np.float64)
-        )
+        return ref_docs
 
     def embed(self, text: str) -> np.ndarray:
         """Return a 1-D L2-normalised semantic embedding vector for ``text``."""
@@ -419,19 +453,20 @@ def load_pattern_library(path: Path = PATTERNS_FILE) -> tuple[list[ScamPattern],
     return patterns, list(raw.get("benign_anchors", []))
 
 
-_INDEX_LOCK = threading.Lock()
-
-
-@lru_cache(maxsize=1)
-def _build_index() -> SemanticPatternIndex:
+def build_index() -> SemanticPatternIndex:
+    """Fit a new index on the committed pattern library (training path)."""
     patterns, benign = load_pattern_library()
     return SemanticPatternIndex(patterns, benign)
 
 
 def _get_index() -> SemanticPatternIndex:
-    """Build the index once per process (thread-safe) and reuse it."""
-    with _INDEX_LOCK:
-        return _build_index()
+    """The process-wide index: loaded from build-time artifacts or fitted once (thread-safe).
+
+    See ``app.ml.local_models`` for the loading policy.
+    """
+    from app.ml.local_models import get_local_models
+
+    return get_local_models().semantic_index
 
 
 def match_semantic_patterns(

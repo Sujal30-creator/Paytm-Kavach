@@ -3,6 +3,7 @@
 Run locally with:  uv run uvicorn app.main:create_app --factory --reload
 """
 
+import logging
 import re
 import sys
 import time
@@ -30,6 +31,7 @@ from app.core.limits import ConcurrencyGuard, LiveAdmission, SlidingWindowRateLi
 from app.core.logging import configure_logging, get_logger, log_event
 from app.core.middleware import BodyLimitMiddleware, RequestContextMiddleware
 from app.db.engine import build_engine
+from app.ml.local_models import ModelLoadError
 from app.ml.warmup import warm_up_local_models
 from app.repositories.incidents import InMemoryIncidentRepository
 from app.repositories.memory import InMemoryRepository
@@ -162,15 +164,33 @@ def create_app(
             ai_provider=settings.ai_provider,
             persistence_mode=settings.persistence_mode,
         )
-        if settings.ml_warmup_on_startup:
-            # Train the local text models in a worker thread before serving, so no customer
-            # request pays for training and the event loop is never blocked by it.
+        policy = settings.effective_ml_artifact_policy
+        if settings.ml_warmup_on_startup or policy == "required":
+            # Prepare the local text models in a worker thread before serving, so no customer
+            # request pays for it and the event loop is never blocked. With "required" this
+            # always runs: missing or invalid build artifacts stop startup instead of training.
             started = time.perf_counter()
-            await anyio.to_thread.run_sync(warm_up_local_models)
+            try:
+                models = await anyio.to_thread.run_sync(warm_up_local_models, policy)
+            except ModelLoadError as exc:
+                log_event(
+                    logger, "ml.artifacts_unavailable", level=logging.ERROR, reason=exc.reason
+                )
+                raise
+            if models.rejected_reason:
+                log_event(
+                    logger,
+                    "ml.artifacts_rejected",
+                    level=logging.WARNING,
+                    reason=models.rejected_reason,
+                )
             log_event(
                 logger,
                 "ml.warmup_completed",
                 duration_ms=round((time.perf_counter() - started) * 1000),
+                source=models.source,
+                policy=policy,
+                load_ms=models.duration_ms,
             )
         try:
             yield

@@ -39,6 +39,10 @@ R = required, O = optional (default applies), – = not used.
 | `AI_MAX_CONCURRENCY` | – | O | – | O | 4 | 1–32; live AI only, per process | no | – |
 | `AI_RATE_LIMIT_PER_MINUTE` | – | O | – | R | 20 | 0–600; live only, per process (not a spending cap); must be > 0 for Gemini in staging/production | no | 20 |
 | `INCIDENT_MAX_AI_DRAFTS` | O | O | O | O | 3 | 1–10 per incident | no | 3 |
+| `ML_MAX_CONCURRENCY` | O | O | O | O | 2 | 1–8 local ML checks at once (worker threads), per process | no | – |
+| `ML_MAX_PENDING` | O | O | O | O | 32 | 0–256 waiting before 503 `service_busy` | no | – |
+| `ML_RATE_LIMIT_PER_MINUTE` | O | O | O | O | 600 | 0–10000 local ML requests per minute, process-wide (0 disables) | no | – |
+| `ML_WARMUP_ON_STARTUP` | O | O | O | O | true | train the local text models at startup | no | – |
 | `LOG_LEVEL` | O | O | O | O | `INFO` | `DEBUG` … `CRITICAL` | no | `INFO` |
 | `ANALYSIS_RETENTION_HOURS` | O | O | O | O | 24 | 1–168 | no | – |
 | `MEMORY_MAX_RECORDS` | O | – | O | – | 1000 | 10–100000; oldest evicted first | no | – |
@@ -64,6 +68,12 @@ Render-only (runtime image selection, not read by the app):
 | `NEXT_PUBLIC_API_BASE_URL` | O | R | **R** | **R** | `http://localhost:8000` | backend origin, no trailing slash, no `/api/v1` (the app appends it); **https** for hosted; inlined into the browser bundle at build time, so it is public | no (public) | `http://127.0.0.1:8000` (B), `https://<service>.onrender.com` (C) |
 
 The frontend needs no database URL, Gemini key or other secret. Vercel must not be given any backend secret.
+On Vercel (`VERCEL=1`) the `prebuild` guard stops the build unless `NEXT_PUBLIC_API_BASE_URL` is an `https://`
+origin with no path, query or fragment and not localhost or loopback. `VERCEL` is set by Vercel itself; do not set it
+by hand.
+
+**Public demo (C), must stay absent on Render:** `GEMINI_API_KEY`, `GEMINI_MODEL`, `DATABASE_URL`, `TEST_DATABASE_URL`
+and any `KAVACH_*` test variable. `render.yaml` fixes `AI_PROVIDER=mock` and `PERSISTENCE_MODE=memory`.
 
 Test-only (never on a hosted service): `TEST_DATABASE_URL` (loopback `kavach_test` only) and the `KAVACH_*` browser
 suite variables (`frontend/scripts/browser/README.md`).

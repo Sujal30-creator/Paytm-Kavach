@@ -1,4 +1,4 @@
-# Deployment guide (Phase 6E.1, prepared, not deployed)
+# Deployment guide (Phase 6E.1, updated for the AI/ML release in 6E.2A; prepared, not deployed)
 
 How to deploy Paytm Kavach: backend on Render, frontend on Vercel, optional Supabase PostgreSQL and Gemini. **Nothing
 has been deployed.** Platform facts below were read from the official documentation on 17 December 2026 (links in
@@ -30,8 +30,21 @@ PREVENT, PROTECT and RESOLVE screen. The live demo shows real Gemini behaviour w
   `requires-python >=3.11`). Render reads `.python-version` from the **repository root**, and this file is in
   `backend/`, so set `PYTHON_VERSION` to a fully qualified 3.11 release (`render.yaml` uses `3.11.11`). [render-python]
   The exact patch 3.11.11 was not installed locally; 3.11.17 was.
-- All runtime files are under `backend/app/` (prompts, mock fixtures, merchants, guidance, resources). Files outside
-  `backend/` (`docs/examples`, `.gitignore`, `frontend/scripts/browser/fixtures.json`) are needed only by tests.
+- All runtime files are under `backend/app/` and tracked in Git: prompts, mock fixtures (including
+  `pay_refund_collect_2000.json`), `core/synthetic_merchants.json`, `core/synthetic_handles.json`, guidance and
+  resources, and the local ML data `ml/data/scam_dataset.json` and `ml/scam_patterns.json` (synthetic customer
+  profiles are in `ml/personas.py`). Files outside `backend/` (`docs/examples`, `.gitignore`,
+  `frontend/scripts/browser/fixtures.json`) are needed only by tests. Verified in 6E.2A by running the production
+  install from a `git archive` of `backend/` alone.
+- **Local ML (6E.2A).** `scikit-learn` and `numpy` are runtime dependencies (locked 1.9.1 and 2.4.6 for Python 3.11;
+  `scipy`, `joblib` and `threadpoolctl` come with them). They are installed by `--no-dev`; the production virtual
+  environment is about 215 MB. No model file is downloaded: the text models are trained from the bundled JSON at
+  startup (`ML_WARMUP_ON_STARTUP=true`, measured about 0.2 s after imports), and Isolation Forest models are fitted on
+  first use per synthetic profile and cached. Measured locally with the exact start command (loopback): about 7 s
+  from process start to the first `/health` 200 on a cold first run, and about 205 MB resident memory after a full
+  smoke test, within the 512 MB of a Free instance (**unverified on Render** until deployed). The ML checks run in
+  2 worker threads with a process-wide limit of 600 per minute (`ML_*` settings); like the AI limits these are per
+  process.
 - `uv sync --locked --no-dev` installs the runtime set only (verified: pytest, ruff and httpx absent; FastAPI,
   Uvicorn, Pydantic Settings, google-genai, Pillow, python-multipart, SQLAlchemy, asyncpg and Alembic present; the
   Gemini provider module imports).
@@ -49,7 +62,9 @@ PREVENT, PROTECT and RESOLVE screen. The live demo shows real Gemini behaviour w
 ### Free plan behaviour [render-free]
 
 A Free web service spins down after 15 minutes without inbound traffic and takes about a minute to spin up; memory
-mode then starts empty. Render may restart a Free service at any time, and may suspend one that initiates
+mode then starts empty: analyses, assessments, incidents and drafts from before are gone (a page showing an old result
+gets "not found" and the customer starts again), and the ML models are retrained at startup. Memory storage is per
+process and capped at `MEMORY_MAX_RECORDS` (oldest evicted first). Render may restart a Free service at any time, and may suspend one that initiates
 uncommonly high outbound traffic (external APIs or databases). Free services have no shell or one-off jobs. 750 Free
 instance hours per workspace per month. For the public demo this is acceptable; open the site a few minutes before a
 judging session. A paid instance avoids spin-down (pricing not reviewed here).
@@ -57,7 +72,8 @@ judging session. A paid instance avoids spin-down (pricing not reviewed here).
 ### Settings
 
 Use the Blueprint (`render.yaml` at the repository root): Render Dashboard, **New > Blueprint**, select the repository
-and the branch to deploy (`main` once the release is merged there, per the Git workflow). It creates:
+and the branch to deploy (`testing-branch` for this release, or `main` once the release is merged there, per the Git
+workflow). It creates:
 
 | Setting | Value |
 |---|---|
@@ -82,8 +98,12 @@ values on **New > Web Service**.
   frontend.
 - `NEXT_PUBLIC_API_BASE_URL` is inlined at **build time** (verified: a build with `https://kavach-api.example.invalid`
   contains only that origin). Changing it requires a new deployment.
-- **Without it the build still succeeds and points at `http://localhost:8000`** (verified). A hosted site would then
-  fail every request with "Kavach is not reachable". See [Approval items](#items-for-developer-approval).
+- **Build guard (6E.2A, implemented).** `npm run build` runs `prebuild` (`scripts/check-api-base-url.mjs`) first. On
+  Vercel (`VERCEL=1`) it stops the build with a clear message when `NEXT_PUBLIC_API_BASE_URL` is missing, not a URL,
+  not `https://`, a localhost or loopback address, or has a path (such as `/api/v1`), query, fragment or credentials.
+  Local builds, loopback browser tests and local production builds are unchanged; `KAVACH_REQUIRE_PUBLIC_API=1`
+  applies the hosted rules locally. Verified: missing, `/api/v1` and loopback values fail; a synthetic
+  `https://kavach-api-demo.onrender.com` builds and is the only API origin in the bundle.
 - The backend URL must be **https** (a page served over https cannot call an http API). Render serves https on
   `onrender.com`. [render-web]
 - `next.config.ts` enables `cacheComponents`, `partialPrefetching` and an experimental Turbopack option. The production
@@ -100,8 +120,9 @@ values on **New > Web Service**.
 | Framework Preset | Next.js |
 | Root Directory | `frontend` [vercel-monorepo] |
 | Node.js Version | 24.x |
-| Install / Build / Output | preset defaults (package manager detected from `package-lock.json`; build `next build`). Do not override |
-| Production Branch | `main` (after merge) |
+| Install / Output | preset defaults (package manager detected from `package-lock.json`) |
+| Build Command | `npm run build` (runs the `prebuild` guard, then `next build`). If the dashboard shows a different default, override it with exactly this |
+| Production Branch | the branch being released (`testing-branch` for this release, or `main` once merged); the same branch as Render |
 | Environment variable | `NEXT_PUBLIC_API_BASE_URL=https://<render-service>.onrender.com` for **Production**. Do not set it for Preview unless that backend lists the preview origin in `CORS_ORIGINS` |
 
 Preview deployments get different URLs, so the backend blocks them (CORS); that is intended. Vercel's Standard
@@ -198,10 +219,7 @@ No timeout, retry or payment logic was changed.
 
 ## Items for developer approval
 
-1. **P1 (deployment): build guard for `NEXT_PUBLIC_API_BASE_URL`.** A hosted build without it silently targets
-   `http://localhost:8000` (verified). Proposal: a small `prebuild` check that fails the build on Vercel
-   (`VERCEL=1`) when the variable is missing or not `https://`. Not implemented. Until then, the Vercel environment
-   variable must be set before the first deployment and checked in the built site (hosted checklist).
+1. ~~Build guard for `NEXT_PUBLIC_API_BASE_URL`~~: implemented in 6E.2A (see [Frontend on Vercel](#frontend-on-vercel)).
 2. Backend authentication or a persistent global AI budget (options B–D), only if a public live link is required.
 3. A least-privilege database role for the hosted application.
 4. Optionally disable `/docs`, `/redoc` and `/openapi.json` in production (currently always on).

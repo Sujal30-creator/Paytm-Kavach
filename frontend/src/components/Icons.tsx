@@ -214,3 +214,28 @@ export function KavachMark(props: SVGProps<SVGSVGElement>) {
     </svg>
   );
 }
+
+export function ChartBarsIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Svg {...props}>
+      <path d="M4 20h16" />
+      <path d="M7 16v-3M12 16V9M17 16V5" />
+    </Svg>
+  );
+}
+
+export function DirectionIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Svg {...props}>
+      <path d="M4 8h13l-3-3M20 16H7l3 3" />
+    </Svg>
+  );
+}
+
+export function RupeeIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Svg {...props}>
+      <path d="M7 5h10M7 9h10M10 5c3 0 5 1.6 5 4s-2 4-5 4H8l7 6" />
+    </Svg>
+  );
+}

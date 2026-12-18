@@ -55,6 +55,8 @@ import { RequestStep, type BackendMode } from "./RequestStep";
 import { ResultStep, leadReason } from "./ResultStep";
 import { buildUnifiedView, type CheckResult, type MessageChecks } from "@/lib/unifiedAssessmentView";
 import { UNIFIED_COPY } from "@/lib/unifiedCopy";
+import { findScenario, scenarioCheckout, SCENARIO_COPY } from "@/lib/guidedScenarios";
+import { PROTECTION_CHECK_COPY } from "@/lib/protectionCheckCopy";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 
 
@@ -100,6 +102,8 @@ interface PaymentJourneyProps {
   backendMode: BackendMode;
   /** A sample that was chosen on the home screen. It fills in the message only. */
   initialSampleId: string | null;
+  /** A guided scenario: synthetic input plus a checkout suggestion the customer applies explicitly. */
+  initialScenarioId?: string | null;
   /** True while the customer has entered something worth protecting from an accidental reset. */
   onDirtyChange: (dirty: boolean) => void;
   /** True while a request is running or the microphone is open (the language switch is locked meanwhile). */
@@ -142,6 +146,7 @@ export function PaymentJourney({
   initialMode,
   backendMode,
   initialSampleId,
+  initialScenarioId = null,
   onDirtyChange,
   onActivityChange,
   onBackendTrouble,
@@ -151,6 +156,12 @@ export function PaymentJourney({
   onGetHelp,
 }: PaymentJourneyProps) {
   const initialSample = findSample(initialSampleId);
+  const scenario = findScenario(initialScenarioId);
+  const [scenarioImage, setScenarioImage] = useState<"idle" | "loading" | "failed">(
+    scenario?.start.kind === "image" ? "loading" : "idle",
+  );
+  /** Asked before a scenario suggestion replaces values the customer entered. */
+  const [scenarioConfirmOpen, setScenarioConfirmOpen] = useState(false);
 
   const [step, setStep] = useState<JourneyStep>("request");
   const [mode, setMode] = useState<InputMode>(initialMode);
@@ -195,6 +206,32 @@ export function PaymentJourney({
   const [failure, setFailure] = useState<FailureKey | null>(null);
 
   const screenshot = useScreenshotPreview();
+
+  // The screenshot scenario loads its synthetic image through the normal upload checks (same origin, no API call).
+  // The customer still presses "Check" to analyse it.
+  const scenarioImagePath = scenario?.start.kind === "image" ? scenario.start.imagePath : null;
+  const scenarioImageName = scenario?.start.kind === "image" ? scenario.start.fileName : null;
+  const selectScenarioFile = screenshot.selectFile;
+  useEffect(() => {
+    if (!scenarioImagePath || !scenarioImageName) return;
+    let cancelled = false;
+    fetch(scenarioImagePath)
+      .then((response) => (response.ok ? response.blob() : Promise.reject(new Error(String(response.status)))))
+      .then((blob) => {
+        if (cancelled) return;
+        const file = new File([blob], scenarioImageName, { type: "image/png" });
+        if (checkImageFile(file).ok) {
+          selectScenarioFile(file);
+          setScenarioImage("idle");
+        } else setScenarioImage("failed");
+      })
+      .catch(() => {
+        if (!cancelled) setScenarioImage("failed");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [scenarioImagePath, scenarioImageName, selectScenarioFile]);
   const cooldown = useCooldown();
   const requestLock = useRef(false);
   const controllerRef = useRef<AbortController | null>(null);
@@ -727,6 +764,47 @@ export function PaymentJourney({
     goTo("checkout", focus);
   }
 
+  /** Apply the scenario's checkout suggestion (amount, recipient, synthetic profile, payment action). */
+  function applyScenarioSuggestion() {
+    const checkout = scenarioCheckout(scenario);
+    if (!checkout) return;
+    setAmount(checkout.amount);
+    setAmountProblem(null);
+    if (checkout.merchantId) {
+      setRecipientMode("merchant");
+      setMerchantId(checkout.merchantId);
+      setHandle("");
+    } else if (checkout.handle) {
+      setRecipientMode("handle");
+      setMerchantId("");
+      setHandle(checkout.handle);
+    } else {
+      setRecipientMode("none");
+      setMerchantId("");
+      setHandle("");
+    }
+    setHandleProblem(false);
+    setSelectedProfileId(checkout.profileId ?? "");
+    setSimulatedAction(checkout.action ?? "pay_debit");
+    setAssessment(null);
+    setAnomaly(NOT_RUN_CHECK);
+    setImpersonation(NOT_RUN_CHECK);
+    setIntentCheck(NOT_RUN_CHECK);
+  }
+
+  function requestScenarioSuggestion() {
+    const checkout = scenarioCheckout(scenario);
+    if (!checkout) return;
+    const entered = amount.trim() !== "" || handle.trim() !== "" || merchantId !== "" || selectedProfileId !== "";
+    const same =
+      amount === checkout.amount &&
+      merchantId === (checkout.merchantId ?? "") &&
+      handle === (checkout.handle ?? "") &&
+      selectedProfileId === (checkout.profileId ?? "");
+    if (entered && !same) setScenarioConfirmOpen(true);
+    else applyScenarioSuggestion();
+  }
+
   function useSuggestedPayment() {
     if (!suggestionSample) return;
     setAmount(suggestionSample.suggestedAmount ?? "");
@@ -747,6 +825,36 @@ export function PaymentJourney({
   const textProblem = !messageCheck.ok && (messageCheck.reason === "too_long" || emptyAttempt) ? messageCheck.reason : null;
   const suggestedMerchantName =
     merchants.find((merchant) => merchant.merchant_id === suggestionSample?.suggestedMerchantId)?.display_name ?? "";
+
+  // A scenario suggestion is offered only while the scenario's own input is still the one analysed.
+  const scenarioCheckoutValues = scenarioCheckout(scenario);
+  const scenarioInputIntact =
+    scenario?.start.kind === "text"
+      ? analysis?.input_type === "text" && sampleUnchanged && selectedSampleId === scenario.start.sampleId
+      : scenario?.start.kind === "image"
+        ? analysis?.input_type === "image" && screenshot.file?.name === scenario.start.fileName
+        : false;
+  const sc = SCENARIO_COPY[language];
+  const scenarioSuggestion =
+    scenarioCheckoutValues && scenarioInputIntact
+      ? {
+          amountText: formatMoneyDisplay(scenarioCheckoutValues.amount, "INR"),
+          merchantName:
+            (scenarioCheckoutValues.merchantId
+              ? merchants.find((m) => m.merchant_id === scenarioCheckoutValues.merchantId)?.display_name
+              : scenarioCheckoutValues.handle) ?? "",
+          onUse: requestScenarioSuggestion,
+          lead: sc.suggestionLead,
+          extras: [
+            ...(scenarioCheckoutValues.profileId
+              ? [sc.profile(profiles.find((p) => p.profile_id === scenarioCheckoutValues.profileId)?.[language === "hi" ? "display_name_hi" : "display_name"] ?? scenarioCheckoutValues.profileId)]
+              : []),
+            ...(scenarioCheckoutValues.action && scenarioCheckoutValues.action !== "pay_debit"
+              ? [sc.action(PROTECTION_CHECK_COPY[language].actionOptions[scenarioCheckoutValues.action].title)]
+              : []),
+          ],
+        }
+      : null;
 
   const waiting = cooldown.remainingSeconds > 0;
   const failureText =
@@ -786,6 +894,11 @@ export function PaymentJourney({
       ) : null}
       {step === "request" && busyKind === "analyse" ? (
         <AnalysisLoading copy={copy} mode={mode} backendMode={backendMode} onCancel={cancelAnalysis} />
+      ) : null}
+      {step === "request" && scenarioImage !== "idle" ? (
+        <p className="k-hint k-scenario-note" role="status">
+          {scenarioImage === "loading" ? SCENARIO_COPY[language].imageLoading : SCENARIO_COPY[language].imageFailed}
+        </p>
       ) : null}
       {step === "request" && busyKind !== "analyse" ? (
         <RequestStep
@@ -912,13 +1025,15 @@ export function PaymentJourney({
             setIntentCheck(NOT_RUN_CHECK);
           }}
           suggestion={
-            suggestionSample?.suggestedAmount
-              ? {
-                  amountText: formatMoneyDisplay(suggestionSample.suggestedAmount, "INR"),
-                  merchantName: suggestedMerchantName,
-                  onUse: useSuggestedPayment,
-                }
-              : null
+            scenarioSuggestion
+              ? scenarioSuggestion
+              : suggestionSample?.suggestedAmount
+                ? {
+                    amountText: formatMoneyDisplay(suggestionSample.suggestedAmount, "INR"),
+                    merchantName: suggestedMerchantName,
+                    onUse: useSuggestedPayment,
+                  }
+                : null
           }
           busy={busy}
           submitDisabled={waiting}
@@ -975,6 +1090,18 @@ export function PaymentJourney({
           }
         />
       ) : null}
+      <ConfirmDialog
+        open={scenarioConfirmOpen}
+        title={sc.replaceTitle}
+        body={sc.replaceBody}
+        confirmLabel={sc.replaceConfirm}
+        cancelLabel={sc.replaceCancel}
+        onConfirm={() => {
+          setScenarioConfirmOpen(false);
+          applyScenarioSuggestion();
+        }}
+        onCancel={() => setScenarioConfirmOpen(false)}
+      />
       <ConfirmDialog
         open={demoConfirmOpen}
         title={UNIFIED_COPY[language].demoDialog.title}

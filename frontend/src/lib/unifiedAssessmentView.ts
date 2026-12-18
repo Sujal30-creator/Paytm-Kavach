@@ -108,6 +108,13 @@ export interface UnifiedView {
   pending: CheckKey[];
   /** Whether the anomaly panel should describe the amount comparison, and how. */
   amountComparison: "not_compared" | "match" | "differ";
+  /**
+   * Why the deterministic check could not compare amounts, when both responses say so:
+   * "direction_not_comparable" only when the direction conflict leads, the backend returned
+   * insufficient_information with insufficient_payment_context / no_payment_request, and the intent check reported
+   * money expected in (CREDIT) and the selected action sending money out (DEBIT). Otherwise null.
+   */
+  comparisonContext: "direction_not_comparable" | null;
 }
 
 const ORDER: FindingKind[] = ["direction_conflict", "lookalike_recipient", "unusual_amount", "message_pressure"];
@@ -260,7 +267,16 @@ export function buildUnifiedView(input: UnifiedInput): UnifiedView {
     ),
   );
 
+  const directionNotComparable =
+    primary === "direction_conflict" &&
+    outcome === "insufficient_information" &&
+    intent !== null &&
+    intent.expected_direction === "CREDIT" &&
+    intent.proposed_direction === "DEBIT" &&
+    view.reasons.some((r) => r.code === "insufficient_payment_context" && r.reason === "no_payment_request");
+
   return {
+    comparisonContext: directionNotComparable ? "direction_not_comparable" : null,
     primary: outcome === "confirmation_required" ? "deterministic" : primary,
     tone,
     findings: outcome === "confirmation_required" ? [] : findings,

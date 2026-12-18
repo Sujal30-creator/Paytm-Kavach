@@ -287,3 +287,43 @@ describe("unified assessment view: money is never recomputed", () => {
     assert.equal(buildUnifiedView(input(strongOverpayment())).amountComparison, "differ");
   });
 });
+
+describe("unified assessment view: refund direction context (6F.2)", () => {
+  /** The real refund response: insufficient_information because the message does not ask for a payment. */
+  const refundAssessment = () =>
+    assessment({
+      outcome: "insufficient_information",
+      amounts: { expected: null, proposed: { amount: "2000.00", currency: "INR" }, comparison: null },
+      recipient: { status: "not_comparable", reason: "expected_missing", expected: null, proposed: null },
+      signals: [
+        { code: "recipient_not_comparable", severity: "info", reason: "expected_missing", details: {} },
+        { code: "insufficient_payment_context", severity: "info", reason: "no_payment_request", details: {} },
+      ],
+    });
+
+  it("explains why amounts were not compared only when both responses support it", () => {
+    const a = refundAssessment();
+    const u = buildUnifiedView(input(a, { intent: done(intent("mismatch")) }));
+    assert.equal(u.primary, "direction_conflict", "the direction conflict still leads");
+    assert.equal(u.comparisonContext, "direction_not_comparable");
+    assert.equal(a.outcome, "insufficient_information", "the backend outcome is unchanged");
+  });
+
+  it("no context for other reasons the backend could not compare", () => {
+    const u = buildUnifiedView(input(insufficient(), { intent: done(intent("mismatch")) }));
+    assert.equal(u.primary, "direction_conflict");
+    assert.equal(u.comparisonContext, null, "no_requested_amount is a different reason: no invented explanation");
+  });
+
+  it("no context without a completed CREDIT→DEBIT intent mismatch", () => {
+    assert.equal(buildUnifiedView(input(refundAssessment())).comparisonContext, null);
+    assert.equal(buildUnifiedView(input(refundAssessment(), { intent: unavailable() })).comparisonContext, null);
+    assert.equal(buildUnifiedView(input(refundAssessment(), { intent: done(intent("consistent", "NONE")) })).comparisonContext, null);
+    const debitBoth = { ...intent("mismatch"), expected_direction: "DEBIT" } as IntentCheckResponse;
+    assert.equal(buildUnifiedView(input(refundAssessment(), { intent: done(debitBoth) })).comparisonContext, null);
+  });
+
+  it("no context when a deterministic warning leads", () => {
+    assert.equal(buildUnifiedView(input(strongOverpayment(), { intent: done(intent("mismatch")) })).comparisonContext, null);
+  });
+});

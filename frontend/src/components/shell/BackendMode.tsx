@@ -1,4 +1,5 @@
 import type { Copy } from "@/lib/copy";
+import type { ReadinessPhase } from "@/lib/readiness";
 import type { ReadinessResponse } from "@/lib/types";
 
 /**
@@ -6,8 +7,18 @@ import type { ReadinessResponse } from "@/lib/types";
  * not claim that a live AI request will succeed, and it shows no infrastructure detail.
  * `readiness` is undefined while the first check is pending and null when the backend could not be reached.
  */
-export function BackendMode({ copy, readiness }: { copy: Copy; readiness: ReadinessResponse | null | undefined }) {
+export function BackendMode({
+  copy,
+  readiness,
+  phase,
+}: {
+  copy: Copy;
+  readiness: ReadinessResponse | null | undefined;
+  /** While a bounded readiness period is still running, "unreachable" is not reported as final. */
+  phase?: ReadinessPhase;
+}) {
   if (readiness === undefined) return null;
+  if (readiness === null && (phase === "checking" || phase === "waiting")) return null;
   let label: string;
   if (readiness === null) label = copy.header.modeUnavailable;
   else if (readiness.status !== "ready") label = copy.header.modeNotReady;

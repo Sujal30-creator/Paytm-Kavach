@@ -1,11 +1,12 @@
 // Runs the browser suites one after another: node scripts/browser/run-all.mjs [suite ...]
-// Default order: prevent, protect, protect-edit, resolve, journeys, responsive, unified. Exit code 1 if any suite failed.
+// Default order: prevent, protect, protect-edit, resolve, journeys, responsive, unified, guided, readiness.
+// Exit code 1 if any suite failed.
 import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const ALL = ["prevent", "protect", "protect-edit", "resolve", "journeys", "responsive", "unified"];
+const ALL = ["prevent", "protect", "protect-edit", "resolve", "journeys", "responsive", "unified", "guided", "readiness"];
 const suites = process.argv.length > 2 ? process.argv.slice(2) : ALL;
 let failed = 0;
 for (const suite of suites) {

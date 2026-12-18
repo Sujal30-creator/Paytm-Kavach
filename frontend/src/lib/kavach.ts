@@ -370,7 +370,8 @@ export const draftIncident = (incidentId: string, body: DraftRequest, signal?: A
 /**
  * GET /api/v1/health/ready. The backend answers 503 with the same readiness body when it is not ready, so that
  * body is returned as data for both statuses. Returns null when the backend cannot be reached or answers
- * with anything else. It is called once when the app opens and after a connection failure, never on a timer.
+ * with anything else. One call is one attempt. Repeats are bounded and scheduled only by `readiness.ts`
+ * (when the app opens, on "Try again", and after a connection failure), never on an open-ended timer.
  */
 export async function getReadiness(signal?: AbortSignal): Promise<ReadinessResponse | null> {
   const controller = new AbortController();

@@ -39,7 +39,14 @@ interface CheckoutStepProps {
   simulatedAction?: SimulatedActionKind;
   onSimulatedActionChange?: (action: SimulatedActionKind) => void;
   /** A sample's synthetic demo suggestion. It is applied only when the customer presses its button. */
-  suggestion: { amountText: string; merchantName: string; onUse: () => void } | null;
+  suggestion: {
+    amountText: string;
+    merchantName: string;
+    onUse: () => void;
+    /** A guided scenario's own explanation and extra settings (synthetic profile, payment action). */
+    lead?: string;
+    extras?: string[];
+  } | null;
   busy: boolean;
   submitDisabled: boolean;
   onSubmit: () => void;
@@ -137,8 +144,15 @@ export function CheckoutStep({
           {suggestion ? (
             <div className="k-suggestion" role="group" aria-label={t.suggestionTitle}>
               <p className="k-chip k-chip--info">{t.suggestionTitle}</p>
-              <p className="k-hint">{t.suggestionLead}</p>
+              <p className="k-hint">{suggestion.lead ?? t.suggestionLead}</p>
               <p className="k-suggestion__value">{t.suggestionBody(suggestion.amountText, suggestion.merchantName)}</p>
+              {suggestion.extras?.length ? (
+                <ul className="k-suggestion__extras">
+                  {suggestion.extras.map((line) => (
+                    <li key={line}>{line}</li>
+                  ))}
+                </ul>
+              ) : null}
               <Button variant="secondary" disabled={busy} onClick={suggestion.onUse}>
                 {t.suggestionAction}
               </Button>

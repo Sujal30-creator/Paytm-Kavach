@@ -32,6 +32,15 @@ const en = {
     modeNotReady: "Service starting",
     modeLabel: "Backend mode",
   },
+  readiness: {
+    waitingTitle: "Getting Kavach ready. The first check may take a minute.",
+    waitingBody: "You can look around, read the notes and choose an example while you wait.",
+    unavailableTitle: "Kavach could not connect yet.",
+    unavailableBody:
+      "The service may still be starting, or the connection may be interrupted. Anything you have entered on this page is kept.",
+    retry: "Try again",
+    readyTitle: "Kavach is ready. You can run a check now.",
+  },
   reset: {
     title: "Start a new session?",
     body: "This clears everything on screen, including any incident you opened, and starts a new demo session. Records already saved on the demo server are not deleted by this: they stop being available when they expire, and this browser will no longer open them.",
@@ -667,6 +676,15 @@ const hi: Copy = {
     modeUnavailable: "स्थिति उपलब्ध नहीं",
     modeNotReady: "सेवा शुरू हो रही है",
     modeLabel: "बैकएंड मोड",
+  },
+  readiness: {
+    waitingTitle: "कवच तैयार हो रहा है। पहली जाँच में लगभग एक मिनट लग सकता है।",
+    waitingBody: "इंतज़ार करते समय आप ऐप देख सकते हैं, जानकारी पढ़ सकते हैं और कोई उदाहरण चुन सकते हैं।",
+    unavailableTitle: "कवच से अभी जुड़ नहीं पाए।",
+    unavailableBody:
+      "सेवा शायद अभी शुरू हो रही है, या कनेक्शन में रुकावट है। इस पेज पर आपकी दर्ज की गई जानकारी सुरक्षित है।",
+    retry: "फिर प्रयास करें",
+    readyTitle: "कवच तैयार है। अब आप जाँच चला सकते हैं।",
   },
   reset: {
     title: "नया सत्र शुरू करें?",

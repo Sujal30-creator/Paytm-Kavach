@@ -16,6 +16,8 @@ export interface UnifiedCopy {
   notAccusation: string;
   alsoReview: string;
   deterministicHeading: string;
+  /** Shown under "Could not compare" only when comparisonContext is "direction_not_comparable". */
+  directionNotComparable: string;
   findingsHeading: string;
   findingsLead: string;
   levelLabel: { high: string; review: string };
@@ -81,6 +83,8 @@ const en: UnifiedCopy = {
   notAccusation: "This is a reason to check, not proof of fraud. Kavach does not block or make payments.",
   alsoReview: "Also review:",
   deterministicHeading: "Amount and recipient check",
+  directionNotComparable:
+    "Why there is no amount comparison: the message offers money to you, but the selected action would send money from you. These are not the same type of payment, so there is no requested payment to compare the amount with. The direction warning above is the main point to review.",
   findingsHeading: "Why Kavach is asking you to review this",
   findingsLead: "Each point below comes from the message and payment details you provided.",
   levelLabel: { high: "Important", review: "Worth checking" },
@@ -178,6 +182,8 @@ const hi: UnifiedCopy = {
   notAccusation: "यह जाँचने का कारण है, धोखाधड़ी का प्रमाण नहीं। कवच कोई भुगतान न रोकता है, न करता है।",
   alsoReview: "यह भी देखें:",
   deterministicHeading: "राशि और प्राप्तकर्ता की जाँच",
+  directionNotComparable:
+    "राशि की तुलना क्यों नहीं हुई: संदेश आपको पैसे देने की बात करता है, पर चुनी गई कार्रवाई से पैसे आपके खाते से जाएँगे। ये एक ही तरह के भुगतान नहीं हैं, इसलिए राशि की तुलना के लिए कोई माँगा गया भुगतान नहीं है। ऊपर दी गई दिशा की चेतावनी ही देखने वाली मुख्य बात है।",
   findingsHeading: "कवच आपसे यह जाँच क्यों करवा रहा है",
   findingsLead: "नीचे का हर बिंदु आपके दिए संदेश और भुगतान विवरण से है।",
   levelLabel: { high: "ज़रूरी", review: "देखने योग्य" },

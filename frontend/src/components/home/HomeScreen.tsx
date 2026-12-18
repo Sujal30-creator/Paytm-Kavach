@@ -1,18 +1,23 @@
 "use client";
 
 import {
+  AlertCircleIcon,
+  ChartBarsIcon,
   CheckIcon,
+  DirectionIcon,
   ChevronDownIcon,
   DocumentIcon,
   LifebuoyIcon,
   LockIcon,
   MessageIcon,
+  RupeeIcon,
   ShieldIcon,
   UploadImageIcon,
 } from "@/components/Icons";
+import { useState } from "react";
 import { Button } from "@/components/ui/Button";
-import { ANOMALY_COPY } from "@/lib/anomalyCopy";
 import type { Copy } from "@/lib/copy";
+import { GUIDED_SCENARIOS, SCENARIO_COPY, type GuidedScenario, type ScenarioIcon } from "@/lib/guidedScenarios";
 import { SAMPLE_MESSAGES } from "@/lib/samples";
 import type { Language } from "@/lib/types";
 
@@ -26,13 +31,47 @@ interface HomeScreenProps {
   onStartHelp: () => void;
   /** Opens the interactive personalised anomaly simulator. */
   onStartAnomalyDemo?: () => void;
+  /** Starts a guided scenario: it prepares synthetic input only; the customer runs every check. */
+  onStartScenario?: (scenario: GuidedScenario) => void;
   /** Present only while an incident from this session is held in memory. */
   resume?: { demoReference: string; onResume: () => void } | null;
 }
 
-export function HomeScreen({ copy, language, onStartCheck, onStartHelp, onStartAnomalyDemo, resume }: HomeScreenProps) {
+export function HomeScreen({ copy, language, onStartCheck, onStartHelp, onStartAnomalyDemo, onStartScenario, resume }: HomeScreenProps) {
   const home = copy.home;
-  const anomalyCopy = ANOMALY_COPY[language];
+  const sc = SCENARIO_COPY[language];
+  const [showAll, setShowAll] = useState(false);
+  const start = (scenario: GuidedScenario) => {
+    if (scenario.start.kind === "help") onStartHelp();
+    else if (scenario.start.kind === "simulator") onStartAnomalyDemo?.();
+    else onStartScenario?.(scenario);
+  };
+  const card = (scenario: GuidedScenario) => {
+    const c = scenario.copy[language];
+    return (
+      <li key={scenario.id}>
+        <button
+          type="button"
+          className="k-scenario"
+          data-scenario={scenario.id}
+          aria-label={`${c.title}. ${c.body} ${c.action}`}
+          onClick={() => start(scenario)}
+        >
+          <span className={`k-scenario__icon k-scenario__icon--${scenario.icon}`} aria-hidden="true">
+            <ScenarioGlyph icon={scenario.icon} />
+          </span>
+          <span className="k-scenario__text">
+            <span className="k-scenario__tag">{c.tag}</span>
+            <strong className="k-scenario__title">{c.title}</strong>
+            <span className="k-scenario__body">{c.body}</span>
+            <span className="k-scenario__action">{c.action} →</span>
+          </span>
+        </button>
+      </li>
+    );
+  };
+  const featured = GUIDED_SCENARIOS.filter((s) => s.featured);
+  const more = GUIDED_SCENARIOS.filter((s) => !s.featured);
 
   return (
     <div className="k-home">
@@ -92,6 +131,30 @@ export function HomeScreen({ copy, language, onStartCheck, onStartHelp, onStartA
             </ul>
           </details>
         </section>
+
+        {onStartScenario ? (
+          <section className="k-card k-scenarios" aria-labelledby="scenarios-heading">
+            <h2 id="scenarios-heading" className="k-h2">
+              {sc.heading}
+            </h2>
+            <p className="k-muted">{sc.lead}</p>
+            <ul className="k-scenarios__list">{featured.map(card)}</ul>
+            <ul id="scenarios-more" className="k-scenarios__list k-scenarios__list--more" hidden={!showAll}>
+              {more.map(card)}
+            </ul>
+            <button
+              type="button"
+              className="k-scenarios__toggle"
+              aria-expanded={showAll}
+              aria-controls="scenarios-more"
+              onClick={() => setShowAll((open) => !open)}
+            >
+              <span>{showAll ? sc.showFewer : sc.viewAll(GUIDED_SCENARIOS.length)}</span>
+              <ChevronDownIcon className="k-samples__chevron" aria-hidden="true" />
+            </button>
+            <p className="k-hint">{sc.note}</p>
+          </section>
+        ) : null}
 
         <section className="k-privacy" aria-labelledby="privacy-heading">
           <h2 id="privacy-heading" className="k-h3">
@@ -155,21 +218,29 @@ export function HomeScreen({ copy, language, onStartCheck, onStartHelp, onStartA
           </ul>
         </section>
 
-        {onStartAnomalyDemo ? (
-          <section className="k-card k-anomaly-entry" aria-labelledby="anomaly-entry-heading">
-            <h2 id="anomaly-entry-heading" className="k-h3">
-              {anomalyCopy.homeCardTitle}
-            </h2>
-            <p className="k-muted">{anomalyCopy.homeCardBody}</p>
-            <Button variant="secondary" block onClick={onStartAnomalyDemo}>
-              {anomalyCopy.homeCardAction}
-            </Button>
-          </section>
-        ) : null}
 
       </div>
     </div>
   );
+}
+
+function ScenarioGlyph({ icon }: { icon: ScenarioIcon }) {
+  switch (icon) {
+    case "amount":
+      return <RupeeIcon />;
+    case "pressure":
+      return <AlertCircleIcon />;
+    case "refund":
+      return <DirectionIcon />;
+    case "recipient":
+      return <ShieldIcon />;
+    case "chart":
+      return <ChartBarsIcon />;
+    case "screenshot":
+      return <UploadImageIcon />;
+    case "help":
+      return <LifebuoyIcon />;
+  }
 }
 
 function CoverageItem({

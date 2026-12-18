@@ -6,8 +6,8 @@ export const H = "document.querySelector('#view-help')";
 export const P = "document.querySelector('#view-payment')";
 export const helpH1 = (p) => p.ev(`${H}?.querySelector('h1')?.textContent ?? null`);
 export const helpText = (p) => p.ev(`${H}?.innerText ?? ''`);
-/** Recorded requests whose path matches `re`. */
-export const net = async (p, re) => (await p.net()).filter((e) => re.test(new URL(e.url).pathname));
+/** Recorded requests whose path matches `re` (relative same-origin URLs, such as the demo screenshot, are allowed). */
+export const net = async (p, re) => (await p.net()).filter((e) => re.test(new URL(e.url, "http://localhost").pathname));
 export async function waitFor(p, expr, ms = 8000) {
   const t0 = Date.now();
   while (Date.now() - t0 < ms) {

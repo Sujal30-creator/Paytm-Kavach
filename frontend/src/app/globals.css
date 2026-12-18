@@ -3460,3 +3460,60 @@ textarea::placeholder {
 .k-checks__item.is-unavailable, .k-checks__item.is-pending { color: var(--color-text-muted); }
 .k-checks__state { text-align: right; }
 .k-profile-facts { margin: var(--space-1) 0 0; padding-left: var(--space-5); font-size: var(--text-sm); color: var(--color-text-muted); }
+
+/* ------------------------------------------------------------ 6F.1 guided scenarios */
+.k-scenarios { display: flex; flex-direction: column; gap: var(--space-3); }
+.k-scenarios > .k-h2, .k-scenarios > .k-muted, .k-scenarios > .k-hint { margin: 0; }
+.k-scenarios__list {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; gap: var(--space-3);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+}
+.k-scenario {
+  display: flex; gap: var(--space-3); align-items: flex-start; width: 100%; height: 100%;
+  padding: var(--space-3) var(--space-4); text-align: left; font: inherit; color: var(--color-text);
+  background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md);
+  cursor: pointer; transition: border-color var(--duration-fast) var(--ease), box-shadow var(--duration-fast) var(--ease);
+}
+.k-scenario:hover { border-color: var(--color-blue-500); box-shadow: var(--shadow-sm); }
+.k-scenario:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+.k-scenario__icon {
+  flex: none; display: inline-flex; align-items: center; justify-content: center;
+  width: 2.25rem; height: 2.25rem; border-radius: var(--radius-full);
+  background: var(--color-blue-100); color: var(--color-navy-700);
+}
+.k-scenario__icon svg { width: 1.25rem; height: 1.25rem; }
+.k-scenario__text { display: flex; flex-direction: column; gap: 0.125rem; min-width: 0; }
+.k-scenario__tag { font-size: var(--text-xs); color: var(--color-text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+[lang="hi"] .k-scenario__tag { text-transform: none; letter-spacing: 0; }
+.k-scenario__title { font-size: var(--text-base); overflow-wrap: anywhere; }
+.k-scenario__body { font-size: var(--text-sm); color: var(--color-text-muted); overflow-wrap: anywhere; }
+.k-scenario__action { margin-top: var(--space-1); font-size: var(--text-sm); font-weight: 600; color: var(--color-action-link); }
+.k-suggestion__extras { margin: 0; padding-left: var(--space-5); font-size: var(--text-sm); }
+.k-scenario-note { margin: 0 0 var(--space-2); }
+@media (prefers-reduced-motion: reduce) { .k-scenario { transition: none; } }
+
+/* ------------------------------------------------------------ 6F.2 scenario toggle, readiness notice, refund context */
+.k-scenarios__toggle {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
+  width: 100%; min-height: var(--target); padding: var(--space-2) 0;
+  font: inherit; font-weight: 650; color: var(--color-action-link);
+  background: none; border: 0; border-top: 1px solid var(--color-border); cursor: pointer; text-align: left;
+}
+.k-scenarios__toggle:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+.k-scenarios__toggle .k-samples__chevron { flex: none; }
+.k-scenarios__toggle[aria-expanded="true"] .k-samples__chevron { transform: rotate(180deg); }
+.k-scenarios__list[hidden] { display: none; }
+.k-readiness-region:not(:empty) { margin-bottom: var(--space-4); }
+.k-readiness {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3);
+  padding: var(--space-3) var(--space-4); border: 1px solid var(--color-info-border); border-left-width: 4px;
+  border-radius: var(--radius-md); background: var(--color-info-bg); color: var(--color-info-text);
+}
+.k-readiness--unavailable { background: var(--color-warning-bg); border-color: var(--color-warning-border); color: var(--color-warning-text); }
+.k-readiness--ready { background: var(--color-positive-bg); border-color: var(--color-positive-border); }
+.k-readiness__text { flex: 1 1 14rem; min-width: 0; }
+.k-readiness__title { margin: 0; font-weight: 650; overflow-wrap: anywhere; }
+.k-readiness__text .k-hint { margin: var(--space-1) 0 0; color: inherit; }
+.k-readiness__spinner { flex: none; }
+.k-result__context { margin: var(--space-2) 0 0; }

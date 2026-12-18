@@ -220,6 +220,11 @@ export function ResultStep({
             {u.deterministicHeading}: <span className={`k-chip k-chip--${view.tone}`}>{t.badge[outcome]}</span>
           </h2>
           <p className="k-hint">{deterministicHeadline}</p>
+          {unified.comparisonContext === "direction_not_comparable" ? (
+            <p className="k-result__context" data-comparison-context="direction_not_comparable">
+              {u.directionNotComparable}
+            </p>
+          ) : null}
           <p className="k-result__body" lang={warning.language}>
             {warning.body}
           </p>

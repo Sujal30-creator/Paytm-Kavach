@@ -1,5 +1,6 @@
 "use client";
 
+import type { GuidedScenario } from "@/lib/guidedScenarios";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronLeftIcon } from "@/components/Icons";
 import { HomeScreen, type InputMode } from "@/components/home/HomeScreen";
@@ -8,14 +9,16 @@ import { AnomalySimulator } from "@/components/payment/AnomalySimulator";
 import { PaymentJourney, type PaymentContext } from "@/components/payment/PaymentJourney";
 import { AppHeader } from "@/components/shell/AppHeader";
 import { BackendMode } from "@/components/shell/BackendMode";
+import { ReadinessNotice } from "@/components/shell/ReadinessNotice";
+import { useBackendReadiness } from "@/components/shell/useBackendReadiness";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { cancelSpeech } from "@/lib/alerts";
 import { COPY } from "@/lib/copy";
-import { getReadiness, resetDemoSessionId } from "@/lib/kavach";
+import { resetDemoSessionId } from "@/lib/kavach";
 import type { IncidentLink } from "@/lib/incidentFacts";
 import type { IncidentResponse } from "@/lib/incidentTypes";
-import type { Language, ReadinessResponse } from "@/lib/types";
+import type { Language } from "@/lib/types";
 
 type View = "home" | "payment" | "help" | "anomaly";
 type PendingLeave = "new_session" | "home" | null;
@@ -31,6 +34,8 @@ interface JourneySeed {
   key: number;
   mode: InputMode;
   sampleId: string | null;
+  /** A guided scenario (synthetic input and a checkout suggestion), or null for a normal check. */
+  scenarioId: string | null;
 }
 
 /**
@@ -42,7 +47,7 @@ export function KavachApp() {
   const [language, setLanguage] = useState<Language>("en");
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [view, setView] = useState<View>("home");
-  const [seed, setSeed] = useState<JourneySeed>({ key: 0, mode: "text", sampleId: null });
+  const [seed, setSeed] = useState<JourneySeed>({ key: 0, mode: "text", sampleId: null, scenarioId: null });
   /** The payment journey stays mounted (hidden) while linked help is open, so the customer can go back to it. */
   const [paymentOpen, setPaymentOpen] = useState(false);
   const [helpSeed, setHelpSeed] = useState<HelpSeed | null>(null);
@@ -54,7 +59,7 @@ export function KavachApp() {
   const [helpDirty, setHelpDirty] = useState(false);
   const [helpActive, setHelpActive] = useState(false);
   const [pendingLeave, setPendingLeave] = useState<PendingLeave>(null);
-  const [readiness, setReadiness] = useState<ReadinessResponse | null | undefined>(undefined);
+  const { readiness, phase: readinessPhase, justBecameReady, recheck: refreshReadiness } = useBackendReadiness();
   const copy = COPY[language];
   const backendMode = readiness?.modes.ai_execution_mode ?? null;
   const previousView = useRef<View>("home");
@@ -69,18 +74,6 @@ export function KavachApp() {
     document.documentElement.lang = language;
   }, [language]);
 
-  // Check the backend mode once when the app opens. Never on a timer.
-  const refreshReadiness = useCallback(() => {
-    getReadiness().then(setReadiness);
-  }, []);
-  useEffect(() => {
-    const controller = new AbortController();
-    getReadiness(controller.signal).then((result) => {
-      if (!controller.signal.aborted) setReadiness(result);
-    });
-    return () => controller.abort();
-  }, []);
-
   // Move focus to the visible screen's heading when the view changes (not on the first render).
   useEffect(() => {
     if (previousView.current !== view) {
@@ -91,7 +84,18 @@ export function KavachApp() {
 
   function startCheck(mode: InputMode, sampleId?: string) {
     setJourneyDirty(false);
-    setSeed((current) => ({ key: current.key + 1, mode, sampleId: sampleId ?? null }));
+    setSeed((current) => ({ key: current.key + 1, mode, sampleId: sampleId ?? null, scenarioId: null }));
+    setPaymentOpen(true);
+    setView("payment");
+  }
+
+  /** A guided scenario opens a fresh payment check with its synthetic input; the customer runs every step. */
+  function startScenario(scenario: GuidedScenario) {
+    if (scenario.start.kind !== "text" && scenario.start.kind !== "image") return;
+    setJourneyDirty(false);
+    const sampleId = scenario.start.kind === "text" ? scenario.start.sampleId : null;
+    const mode: InputMode = scenario.start.kind === "image" ? "image" : "text";
+    setSeed((current) => ({ key: current.key + 1, mode, sampleId, scenarioId: scenario.id }));
     setPaymentOpen(true);
     setView("payment");
   }
@@ -124,7 +128,7 @@ export function KavachApp() {
     setPaymentOpen(false);
     setHelpSeed(null);
     setCurrentIncident(null);
-    setSeed((current) => ({ key: current.key + 1, mode: "text", sampleId: null }));
+    setSeed((current) => ({ key: current.key + 1, mode: "text", sampleId: null, scenarioId: null }));
     setView("home");
   }, []);
 
@@ -229,6 +233,7 @@ export function KavachApp() {
       </div>
 
       <main id="main-content" className="k-main">
+        <ReadinessNotice copy={copy} phase={readinessPhase} justBecameReady={justBecameReady} onRetry={refreshReadiness} />
         {view === "home" ? (
           <div id="view-home">
             <HomeScreen
@@ -237,6 +242,7 @@ export function KavachApp() {
               onStartCheck={startCheck}
               onStartHelp={() => startHelp(null)}
               onStartAnomalyDemo={() => setView("anomaly")}
+              onStartScenario={startScenario}
               resume={
                 currentIncident
                   ? { demoReference: currentIncident.demo_reference, onResume: () => startHelp(null, true) }
@@ -258,6 +264,7 @@ export function KavachApp() {
               initialMode={seed.mode}
               backendMode={backendMode}
               initialSampleId={seed.sampleId}
+              initialScenarioId={seed.scenarioId}
               onDirtyChange={setJourneyDirty}
               onActivityChange={setJourneyActive}
               onBackendTrouble={refreshReadiness}
@@ -302,7 +309,7 @@ export function KavachApp() {
 
       <footer className="k-footer">
         <p>{copy.footer}</p>
-        <BackendMode copy={copy} readiness={readiness} />
+        <BackendMode copy={copy} readiness={readiness} phase={readinessPhase} />
       </footer>
 
       <ConfirmDialog

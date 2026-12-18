@@ -5,6 +5,7 @@ from uuid import UUID
 
 from fastapi import Depends, Header, Request
 
+from app.core.compute import LocalComputeGate
 from app.core.config import Settings
 from app.core.container import AppContainer
 from app.core.errors import AppError
@@ -112,3 +113,12 @@ def get_incident_service(container: ContainerDep) -> IncidentService:
 
 
 IncidentServiceDep = Annotated[IncidentService, Depends(get_incident_service)]
+
+
+def get_compute_gate(container: ContainerDep) -> LocalComputeGate:
+    if container.compute_gate is None:
+        raise AppError("internal_error")
+    return container.compute_gate
+
+
+ComputeGateDep = Annotated[LocalComputeGate, Depends(get_compute_gate)]

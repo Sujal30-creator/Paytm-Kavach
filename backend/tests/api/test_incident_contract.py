@@ -5,6 +5,12 @@ from uuid import uuid4
 
 import pytest
 
+from tests.api.operations_contract import (
+    ALL_OPERATIONS,
+    ML_OPERATIONS,
+    MVP_OPERATIONS,
+    operations_of,
+)
 from tests.conftest import SESSION_A, SESSION_B, session_headers
 from tests.incident_api_helpers import (
     AI,
@@ -34,10 +40,13 @@ PHASE3 = {
 HTTP_METHODS = {"get", "post", "put", "patch", "delete", "options", "head"}
 
 
-def test_fourteen_http_operations_are_registered_not_fourteen_paths(make_settings):
-    paths = build_app(make_settings).openapi()["paths"]
+def test_nineteen_http_operations_are_registered_not_nineteen_paths(make_settings):
+    schema = build_app(make_settings).openapi()
+    paths = schema["paths"]
     operations = {(m, p) for p, item in paths.items() for m in item if m in HTTP_METHODS}
-    assert len(operations) == 14
+    assert len(operations) == 19
+    assert operations_of(schema) == ALL_OPERATIONS  # the exact method and path set
+    assert len(MVP_OPERATIONS) == 14 and len(ML_OPERATIONS) == 5
     assert len(paths) < len(operations)  # several paths carry more than one operation
     assert set(PHASE3) <= operations
 

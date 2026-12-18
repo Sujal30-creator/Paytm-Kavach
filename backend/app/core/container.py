@@ -36,6 +36,7 @@ class AppContainer:
     image_processor: Any | None = None  # ImageProcessor: bounded screenshot processing
     payment_repository: Any | None = None  # PaymentRepository (Phase 2)
     incident_repository: Any | None = None  # IncidentRepository (Phase 3)
+    compute_gate: Any | None = None  # LocalComputeGate: bounded off-loop local ML checks
 
     async def aclose(self) -> None:
         for resource in (
@@ -59,6 +60,7 @@ def build_container(
     retry_policy: Any | None = None,
     payment_repository: Any | None = None,
     incident_repository: Any | None = None,
+    compute_gate: Any | None = None,
 ) -> AppContainer:
     """Build the container, refusing capabilities that do not exist in this build.
 
@@ -85,4 +87,5 @@ def build_container(
         retry_policy=retry_policy,
         payment_repository=payment_repository,
         incident_repository=incident_repository,
+        compute_gate=compute_gate,
     )

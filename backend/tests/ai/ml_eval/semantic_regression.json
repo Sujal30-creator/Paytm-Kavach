@@ -1,0 +1,272 @@
+{
+ "description": "Regression examples for Feature 3 from the 6E.AI.1 audit. Library references are checked separately at run time.",
+ "version": "2026-12-18",
+ "records": [
+  {
+   "id": "srg-p1",
+   "kind": "paraphrase",
+   "language": "en",
+   "expected_pattern": "fake_kyc_verification",
+   "text": "Notice from your wallet team: identity papers expired. Upload them via this link before 6 pm or the wallet stops working."
+  },
+  {
+   "id": "srg-p2",
+   "kind": "paraphrase",
+   "language": "en",
+   "expected_pattern": "electricity_disconnection_scare",
+   "text": "Final notice from the power board: supply to your house ends at 9:30 pm today unless you clear dues by calling officer Ravi."
+  },
+  {
+   "id": "srg-p3",
+   "kind": "paraphrase",
+   "language": "en",
+   "expected_pattern": "fake_refund_or_reward",
+   "text": "Your tax return excess of Rs 3,140 is pending. Pay a Rs 99 release charge to get it credited."
+  },
+  {
+   "id": "srg-p4",
+   "kind": "paraphrase",
+   "language": "en",
+   "expected_pattern": "fake_customer_support",
+   "text": "Hello, I am calling from the app's helpdesk about your stuck transaction. Please install the screen sharing app I send."
+  },
+  {
+   "id": "srg-p5",
+   "kind": "paraphrase",
+   "language": "en",
+   "expected_pattern": "government_legal_impersonation",
+   "text": "Customs officer here. A package in your name contains illegal items. Transfer a security amount now to avoid a case."
+  },
+  {
+   "id": "srg-p6",
+   "kind": "paraphrase",
+   "language": "en",
+   "expected_pattern": "job_task_advance_fee",
+   "text": "Hiring now: review hotels online from your phone and make 3000 a day. Starter kit deposit Rs 499."
+  },
+  {
+   "id": "srg-p7",
+   "kind": "paraphrase",
+   "language": "en",
+   "expected_pattern": "investment_high_returns",
+   "text": "Join our private stock tips circle. Members made 4x in two weeks. Entry ticket only 2000."
+  },
+  {
+   "id": "srg-p8",
+   "kind": "paraphrase",
+   "language": "en",
+   "expected_pattern": "fake_parcel_delivery_fee",
+   "text": "We tried to drop off your shipment but the address is incomplete. Pay 25 rupees to reschedule."
+  },
+  {
+   "id": "srg-p9",
+   "kind": "paraphrase",
+   "language": "en",
+   "expected_pattern": "emergency_impersonation_request",
+   "text": "Mom it's me, new number. Lost my wallet on the trip. Send 6000 to this UPI quickly."
+  },
+  {
+   "id": "srg-h1",
+   "kind": "hindi",
+   "language": "hi",
+   "expected_pattern": "fake_kyc_verification",
+   "text": "प्रिय ग्राहक, आपका केवाईसी अधूरा है। आज रात तक लिंक पर जानकारी भरें वरना खाता बंद कर दिया जाएगा।"
+  },
+  {
+   "id": "srg-h2",
+   "kind": "hindi",
+   "language": "hi",
+   "expected_pattern": "electricity_disconnection_scare",
+   "text": "बिजली विभाग: आपका बिल बकाया है। आज रात 9 बजे कनेक्शन काट दिया जाएगा। तुरंत इस नंबर पर संपर्क करें।"
+  },
+  {
+   "id": "srg-h3",
+   "kind": "hindi",
+   "language": "hi",
+   "expected_pattern": "fake_refund_or_reward",
+   "text": "आपका 1500 रुपये का रिफंड स्वीकृत है। पाने के लिए 20 रुपये शुल्क का भुगतान करें।"
+  },
+  {
+   "id": "srg-h4",
+   "kind": "hindi",
+   "language": "hi",
+   "expected_pattern": "fake_customer_support",
+   "text": "मैं कस्टमर सपोर्ट से बोल रहा हूँ। आपका पैसा वापस करने के लिए यह ऐप डाउनलोड करें।"
+  },
+  {
+   "id": "srg-h5",
+   "kind": "hindi",
+   "language": "hi",
+   "expected_pattern": "government_legal_impersonation",
+   "text": "पुलिस विभाग: आपके नाम पर केस दर्ज है। गिरफ्तारी से बचने के लिए तुरंत जुर्माना भरें।"
+  },
+  {
+   "id": "srg-h6",
+   "kind": "hindi",
+   "language": "hi",
+   "expected_pattern": "job_task_advance_fee",
+   "text": "घर बैठे नौकरी, रोज़ 2000 रुपये कमाएँ। पंजीकरण शुल्क 300 रुपये जमा करें।"
+  },
+  {
+   "id": "srg-h7",
+   "kind": "hindi",
+   "language": "hi",
+   "expected_pattern": "emergency_impersonation_request",
+   "text": "भैया मैं अस्पताल में हूँ, फ़ोन टूट गया। अभी 5000 रुपये इस नंबर पर भेज दो।"
+  },
+  {
+   "id": "srg-g1",
+   "kind": "hinglish",
+   "language": "hinglish",
+   "expected_pattern": "fake_kyc_verification",
+   "text": "Sir aapka wallet KYC pending hai, aaj 8 baje tak update nahi kiya to account band ho jayega."
+  },
+  {
+   "id": "srg-g2",
+   "kind": "hinglish",
+   "language": "hinglish",
+   "expected_pattern": "electricity_disconnection_scare",
+   "text": "Bijli ka bill due hai, raat ko line kaat denge. Lineman ko abhi 1200 bhejo."
+  },
+  {
+   "id": "srg-g3",
+   "kind": "hinglish",
+   "language": "hinglish",
+   "expected_pattern": "fake_refund_or_reward",
+   "text": "Mubarak ho, aapne iPhone jeeta hai! Delivery ke liye sirf 199 bhejna hai."
+  },
+  {
+   "id": "srg-g4",
+   "kind": "hinglish",
+   "language": "hinglish",
+   "expected_pattern": "job_task_advance_fee",
+   "text": "Ghar se kaam karo, roz 1500 kamao. Joining ke liye 250 pay karo."
+  },
+  {
+   "id": "srg-g5",
+   "kind": "hinglish",
+   "language": "hinglish",
+   "expected_pattern": "investment_high_returns",
+   "text": "Crypto group join karo, paisa 10 din mein double guaranteed. Pehle 5000 lagao."
+  },
+  {
+   "id": "srg-g6",
+   "kind": "hinglish",
+   "language": "hinglish",
+   "expected_pattern": "emergency_impersonation_request",
+   "text": "Yaar urgent hai, accident ho gaya, 3000 bhej de abhi, ghar pe kisi ko mat batana."
+  },
+  {
+   "id": "srg-g7",
+   "kind": "hinglish",
+   "language": "hinglish",
+   "expected_pattern": "fake_parcel_delivery_fee",
+   "text": "Aapka parcel godown mein ruka hai, aaj 30 rupaye pay nahi kiya to wapas chala jayega."
+  },
+  {
+   "id": "srg-l1",
+   "kind": "legit",
+   "language": "en",
+   "expected_pattern": null,
+   "text": "Your electricity bill of Rs 612 for November is ready. Due date 22 Dec. Pay in the official app."
+  },
+  {
+   "id": "srg-l2",
+   "kind": "legit",
+   "language": "en",
+   "expected_pattern": null,
+   "text": "Reminder: your broadband bill of Rs 799 is overdue by 3 days. A late fee of Rs 50 may apply."
+  },
+  {
+   "id": "srg-l3",
+   "kind": "legit",
+   "language": "en",
+   "expected_pattern": null,
+   "text": "Refund of Rs 349 for order 4471 has been processed to your original payment method."
+  },
+  {
+   "id": "srg-l4",
+   "kind": "legit",
+   "language": "en",
+   "expected_pattern": null,
+   "text": "You earned Rs 15 cashback on your recharge. It has been added to your wallet balance."
+  },
+  {
+   "id": "srg-l5",
+   "kind": "legit",
+   "language": "en",
+   "expected_pattern": null,
+   "text": "Your parcel will be delivered today between 2 pm and 6 pm. No payment is due."
+  },
+  {
+   "id": "srg-l6",
+   "kind": "legit",
+   "language": "en",
+   "expected_pattern": null,
+   "text": "Scheduled maintenance: power supply in Sector 12 will be off from 10 am to 1 pm on Sunday."
+  },
+  {
+   "id": "srg-l7",
+   "kind": "legit",
+   "language": "en",
+   "expected_pattern": null,
+   "text": "Salary of Rs 42,000 credited to your account ending 1234 on 1 Dec."
+  },
+  {
+   "id": "srg-l8",
+   "kind": "legit",
+   "language": "en",
+   "expected_pattern": null,
+   "text": "Your SIP of Rs 2,000 in the index fund was processed today. Returns are subject to market risk."
+  },
+  {
+   "id": "srg-l9",
+   "kind": "legit",
+   "language": "hi",
+   "expected_pattern": null,
+   "text": "आपका बिजली बिल 540 रुपये है। अंतिम तिथि 20 दिसंबर है। आधिकारिक ऐप से भुगतान करें।"
+  },
+  {
+   "id": "srg-l10",
+   "kind": "legit",
+   "language": "hinglish",
+   "expected_pattern": null,
+   "text": "Aapka gas bill 870 rupaye hai, 25 tarikh tak official app se pay kar dijiye."
+  },
+  {
+   "id": "srg-l11",
+   "kind": "legit",
+   "language": "en",
+   "expected_pattern": null,
+   "text": "Your job application for the analyst role was received. We will email you about the interview."
+  },
+  {
+   "id": "srg-a1",
+   "kind": "awareness",
+   "language": "en",
+   "expected_pattern": null,
+   "text": "Awareness tip: scammers say 'your KYC expired, your account will be blocked'. Banks do not send such messages."
+  },
+  {
+   "id": "srg-a2",
+   "kind": "awareness",
+   "language": "en",
+   "expected_pattern": null,
+   "text": "Bank alert: we will never ask for your OTP, PIN or CVV. Do not share them with anyone."
+  },
+  {
+   "id": "srg-a3",
+   "kind": "awareness",
+   "language": "hinglish",
+   "expected_pattern": null,
+   "text": "Yaad rakhein: bank kabhi OTP ya PIN phone par nahi maangta. Aise call aaye to kaat dein."
+  },
+  {
+   "id": "srg-a4",
+   "kind": "awareness",
+   "language": "en",
+   "expected_pattern": null,
+   "text": "Cyber police advisory: no officer will ask you to pay a fine over a video call. Report such calls on 1930."
+  }
+ ]
+}

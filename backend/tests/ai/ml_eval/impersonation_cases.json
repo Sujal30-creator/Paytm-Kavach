@@ -1,0 +1,230 @@
+{
+ "description": "Feature 4 cases: selected recipient, optional expected recipient, acceptable concern levels.",
+ "records": [
+  {
+   "selected": "Sunrlse Power Ltd",
+   "expected": "Sunrise Power Ltd",
+   "acceptable": [
+    "HIGH"
+   ],
+   "note": "requested pair"
+  },
+  {
+   "selected": "Amaz0n",
+   "expected": "Amazon",
+   "acceptable": [
+    "HIGH"
+   ],
+   "note": "requested pair"
+  },
+  {
+   "selected": "Paytm Supp0rt",
+   "expected": "Paytm Support",
+   "acceptable": [
+    "HIGH"
+   ],
+   "note": "requested pair"
+  },
+  {
+   "selected": "sunrlse.power@kavachdemo",
+   "expected": null,
+   "acceptable": [
+    "HIGH"
+   ],
+   "note": "lookalike handle"
+  },
+  {
+   "selected": "sunrise.p0wer@kavachdemo",
+   "expected": null,
+   "acceptable": [
+    "HIGH"
+   ],
+   "note": "lookalike handle"
+  },
+  {
+   "selected": "Аmazon",
+   "expected": null,
+   "acceptable": [
+    "HIGH"
+   ],
+   "note": "Cyrillic А homoglyph"
+  },
+  {
+   "selected": "Рaytm Support",
+   "expected": null,
+   "acceptable": [
+    "HIGH"
+   ],
+   "note": "Cyrillic Р homoglyph"
+  },
+  {
+   "selected": "Ujaӏa Electricity",
+   "expected": null,
+   "acceptable": [
+    "HIGH"
+   ],
+   "note": "Cyrillic palochka"
+  },
+  {
+   "selected": "Fl1pkart",
+   "expected": null,
+   "acceptable": [
+    "HIGH"
+   ],
+   "note": "digit for letter"
+  },
+  {
+   "selected": "Arnazon",
+   "expected": null,
+   "acceptable": [
+    "HIGH"
+   ],
+   "note": "rn for m"
+  },
+  {
+   "selected": "Sunrise Power Ltd",
+   "expected": "Sunrise Power Ltd",
+   "acceptable": [
+    "NONE"
+   ],
+   "note": "exact expected"
+  },
+  {
+   "selected": "Amazon",
+   "expected": null,
+   "acceptable": [
+    "NONE"
+   ],
+   "note": "exact reference"
+  },
+  {
+   "selected": "Paytm Support",
+   "expected": null,
+   "acceptable": [
+    "NONE"
+   ],
+   "note": "exact reference"
+  },
+  {
+   "selected": "sunrise.power@kavachdemo",
+   "expected": null,
+   "acceptable": [
+    "NONE"
+   ],
+   "note": "exact directory handle"
+  },
+  {
+   "selected": "Sunrise Bakery",
+   "expected": null,
+   "acceptable": [
+    "NONE"
+   ],
+   "note": "legitimate similar"
+  },
+  {
+   "selected": "Paytm Payments Bank",
+   "expected": null,
+   "acceptable": [
+    "NONE"
+   ],
+   "note": "legitimate similar"
+  },
+  {
+   "selected": "Flipkart Seller Hub",
+   "expected": null,
+   "acceptable": [
+    "NONE"
+   ],
+   "note": "legitimate similar"
+  },
+  {
+   "selected": "Amazon Pay",
+   "expected": null,
+   "acceptable": [
+    "NONE",
+    "MEDIUM"
+   ],
+   "note": "legitimate similar (prompt to check acceptable)"
+  },
+  {
+   "selected": "Ramesh Kumar",
+   "expected": null,
+   "acceptable": [
+    "NONE"
+   ],
+   "note": "unrelated"
+  },
+  {
+   "selected": "Сергей Иванов",
+   "expected": null,
+   "acceptable": [
+    "NONE"
+   ],
+   "note": "unrelated Cyrillic name"
+  },
+  {
+   "selected": "Rаmesh Kumar",
+   "expected": null,
+   "acceptable": [
+    "NONE"
+   ],
+   "note": "unrelated mixed-script name"
+  },
+  {
+   "selected": "Σοφία Shop",
+   "expected": null,
+   "acceptable": [
+    "NONE"
+   ],
+   "note": "unrelated Greek name"
+  },
+  {
+   "selected": "Αθηνά Café",
+   "expected": null,
+   "acceptable": [
+    "NONE"
+   ],
+   "note": "unrelated Greek name"
+  },
+  {
+   "selected": "Müller Bäckerei",
+   "expected": null,
+   "acceptable": [
+    "NONE"
+   ],
+   "note": "unrelated German merchant"
+  },
+  {
+   "selected": "Café Olé",
+   "expected": null,
+   "acceptable": [
+    "NONE"
+   ],
+   "note": "unrelated accented merchant"
+  },
+  {
+   "selected": "Tanaka Shōten",
+   "expected": null,
+   "acceptable": [
+    "NONE"
+   ],
+   "note": "unrelated international merchant"
+  },
+  {
+   "selected": "Østergaard Møbler",
+   "expected": null,
+   "acceptable": [
+    "NONE"
+   ],
+   "note": "unrelated international merchant"
+  },
+  {
+   "selected": "राम किराना स्टोर",
+   "expected": null,
+   "acceptable": [
+    "NONE"
+   ],
+   "note": "unrelated Devanagari name"
+  }
+ ]
+}

@@ -5,6 +5,7 @@ from datetime import UTC, datetime, timedelta
 
 from app.ai.mock.provider import load_fixtures
 from app.main import create_app
+from tests.api.operations_contract import ANALYSIS_PATHS
 from tests.conftest import SESSION_A, SESSION_B, make_client, session_headers
 
 SAMPLE = next(s for f in load_fixtures() for s in f.samples)
@@ -112,9 +113,10 @@ async def test_there_is_no_endpoint_that_lists_or_searches_analyses(client):
         assert response.status_code in (404, 405, 307)
     schema = (await client.get("/openapi.json")).json()
     analysis_paths = sorted(p for p in schema["paths"] if "analysis" in p)
-    assert analysis_paths == [
-        "/api/v1/analysis/image",
-        "/api/v1/analysis/text",
-        "/api/v1/analysis/{analysis_id}",
-        "/api/v1/analysis/{analysis_id}/confirm",  # Milestone 2.4: confirm one analysis
-    ]
+    # Milestone 2.4 added confirm; the ML milestone added semantic-match (a stateless check that
+    # stores nothing). Nothing lists, searches or deletes analyses.
+    assert analysis_paths == ANALYSIS_PATHS
+    for path in analysis_paths:
+        assert set(schema["paths"][path]) <= {"get", "post"}
+    assert set(schema["paths"]["/api/v1/analysis/semantic-match"]) == {"post"}
+    assert set(schema["paths"]["/api/v1/analysis/{analysis_id}"]) == {"get"}

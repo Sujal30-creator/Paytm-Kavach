@@ -1,9 +1,9 @@
 {
-  "analysis_id": "1ebd036d-1675-4d66-acac-5385501cf50f",
+  "analysis_id": "f177973c-8102-47e1-9958-d6fa3a243406",
   "input_type": "text",
   "status": "completed",
-  "created_at": "2026-12-14T09:23:07.880226Z",
-  "expires_at": "2026-12-15T09:23:07.880226Z",
+  "created_at": "2026-12-18T09:43:16.384371Z",
+  "expires_at": "2026-12-19T09:43:16.384371Z",
   "result": {
     "detected_language": "en",
     "financial_intent": "credential_or_otp_request",
@@ -74,9 +74,10 @@
           "label": "fake_kyc_update",
           "strength": "high",
           "matched_evidence": [
-            "kyc",
-            "otp",
-            "kyc"
+            "kyc-update",
+            "KYC expires",
+            "OTP",
+            "account"
           ]
         },
         {
@@ -84,21 +85,21 @@
           "label": "URGENCY",
           "strength": "medium",
           "matched_evidence": [
-            "immediately",
-            "hours",
-            "today",
-            "in"
+            "KYC expires today",
+            "kyc-update@upi",
+            "URGENT",
+            "pay"
           ]
         },
         {
           "kind": "manipulation",
           "label": "THREAT",
-          "strength": "medium",
+          "strength": "high",
           "matched_evidence": [
-            "kyc",
-            "pay",
-            "to avoid",
-            "avoid"
+            "kyc-update@upi",
+            "account",
+            "KYC",
+            "pay"
           ]
         },
         {
@@ -106,10 +107,10 @@
           "label": "CREDENTIAL_REQUEST",
           "strength": "high",
           "matched_evidence": [
-            "share",
-            "account",
-            "otp",
-            "kyc"
+            "Share",
+            "OTP",
+            "KYC expires",
+            "account"
           ]
         }
       ],
@@ -153,6 +154,6 @@
     "external_ai_processing": false,
     "persistence": "ephemeral",
     "verification_performed": false,
-    "request_id": "b6aa59f5672e4f61"
+    "request_id": "241f8ce7d4e64832"
   }
 }

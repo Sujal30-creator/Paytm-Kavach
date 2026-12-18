@@ -330,7 +330,17 @@ def detect_recipient_impersonation(
         ng_sim = char_ngram_similarity(selected_norm, ref_norm, n=3)
 
         triggers: list[str] = []
-        if non_ascii_confusable or (selected_skel == ref_skel) or (selected_il == ref_il):
+        # A confusable character only matters when it makes the name resemble this reference.
+        # Folding homoglyphs must give the reference's skeleton, or something within a small
+        # edit distance of it. An unrelated name written in Cyrillic or Greek is not a lookalike.
+        skeleton_match = (selected_skel == ref_skel) or (selected_il == ref_il)
+        skeleton_close = (
+            non_ascii_confusable
+            and bool(ref_skel)
+            and levenshtein_distance(selected_skel, ref_skel) <= 2
+            and jaro_winkler_similarity(selected_skel, ref_skel) >= 0.88
+        )
+        if skeleton_match or skeleton_close:
             triggers.append("unicode_confusable")
         if edits <= 2 and lev_sim >= 0.72:
             triggers.append("levenshtein_close")
@@ -386,10 +396,10 @@ def detect_recipient_impersonation(
         headline_hi="संभावित मिलता-जुलता नकली प्राप्तकर्ता",
         body=(
             f"The selected name ({selected_clean}) contains a visually similar spelling to "
-            f"{expected_shown}."
+            f"{matched_label}."
         ),
         body_hi=(
-            f"चुना गया नाम ({selected_clean}) देखने में {expected_shown} जैसा लगता है "
+            f"चुना गया नाम ({selected_clean}) देखने में {matched_label} जैसा लगता है "
             "लेकिन इसकी वर्तनी अलग है।"
         ),
         guidance=(

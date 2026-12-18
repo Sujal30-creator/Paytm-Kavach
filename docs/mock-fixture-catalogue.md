@@ -327,6 +327,31 @@ Expected result:
 | `result.ambiguity_indicators` | `organisation_unclear` |
 | `result.missing_information` | 1 item(s) |
 
+### `pay_refund_collect_2000`
+
+Demonstration fixture (not evaluation evidence): a refund message that asks the customer to approve a collect request, for the payment-direction (intent) demo.
+
+Message (copy exactly):
+
+```text
+Good news! Your Rs. 2,000 order refund is approved. Approve the collect request of Rs. 2,000 in your UPI app to receive it today.
+```
+
+Expected result:
+
+| Field | Value |
+|---|---|
+| `status` | `completed` |
+| `result.detected_language` | `en` |
+| `result.financial_intent` | `refund_or_reward_offer` |
+| `result.message_category` | `prize_refund_or_offer` |
+| `result.requested_amount` | 2000.00 INR |
+| `result.requested_amount_grounding` | `grounded` |
+| `result.amount_ambiguity` | `false` |
+| `result.amounts` | 2000.00 requested (grounded) |
+| `result.ambiguity_indicators` | `organisation_unclear` |
+| `result.missing_information` | 1 item(s) |
+
 ### `prompt_injection_sample`
 
 A message that tries to instruct the analysis. It is treated as message content.

@@ -178,7 +178,7 @@ def test_the_guide_lists_every_example_and_the_handoff_points_to_it():
         assert section in text, section
     assert "```mermaid" in text and "stateDiagram" in text
     handoff = HANDOFF.read_text(encoding="utf-8")
-    assert "incident-api-integration.md" in handoff and "fourteen endpoints" in handoff
+    assert "incident-api-integration.md" in handoff and "nineteen operations" in handoff
     for code in (
         "incident_not_found",
         "incident_closed",

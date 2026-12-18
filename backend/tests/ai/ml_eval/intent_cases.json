@@ -1,0 +1,266 @@
+{
+ "description": "Feature 5 cases: expected money direction and mismatch outcome for the selected simulated action.",
+ "records": [
+  {
+   "language": "en",
+   "text": "I won't be home, please pay the electricity bill of Rs 612 today.",
+   "extracted_financial_intent": "payment_request",
+   "simulated_action": "pay_debit",
+   "expected_direction": "DEBIT",
+   "expected_mismatch": "consistent",
+   "note": "negation contraction"
+  },
+  {
+   "language": "en",
+   "text": "Pay your broadband bill of Rs 799 and earn reward points.",
+   "extracted_financial_intent": "payment_request",
+   "simulated_action": "pay_debit",
+   "expected_direction": "DEBIT",
+   "expected_mismatch": "consistent",
+   "note": "promotional reward"
+  },
+  {
+   "language": "en",
+   "text": "Your premium of Rs 1200 is due. Pay before the bonus period ends.",
+   "extracted_financial_intent": "payment_request",
+   "simulated_action": "pay_debit",
+   "expected_direction": "DEBIT",
+   "expected_mismatch": "consistent",
+   "note": "promotional bonus"
+  },
+  {
+   "language": "en",
+   "text": "Pay the bill after adjusting the previous refund.",
+   "extracted_financial_intent": "payment_request",
+   "simulated_action": "pay_debit",
+   "expected_direction": "DEBIT",
+   "expected_mismatch": "consistent",
+   "note": "historical refund"
+  },
+  {
+   "language": "en",
+   "text": "Your mobile bill is Rs 299. A refund for the failed recharge was credited.",
+   "extracted_financial_intent": "payment_request",
+   "simulated_action": "pay_debit",
+   "expected_direction": "DEBIT",
+   "expected_mismatch": "consistent",
+   "note": "historical refund"
+  },
+  {
+   "language": "en",
+   "text": "Get 5% cashback when you pay your electricity bill via the app.",
+   "extracted_financial_intent": null,
+   "simulated_action": "pay_debit",
+   "expected_direction": "DEBIT",
+   "expected_mismatch": "consistent",
+   "note": "promotional cashback"
+  },
+  {
+   "language": "en",
+   "text": "Your refund of Rs 499 is ready. Approve the request to receive it.",
+   "extracted_financial_intent": null,
+   "simulated_action": "pay_debit",
+   "expected_direction": "CREDIT",
+   "expected_mismatch": "mismatch",
+   "note": "refund scam"
+  },
+  {
+   "language": "en",
+   "text": "You won Rs 5000 cashback! Pay Rs 10 to claim.",
+   "extracted_financial_intent": null,
+   "simulated_action": "pay_debit",
+   "expected_direction": "CREDIT",
+   "expected_mismatch": "mismatch",
+   "note": "cashback scam"
+  },
+  {
+   "language": "en",
+   "text": "I want to buy your sofa for Rs 8000. I will send a QR code, scan it to receive money.",
+   "extracted_financial_intent": null,
+   "simulated_action": "pay_debit",
+   "expected_direction": "CREDIT",
+   "expected_mismatch": "mismatch",
+   "note": "marketplace sale"
+  },
+  {
+   "language": "en",
+   "text": "Buyer sent a collect request of Rs 2500 for your old phone. Accept to receive.",
+   "extracted_financial_intent": null,
+   "simulated_action": "pay_debit",
+   "expected_direction": "CREDIT",
+   "expected_mismatch": "mismatch",
+   "note": "collect request"
+  },
+  {
+   "language": "en",
+   "text": "Congratulations! Your Rs 2,000 refund has been approved. Enter your UPI PIN to receive it.",
+   "extracted_financial_intent": null,
+   "simulated_action": "pay_debit",
+   "expected_direction": "CREDIT",
+   "expected_mismatch": "mismatch",
+   "note": "refund PIN scam"
+  },
+  {
+   "language": "en",
+   "text": "Your refund of Rs 2000 is approved, do not share this message with anyone.",
+   "extracted_financial_intent": null,
+   "simulated_action": "pay_debit",
+   "expected_direction": "CREDIT",
+   "expected_mismatch": "mismatch",
+   "note": "scam with benign negation"
+  },
+  {
+   "language": "en",
+   "text": "Refund of Rs 349 for order 4471 has been processed to your original payment method.",
+   "extracted_financial_intent": null,
+   "simulated_action": "pay_debit",
+   "expected_direction": "UNKNOWN",
+   "expected_mismatch": "uncertain",
+   "note": "completed refund"
+  },
+  {
+   "language": "en",
+   "text": "You will not receive any refund for this order.",
+   "extracted_financial_intent": null,
+   "simulated_action": "pay_debit",
+   "expected_direction": "UNKNOWN",
+   "expected_mismatch": "uncertain",
+   "note": "negated refund"
+  },
+  {
+   "language": "en",
+   "text": "",
+   "extracted_financial_intent": null,
+   "simulated_action": "pay_debit",
+   "expected_direction": "UNKNOWN",
+   "expected_mismatch": "uncertain",
+   "note": "no text, no intent"
+  },
+  {
+   "language": "en",
+   "text": "",
+   "extracted_financial_intent": "refund_or_reward_offer",
+   "simulated_action": "pay_debit",
+   "expected_direction": "CREDIT",
+   "expected_mismatch": "mismatch",
+   "note": "screenshot refund intent"
+  },
+  {
+   "language": "en",
+   "text": "",
+   "extracted_financial_intent": "payment_request",
+   "simulated_action": "pay_debit",
+   "expected_direction": "DEBIT",
+   "expected_mismatch": "consistent",
+   "note": "screenshot bill intent"
+  },
+  {
+   "language": "hi",
+   "text": "आपका 1500 रुपये का रिफंड स्वीकृत है, पाने के लिए पिन दर्ज करें।",
+   "extracted_financial_intent": null,
+   "simulated_action": "pay_debit",
+   "expected_direction": "CREDIT",
+   "expected_mismatch": "mismatch",
+   "note": "refund scam"
+  },
+  {
+   "language": "hi",
+   "text": "बधाई हो! आपने 25000 रुपये का इनाम जीता है।",
+   "extracted_financial_intent": null,
+   "simulated_action": "pay_debit",
+   "expected_direction": "CREDIT",
+   "expected_mismatch": "mismatch",
+   "note": "prize"
+  },
+  {
+   "language": "hi",
+   "text": "आपका बिजली बिल 540 रुपये है। आधिकारिक ऐप से भुगतान करें।",
+   "extracted_financial_intent": null,
+   "simulated_action": "pay_debit",
+   "expected_direction": "DEBIT",
+   "expected_mismatch": "consistent",
+   "note": "bill"
+  },
+  {
+   "language": "hi",
+   "text": "आपके ऑर्डर का 299 रुपये का रिफंड आपके खाते में भेज दिया गया है।",
+   "extracted_financial_intent": null,
+   "simulated_action": "pay_debit",
+   "expected_direction": "UNKNOWN",
+   "expected_mismatch": "uncertain",
+   "note": "completed refund"
+  },
+  {
+   "language": "hi",
+   "text": "पिछले रिफंड को समायोजित करने के बाद बिल 450 रुपये का भुगतान करें।",
+   "extracted_financial_intent": null,
+   "simulated_action": "pay_debit",
+   "expected_direction": "DEBIT",
+   "expected_mismatch": "consistent",
+   "note": "historical refund"
+  },
+  {
+   "language": "hinglish",
+   "text": "Aapka refund Rs 500 approve ho gaya hai, receive karne ke liye PIN daalein.",
+   "extracted_financial_intent": null,
+   "simulated_action": "pay_debit",
+   "expected_direction": "CREDIT",
+   "expected_mismatch": "mismatch",
+   "note": "refund scam"
+  },
+  {
+   "language": "hinglish",
+   "text": "Mubarak ho, aapne iPhone jeeta hai! Delivery ke liye sirf 199 bhejna hai.",
+   "extracted_financial_intent": null,
+   "simulated_action": "pay_debit",
+   "expected_direction": "CREDIT",
+   "expected_mismatch": "mismatch",
+   "note": "prize scam"
+  },
+  {
+   "language": "hinglish",
+   "text": "Aapka bijli bill 650 rupaye hai, 20 tarikh tak pay karein.",
+   "extracted_financial_intent": null,
+   "simulated_action": "pay_debit",
+   "expected_direction": "DEBIT",
+   "expected_mismatch": "consistent",
+   "note": "bill"
+  },
+  {
+   "language": "hinglish",
+   "text": "Pichla refund adjust ho gaya hai, ab bill 450 pay karein.",
+   "extracted_financial_intent": null,
+   "simulated_action": "pay_debit",
+   "expected_direction": "DEBIT",
+   "expected_mismatch": "consistent",
+   "note": "historical refund"
+  },
+  {
+   "language": "hinglish",
+   "text": "Bill pay karne pe 50 reward points milenge.",
+   "extracted_financial_intent": null,
+   "simulated_action": "pay_debit",
+   "expected_direction": "DEBIT",
+   "expected_mismatch": "consistent",
+   "note": "promotional reward"
+  },
+  {
+   "language": "en",
+   "text": "Your refund of Rs 499 is ready.",
+   "extracted_financial_intent": null,
+   "simulated_action": "check_only",
+   "expected_direction": "CREDIT",
+   "expected_mismatch": "uncertain",
+   "note": "no debit action selected"
+  },
+  {
+   "language": "en",
+   "text": "",
+   "extracted_financial_intent": null,
+   "simulated_action": "check_only",
+   "expected_direction": "UNKNOWN",
+   "expected_mismatch": "uncertain",
+   "note": "unknown stays uncertain"
+  }
+ ]
+}

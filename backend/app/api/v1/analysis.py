@@ -5,7 +5,13 @@ from uuid import UUID
 
 from fastapi import APIRouter, File, Request, Response, UploadFile
 
-from app.api.deps import AnalysisServiceDep, PaymentServiceDep, SessionKeyDep, SettingsDep
+from app.api.deps import (
+    AnalysisServiceDep,
+    ComputeGateDep,
+    PaymentServiceDep,
+    SessionKeyDep,
+    SettingsDep,
+)
 from app.core.error_handlers import request_id_of
 from app.core.errors import AppError
 from app.schemas.analysis import (
@@ -161,18 +167,20 @@ async def confirm_amount(
     "/semantic-match",
     response_model=SemanticMatchResponse,
     summary="Run local scam and semantic pattern checks on any message",
-    responses=_errors(413, 422),
+    responses=_errors(413, 422, 429, 503),
 )
 async def match_patterns(
     body: SemanticMatchRequest,
     request: Request,
     _session_key: SessionKeyDep,
+    gate: ComputeGateDep,
 ) -> SemanticMatchResponse:
     """Match any English, Hindi, or Hinglish payment message against the local ML classifier
-    and curated semantic scam pattern library. Offline and deterministic; calls no AI provider.
+    and curated semantic scam pattern library. Offline and deterministic; calls no AI provider
+    and stores nothing. Runs in a bounded worker pool with a process-wide rate limit.
     """
     normalised = normalise_text(body.text)
-    scam_analysis, semantic_patterns = run_local_pattern_checks(normalised)
+    scam_analysis, semantic_patterns = await gate.run(run_local_pattern_checks, normalised)
     return SemanticMatchResponse(
         scam_analysis=scam_analysis,
         semantic_patterns=semantic_patterns,

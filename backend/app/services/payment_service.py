@@ -85,6 +85,11 @@ class PaymentService:
         self._new_id = new_id
         self._config = AssessConfig.from_settings(settings)
 
+    @property
+    def directory(self) -> MerchantDirectory:
+        """The immutable synthetic merchant directory this service compares against."""
+        return self._directory
+
     # ---- helpers -------------------------------------------------------------------------
     async def _analysis(self, analysis_id: UUID, session_key: str, now: datetime) -> AnalysisRecord:
         try:

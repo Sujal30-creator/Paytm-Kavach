@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from app.core.config import Settings
 from app.core.errors import AppError
@@ -108,8 +108,12 @@ def assess_payment_anomaly(
 
     occurred_at = None
     if body.hour is not None:
+        # The proposed payment is placed at the requested hour, after the latest recorded
+        # transaction, so no recorded transaction is ever treated as being in its future.
         latest = max((t.occurred_at for t in persona.transactions), default=datetime.now(UTC))
         occurred_at = latest.replace(hour=body.hour, minute=0, second=0, microsecond=0)
+        if occurred_at <= latest:
+            occurred_at += timedelta(days=1)
 
     detected = detect_payment_anomaly(
         persona,

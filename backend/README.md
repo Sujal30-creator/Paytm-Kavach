@@ -219,7 +219,8 @@ response says so (`meta.demo_only`, `meta.complaint_submitted: false`, `meta.pay
 | `POST /api/v1/incidents/{incident_id}/draft` | `template` (deterministic) or `ai` (needs `consent_external_ai: true`) (200) |
 | `PATCH /api/v1/incidents/{incident_id}` | `update_facts`, `mark_reviewed`, `report_external_submission`, `close` (200) |
 All five need `X-Demo-Session-Id` (the same one as Phases 1 and 2) and use the standard error envelope. That makes
-**fourteen operations** in total. The four JSON routes share the 16 KiB body limit, and CORS allows `PATCH`.
+**fourteen operations** for the MVP. The local ML protection checks add five more, for **nineteen** (see
+`docs/aiml-integration-corrections.md`). The four JSON routes share the 16 KiB body limit, and CORS allows `PATCH`.
 - **AI use.** Only `POST .../draft` in mode `ai` can reach a provider, and then only with the language, the
   incident category, the draft kind and placeholder names. Amounts, dates, names, the description and identifiers
   are inserted by Python afterwards. The model's text is validated strictly and never repaired. There is no

@@ -255,8 +255,29 @@ export async function newPage({ width = 1280, height = 900, init = "", mobile = 
       await send("Page.navigate", { url });
       await sleep(1800);
     },
+    // The app smooth-scrolls new content (for example a fresh complaint draft) into view. A click point
+    // measured while the page is still moving can land on another element, so the point is taken only once
+    // the element's position has been identical for three consecutive animation frames (at most ~2 s).
     point(finder) {
-      return ev(`(() => { const el = (${finder}); if (!el) return null; el.scrollIntoView({block:'center'}); const r = el.getBoundingClientRect(); const x = r.x + r.width/2, y = r.y + r.height/2; const top = document.elementFromPoint(x, y); return { x, y, disabled: !!el.disabled, covered: !!(top && top !== el && !el.contains(top) && !top.contains(el)) }; })()`);
+      return ev(`(async () => {
+        const el = (${finder});
+        if (!el) return null;
+        el.scrollIntoView({ block: 'center' });
+        const frame = () => new Promise((resolve) => requestAnimationFrame(() => resolve()));
+        let last = null, still = 0;
+        for (let i = 0; i < 120 && still < 3; i += 1) {
+          await frame();
+          const r = el.getBoundingClientRect();
+          const key = r.x + ',' + r.y + ',' + r.width + ',' + r.height + ',' + window.scrollY;
+          still = key === last ? still + 1 : 0;
+          last = key;
+          if (still === 0 && i > 0) el.scrollIntoView({ block: 'center' });
+        }
+        const r = el.getBoundingClientRect();
+        const x = r.x + r.width / 2, y = r.y + r.height / 2;
+        const top = document.elementFromPoint(x, y);
+        return { x, y, disabled: !!el.disabled, covered: !!(top && top !== el && !el.contains(top) && !top.contains(el)) };
+      })()`);
     },
     async clickFinder(finder, what = "element") {
       const p = await page.point(finder);

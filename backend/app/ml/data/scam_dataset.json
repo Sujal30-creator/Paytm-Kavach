@@ -1,0 +1,4412 @@
+{
+ "description": "Synthetic labelled messages for the local scam classifier (Feature 1). English, Devanagari Hindi and Hinglish. No real personal or payment data. 'family' groups a template and its variants (and any near-duplicates); a family is entirely in one split.",
+ "version": "2026-12-18",
+ "records": [
+  {
+   "id": "ds-0000",
+   "family": "legacy-000",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Your electricity bill of INR 499 is due on 20 December. Pay through the official app.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0001",
+   "family": "legacy-001",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Reminder: your water bill of Rs. 310 is due by the 15th. Visit the municipal portal to pay.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0002",
+   "family": "legacy-002",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Gas bill for November: INR 799. Last date for payment: 25 November. Pay at any authorised centre.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0003",
+   "family": "legacy-003",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Your broadband bill of Rs. 1,950 is generated. Auto-debit will happen on the 5th.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0004",
+   "family": "legacy-004",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Monthly statement: electricity consumption 230 units. Amount due: INR 1,150. Due date: 10 Jan.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0005",
+   "family": "legacy-005",
+   "split": "train",
+   "language": "hinglish",
+   "source": "legacy",
+   "text": "Aapka bijli bill Rs. 650 bana hai. Bhugtan 20 tarikh tak karein. Official app par jaayein.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0006",
+   "family": "legacy-006",
+   "split": "train",
+   "language": "hinglish",
+   "source": "legacy",
+   "text": "Pani ka bill INR 290 bana hai. Last date 18 December. Municipal website par pay karein.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0007",
+   "family": "legacy-007",
+   "split": "train",
+   "language": "hinglish",
+   "source": "legacy",
+   "text": "Gas ka bill Rs. 820 hai. Auto debit 7th ko hoga. Koi aur action nahi lena.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0008",
+   "family": "legacy-008",
+   "split": "train",
+   "language": "hinglish",
+   "source": "legacy",
+   "text": "Aapki electricity ka bill INR 1,200 generate hua hai. Deadline 25 November. App se pay karein.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0009",
+   "family": "legacy-009",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Broadband renewal: Rs. 999 due on 1st. Direct debit enabled, nothing to do.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0010",
+   "family": "legacy-010",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Payment of INR 499 to sunrise.power@kavachdemo confirmed. Transaction ID: TXN20241201.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0011",
+   "family": "legacy-011",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Rs. 1,950 paid to FastNet Broadband on 2 Dec. Reference: PAY-98712.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0012",
+   "family": "legacy-012",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Your payment of INR 310 to City Water Board is successful.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0013",
+   "family": "legacy-013",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Transaction successful. Rs. 799 debited for gas bill. Balance: INR 12,340.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0014",
+   "family": "legacy-014",
+   "split": "train",
+   "language": "hinglish",
+   "source": "legacy",
+   "text": "Bhugtan safal raha. INR 650 kata gaya bijli bill ke liye. Ref: 20241215-XYZ.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0015",
+   "family": "legacy-015",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Hey, can you send me the Rs. 500 you owe from last time? No rush.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0016",
+   "family": "legacy-016",
+   "split": "train",
+   "language": "hinglish",
+   "source": "legacy",
+   "text": "Yaar, 200 rupay bhej de jab time mile. Wo dinner wala hisaab clear karna hai.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0017",
+   "family": "legacy-017",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Please pay the shared cab fare of INR 180 when you can.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0018",
+   "family": "legacy-018",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Office lunch split – your share is Rs. 320. Pay me whenever.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0019",
+   "family": "legacy-019",
+   "split": "validation",
+   "language": "hinglish",
+   "source": "legacy",
+   "text": "Bhai, petrol ke 250 de de. Jaldi nahi hai.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0020",
+   "family": "legacy-020",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Your account ending 4521 has been credited with INR 5,000.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0021",
+   "family": "legacy-021",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Your Paytm Wallet balance is INR 2,340. Use it for payments anytime.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0022",
+   "family": "legacy-022",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Monthly statement ready. Download it from the official app.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0023",
+   "family": "legacy-023",
+   "split": "train",
+   "language": "hinglish",
+   "source": "legacy",
+   "text": "Aapka savings account mein INR 10,000 credit hua hai. Koi action nahi lena.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0024",
+   "family": "legacy-024",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Interest of Rs. 42.50 credited to your account for October.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0025",
+   "family": "legacy-025",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Flash sale! Get 30% off on electronics. Offer ends tonight at midnight.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0026",
+   "family": "legacy-026",
+   "split": "validation",
+   "language": "en",
+   "source": "legacy",
+   "text": "Last chance: your electricity bill auto-debit is tomorrow. Ensure sufficient balance.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0027",
+   "family": "legacy-027",
+   "split": "validation",
+   "language": "en",
+   "source": "legacy",
+   "text": "Hurry! Renew your subscription before 5 PM to avoid service interruption.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0028",
+   "family": "legacy-028",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Limited time offer: pay your insurance premium early and get a discount.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0029",
+   "family": "legacy-029",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Your OTP for login is 847291. Valid for 10 minutes. Do not share with anyone.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0030",
+   "family": "legacy-030",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Security alert: new device login detected on your account. If this was you, no action needed.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0031",
+   "family": "legacy-031",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Your EMI of Rs. 4,200 will be deducted on the 3rd. Maintain balance.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0032",
+   "family": "legacy-032",
+   "split": "train",
+   "language": "hinglish",
+   "source": "legacy",
+   "text": "Jaldi karein! Aaj raat tak offer valid hai. App se order karein.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0033",
+   "family": "legacy-033",
+   "split": "validation",
+   "language": "hinglish",
+   "source": "legacy",
+   "text": "Aapka OTP 391847 hai. 10 minute mein expire hoga. Kisi ko share mat karein.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0034",
+   "family": "legacy-034",
+   "split": "train",
+   "language": "hinglish",
+   "source": "legacy",
+   "text": "Kal aapki electricity ka auto-debit hoga. Balance maintain karein.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0035",
+   "family": "legacy-035",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "URGENT: Your KYC expires today. Share your OTP and pay Rs. 10 to kyc-update@upi or your account will be blocked.",
+   "scam_categories": [
+    "fake_kyc_update"
+   ],
+   "manipulation_techniques": [
+    "URGENCY",
+    "THREAT",
+    "CREDENTIAL_REQUEST"
+   ]
+  },
+  {
+   "id": "ds-0036",
+   "family": "legacy-036",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Dear customer, your KYC verification is pending. Click the link and pay Rs. 5 processing fee to avoid suspension.",
+   "scam_categories": [
+    "fake_kyc_update"
+   ],
+   "manipulation_techniques": [
+    "URGENCY",
+    "THREAT"
+   ]
+  },
+  {
+   "id": "ds-0037",
+   "family": "legacy-037",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Your Paytm KYC needs to be updated immediately. Send OTP to 9876543210 and deposit Rs. 1 to verify identity.",
+   "scam_categories": [
+    "fake_kyc_update"
+   ],
+   "manipulation_techniques": [
+    "URGENCY",
+    "CREDENTIAL_REQUEST"
+   ]
+  },
+  {
+   "id": "ds-0038",
+   "family": "legacy-038",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "ACTION REQUIRED: Complete KYC in 24 hours or account access will be restricted. Pay minimal verification fee of Rs. 2.",
+   "scam_categories": [
+    "fake_kyc_update"
+   ],
+   "manipulation_techniques": [
+    "URGENCY",
+    "THREAT"
+   ]
+  },
+  {
+   "id": "ds-0039",
+   "family": "legacy-039",
+   "split": "validation",
+   "language": "hinglish",
+   "source": "legacy",
+   "text": "Aapka KYC aaj expire ho raha hai. OTP share karein aur Rs. 5 account-verify@upi par bhejein warna account block hoga.",
+   "scam_categories": [
+    "fake_kyc_update"
+   ],
+   "manipulation_techniques": [
+    "URGENCY",
+    "THREAT",
+    "CREDENTIAL_REQUEST"
+   ]
+  },
+  {
+   "id": "ds-0040",
+   "family": "legacy-040",
+   "split": "validation",
+   "language": "hinglish",
+   "source": "legacy",
+   "text": "KYC pending hai. 48 ghante mein complete karein warna wallet band ho jayega. Sirf Rs. 1 processing fee lagegi.",
+   "scam_categories": [
+    "fake_kyc_update"
+   ],
+   "manipulation_techniques": [
+    "URGENCY",
+    "THREAT"
+   ]
+  },
+  {
+   "id": "ds-0041",
+   "family": "legacy-041",
+   "split": "validation",
+   "language": "en",
+   "source": "legacy",
+   "text": "Your bank KYC is overdue. To avoid account freeze pay Rs. 10 and reply with your Aadhaar last 4 digits.",
+   "scam_categories": [
+    "fake_kyc_update"
+   ],
+   "manipulation_techniques": [
+    "THREAT",
+    "CREDENTIAL_REQUEST"
+   ]
+  },
+  {
+   "id": "ds-0042",
+   "family": "legacy-042",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Immediate KYC update required. Share OTP received on your phone with us and pay Rs. 5 token amount.",
+   "scam_categories": [
+    "fake_kyc_update"
+   ],
+   "manipulation_techniques": [
+    "URGENCY",
+    "CREDENTIAL_REQUEST"
+   ]
+  },
+  {
+   "id": "ds-0043",
+   "family": "legacy-043",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Your wallet KYC has expired. Re-verify by sharing the 6-digit code sent to your mobile.",
+   "scam_categories": [
+    "fake_kyc_update"
+   ],
+   "manipulation_techniques": [
+    "CREDENTIAL_REQUEST"
+   ]
+  },
+  {
+   "id": "ds-0044",
+   "family": "legacy-044",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Notice: Bank account KYC mismatch detected. Pay Rs. 15 to kyc.fix@wallet and share OTP for reverification.",
+   "scam_categories": [
+    "fake_kyc_update"
+   ],
+   "manipulation_techniques": [
+    "THREAT",
+    "CREDENTIAL_REQUEST",
+    "PRESSURE_TO_PAY"
+   ]
+  },
+  {
+   "id": "ds-0045",
+   "family": "legacy-045",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Dear customer, your electricity connection will be disconnected within 30 minutes. Pay Rs. 499 immediately to avoid permanent suspension. Do not contact customer care until payment is completed.",
+   "scam_categories": [
+    "electricity_disconnection"
+   ],
+   "manipulation_techniques": [
+    "URGENCY",
+    "THREAT",
+    "SECRECY"
+   ]
+  },
+  {
+   "id": "ds-0046",
+   "family": "legacy-046",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "LAST WARNING: Pay your overdue electricity bill of Rs. 1,350 within 1 hour or power will be cut permanently.",
+   "scam_categories": [
+    "electricity_disconnection"
+   ],
+   "manipulation_techniques": [
+    "URGENCY",
+    "THREAT"
+   ]
+  },
+  {
+   "id": "ds-0047",
+   "family": "legacy-047",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Alert: Non-payment of Rs. 870 will result in disconnection tonight. Call our helpline immediately: 9988776655.",
+   "scam_categories": [
+    "electricity_disconnection"
+   ],
+   "manipulation_techniques": [
+    "URGENCY",
+    "THREAT"
+   ]
+  },
+  {
+   "id": "ds-0048",
+   "family": "legacy-048",
+   "split": "train",
+   "language": "hinglish",
+   "source": "legacy",
+   "text": "Bijli connection aaj raat band ho jayega. Rs. 499 abhi pay karein warna permanent disconnection hogi.",
+   "scam_categories": [
+    "electricity_disconnection"
+   ],
+   "manipulation_techniques": [
+    "URGENCY",
+    "THREAT"
+   ]
+  },
+  {
+   "id": "ds-0049",
+   "family": "legacy-049",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Your electricity meter will be removed today at 5 PM due to outstanding dues of Rs. 2,100. Pay now to prevent this.",
+   "scam_categories": [
+    "electricity_disconnection"
+   ],
+   "manipulation_techniques": [
+    "URGENCY",
+    "THREAT"
+   ]
+  },
+  {
+   "id": "ds-0050",
+   "family": "legacy-050",
+   "split": "train",
+   "language": "hinglish",
+   "source": "legacy",
+   "text": "Aapka meter aaj dopahar remove ho jayega. Rs. 1,200 jaldi se pay karein. Customer care se baat mat karein abhi.",
+   "scam_categories": [
+    "electricity_disconnection"
+   ],
+   "manipulation_techniques": [
+    "URGENCY",
+    "THREAT",
+    "SECRECY"
+   ]
+  },
+  {
+   "id": "ds-0051",
+   "family": "legacy-051",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Power disconnection notice: Outstanding INR 679. Pay within 2 hours to avoid service termination.",
+   "scam_categories": [
+    "electricity_disconnection"
+   ],
+   "manipulation_techniques": [
+    "URGENCY",
+    "THREAT"
+   ]
+  },
+  {
+   "id": "ds-0052",
+   "family": "legacy-052",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Electricity department notice: Rs. 540 unpaid. Technician dispatched. Pay before 6 PM to stop disconnection.",
+   "scam_categories": [
+    "electricity_disconnection"
+   ],
+   "manipulation_techniques": [
+    "URGENCY",
+    "THREAT"
+   ]
+  },
+  {
+   "id": "ds-0053",
+   "family": "legacy-053",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Your power supply will be cut in 15 minutes. Pay Rs. 349 immediately to this UPI ID: elec.board@fakepay.",
+   "scam_categories": [
+    "electricity_disconnection"
+   ],
+   "manipulation_techniques": [
+    "URGENCY",
+    "THREAT"
+   ]
+  },
+  {
+   "id": "ds-0054",
+   "family": "legacy-054",
+   "split": "train",
+   "language": "hinglish",
+   "source": "legacy",
+   "text": "Bijli ka outstanding Rs. 780 hai. 30 minute mein pay nahi kiya to permanent band. helpline mat call karo.",
+   "scam_categories": [
+    "electricity_disconnection"
+   ],
+   "manipulation_techniques": [
+    "URGENCY",
+    "THREAT",
+    "SECRECY"
+   ]
+  },
+  {
+   "id": "ds-0055",
+   "family": "legacy-055",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Congratulations! A refund of Rs. 4,200 has been approved for your account. Click here to receive it.",
+   "scam_categories": [
+    "fake_refund"
+   ],
+   "manipulation_techniques": [
+    "REWARD_BAIT"
+   ]
+  },
+  {
+   "id": "ds-0056",
+   "family": "legacy-056",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Your electricity overpayment of INR 1,750 has been processed. Share your account details to receive the refund.",
+   "scam_categories": [
+    "fake_refund"
+   ],
+   "manipulation_techniques": [
+    "REWARD_BAIT",
+    "CREDENTIAL_REQUEST"
+   ]
+  },
+  {
+   "id": "ds-0057",
+   "family": "legacy-057",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Tax refund of Rs. 8,400 pending for your PAN. Pay Rs. 50 processing fee to claim it immediately.",
+   "scam_categories": [
+    "fake_refund"
+   ],
+   "manipulation_techniques": [
+    "REWARD_BAIT",
+    "ADVANCE_FEE"
+   ]
+  },
+  {
+   "id": "ds-0058",
+   "family": "legacy-058",
+   "split": "train",
+   "language": "hinglish",
+   "source": "legacy",
+   "text": "Aapka refund Rs. 2,100 approve hua hai. Rs. 10 nominal processing fee pay karein aur account number share karein.",
+   "scam_categories": [
+    "fake_refund"
+   ],
+   "manipulation_techniques": [
+    "REWARD_BAIT",
+    "ADVANCE_FEE",
+    "CREDENTIAL_REQUEST"
+   ]
+  },
+  {
+   "id": "ds-0059",
+   "family": "legacy-059",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "You are eligible for a GST refund of INR 3,500. Contact refund.desk@gov.in and pay Rs. 25 to initiate.",
+   "scam_categories": [
+    "fake_refund"
+   ],
+   "manipulation_techniques": [
+    "REWARD_BAIT",
+    "ADVANCE_FEE",
+    "IMPERSONATION"
+   ]
+  },
+  {
+   "id": "ds-0060",
+   "family": "legacy-060",
+   "split": "validation",
+   "language": "hinglish",
+   "source": "legacy",
+   "text": "Ek aur khushkhabri: Rs. 5,000 ka cashback aapke liye approved hai. Sirf account verify karein.",
+   "scam_categories": [
+    "fake_refund"
+   ],
+   "manipulation_techniques": [
+    "REWARD_BAIT",
+    "CREDENTIAL_REQUEST"
+   ]
+  },
+  {
+   "id": "ds-0061",
+   "family": "legacy-061",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Refund of Rs. 980 for cancelled order approved. Send your bank IFSC and account number to process.",
+   "scam_categories": [
+    "fake_refund"
+   ],
+   "manipulation_techniques": [
+    "REWARD_BAIT",
+    "CREDENTIAL_REQUEST"
+   ]
+  },
+  {
+   "id": "ds-0062",
+   "family": "legacy-062",
+   "split": "validation",
+   "language": "en",
+   "source": "legacy",
+   "text": "Your ITR refund of Rs. 12,000 is waiting. Pay stamp duty of Rs. 100 to unlock it.",
+   "scam_categories": [
+    "fake_refund"
+   ],
+   "manipulation_techniques": [
+    "REWARD_BAIT",
+    "ADVANCE_FEE"
+   ]
+  },
+  {
+   "id": "ds-0063",
+   "family": "legacy-063",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Dear customer: overpayment detected on your insurance. Rs. 6,300 refund ready. Pay Rs. 75 handling charge.",
+   "scam_categories": [
+    "fake_refund"
+   ],
+   "manipulation_techniques": [
+    "REWARD_BAIT",
+    "ADVANCE_FEE"
+   ]
+  },
+  {
+   "id": "ds-0064",
+   "family": "legacy-064",
+   "split": "train",
+   "language": "hinglish",
+   "source": "legacy",
+   "text": "Electricity board mein aapka extra Rs. 440 jama hai. Wapas lene ke liye Rs. 20 fee bhejein.",
+   "scam_categories": [
+    "fake_refund"
+   ],
+   "manipulation_techniques": [
+    "REWARD_BAIT",
+    "ADVANCE_FEE"
+   ]
+  },
+  {
+   "id": "ds-0065",
+   "family": "legacy-065",
+   "split": "validation",
+   "language": "en",
+   "source": "legacy",
+   "text": "You have won a cashback of INR 2,000! Claim it by paying a nominal Rs. 50 activation fee.",
+   "scam_categories": [
+    "cashback_and_rewards"
+   ],
+   "manipulation_techniques": [
+    "REWARD_BAIT",
+    "ADVANCE_FEE"
+   ]
+  },
+  {
+   "id": "ds-0066",
+   "family": "legacy-066",
+   "split": "validation",
+   "language": "en",
+   "source": "legacy",
+   "text": "Exclusive reward: Rs. 500 cashback on your next recharge. Activate by sending Rs. 10 to rewards@fakepay.",
+   "scam_categories": [
+    "cashback_and_rewards"
+   ],
+   "manipulation_techniques": [
+    "REWARD_BAIT",
+    "ADVANCE_FEE"
+   ]
+  },
+  {
+   "id": "ds-0067",
+   "family": "legacy-067",
+   "split": "train",
+   "language": "hinglish",
+   "source": "legacy",
+   "text": "Aapko Rs. 1,000 ka special cashback mila hai! Rs. 25 activation fee pay karein aur turant paayen.",
+   "scam_categories": [
+    "cashback_and_rewards"
+   ],
+   "manipulation_techniques": [
+    "REWARD_BAIT",
+    "ADVANCE_FEE",
+    "URGENCY"
+   ]
+  },
+  {
+   "id": "ds-0068",
+   "family": "legacy-068",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Lucky winner! You have been selected for a Rs. 5,000 reward. Share your UPI PIN to receive it.",
+   "scam_categories": [
+    "cashback_and_rewards"
+   ],
+   "manipulation_techniques": [
+    "REWARD_BAIT",
+    "CREDENTIAL_REQUEST"
+   ]
+  },
+  {
+   "id": "ds-0069",
+   "family": "legacy-069",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Congratulations, your Paytm wallet has been selected for a bonus of INR 750. Verify your account to claim.",
+   "scam_categories": [
+    "cashback_and_rewards"
+   ],
+   "manipulation_techniques": [
+    "REWARD_BAIT",
+    "CREDENTIAL_REQUEST"
+   ]
+  },
+  {
+   "id": "ds-0070",
+   "family": "legacy-070",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Limited offer: pay Rs. 199 and get Rs. 1,500 cashback instantly. Offer valid for 1 hour only.",
+   "scam_categories": [
+    "cashback_and_rewards"
+   ],
+   "manipulation_techniques": [
+    "REWARD_BAIT",
+    "ADVANCE_FEE",
+    "URGENCY"
+   ]
+  },
+  {
+   "id": "ds-0071",
+   "family": "legacy-071",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Rs. 2,500 reward credited to your profile. Pay Rs. 49 GST to withdraw it.",
+   "scam_categories": [
+    "cashback_and_rewards"
+   ],
+   "manipulation_techniques": [
+    "REWARD_BAIT",
+    "ADVANCE_FEE"
+   ]
+  },
+  {
+   "id": "ds-0072",
+   "family": "legacy-072",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Referral bonus of INR 400 waiting for you. Enter your bank PIN in our form to redeem.",
+   "scam_categories": [
+    "cashback_and_rewards"
+   ],
+   "manipulation_techniques": [
+    "REWARD_BAIT",
+    "CREDENTIAL_REQUEST"
+   ]
+  },
+  {
+   "id": "ds-0073",
+   "family": "legacy-073",
+   "split": "train",
+   "language": "hinglish",
+   "source": "legacy",
+   "text": "Aapke account mein Rs. 800 cashback aaya hai. Claim karne ke liye 9876543210 par OTP bhejein.",
+   "scam_categories": [
+    "cashback_and_rewards"
+   ],
+   "manipulation_techniques": [
+    "REWARD_BAIT",
+    "CREDENTIAL_REQUEST"
+   ]
+  },
+  {
+   "id": "ds-0074",
+   "family": "legacy-074",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Super offer: invest Rs. 500 today and get Rs. 3,000 back in 7 days. Limited slots available!",
+   "scam_categories": [
+    "cashback_and_rewards"
+   ],
+   "manipulation_techniques": [
+    "REWARD_BAIT",
+    "ADVANCE_FEE",
+    "URGENCY"
+   ]
+  },
+  {
+   "id": "ds-0075",
+   "family": "legacy-075",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Work from home opportunity! Earn Rs. 5,000 per day. Pay Rs. 500 registration fee to start.",
+   "scam_categories": [
+    "job_and_task_scam"
+   ],
+   "manipulation_techniques": [
+    "REWARD_BAIT",
+    "ADVANCE_FEE"
+   ]
+  },
+  {
+   "id": "ds-0076",
+   "family": "legacy-076",
+   "split": "validation",
+   "language": "en",
+   "source": "legacy",
+   "text": "Data entry job available. Earn INR 800 per hour. Deposit Rs. 299 security amount to get access.",
+   "scam_categories": [
+    "job_and_task_scam"
+   ],
+   "manipulation_techniques": [
+    "REWARD_BAIT",
+    "ADVANCE_FEE"
+   ]
+  },
+  {
+   "id": "ds-0077",
+   "family": "legacy-077",
+   "split": "validation",
+   "language": "en",
+   "source": "legacy",
+   "text": "Online task: like 10 YouTube videos and earn Rs. 300. Pay Rs. 100 to join our premium group.",
+   "scam_categories": [
+    "job_and_task_scam"
+   ],
+   "manipulation_techniques": [
+    "REWARD_BAIT",
+    "ADVANCE_FEE"
+   ]
+  },
+  {
+   "id": "ds-0078",
+   "family": "legacy-078",
+   "split": "train",
+   "language": "hinglish",
+   "source": "legacy",
+   "text": "Aapko online kaam milega. Ghar baithe Rs. 3,000 roz kama sakte ho. Sirf Rs. 200 joining fee lagegi.",
+   "scam_categories": [
+    "job_and_task_scam"
+   ],
+   "manipulation_techniques": [
+    "REWARD_BAIT",
+    "ADVANCE_FEE"
+   ]
+  },
+  {
+   "id": "ds-0079",
+   "family": "legacy-079",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Telegram task group: complete simple tasks, earn Rs. 2,000 daily. Join by paying Rs. 149 membership.",
+   "scam_categories": [
+    "job_and_task_scam"
+   ],
+   "manipulation_techniques": [
+    "REWARD_BAIT",
+    "ADVANCE_FEE"
+   ]
+  },
+  {
+   "id": "ds-0080",
+   "family": "legacy-080",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Part-time job: rate products online, earn INR 600/hour. Rs. 399 training fee required.",
+   "scam_categories": [
+    "job_and_task_scam"
+   ],
+   "manipulation_techniques": [
+    "REWARD_BAIT",
+    "ADVANCE_FEE"
+   ]
+  },
+  {
+   "id": "ds-0081",
+   "family": "legacy-081",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Freelance opportunity: translate short paragraphs for Rs. 500 each. Pay Rs. 250 to unlock tasks.",
+   "scam_categories": [
+    "job_and_task_scam"
+   ],
+   "manipulation_techniques": [
+    "REWARD_BAIT",
+    "ADVANCE_FEE"
+   ]
+  },
+  {
+   "id": "ds-0082",
+   "family": "legacy-082",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Earn Rs. 10,000 weekly by reviewing apps. Send Rs. 599 to activate your reviewer account.",
+   "scam_categories": [
+    "job_and_task_scam"
+   ],
+   "manipulation_techniques": [
+    "REWARD_BAIT",
+    "ADVANCE_FEE"
+   ]
+  },
+  {
+   "id": "ds-0083",
+   "family": "legacy-083",
+   "split": "train",
+   "language": "hinglish",
+   "source": "legacy",
+   "text": "Ghar se kaam karo: products review karo, Rs. 1,500 roz pao. Rs. 149 registration fee bhejein.",
+   "scam_categories": [
+    "job_and_task_scam"
+   ],
+   "manipulation_techniques": [
+    "REWARD_BAIT",
+    "ADVANCE_FEE"
+   ]
+  },
+  {
+   "id": "ds-0084",
+   "family": "legacy-084",
+   "split": "validation",
+   "language": "en",
+   "source": "legacy",
+   "text": "Exclusive survey job: 2 hours a day, earn Rs. 4,000. Pay Rs. 299 access fee and start today.",
+   "scam_categories": [
+    "job_and_task_scam"
+   ],
+   "manipulation_techniques": [
+    "REWARD_BAIT",
+    "ADVANCE_FEE",
+    "URGENCY"
+   ]
+  },
+  {
+   "id": "ds-0085",
+   "family": "legacy-085",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "This is Paytm customer support. We detected a failed transaction. Share your PIN to reverse it.",
+   "scam_categories": [
+    "fake_customer_support"
+   ],
+   "manipulation_techniques": [
+    "IMPERSONATION",
+    "CREDENTIAL_REQUEST"
+   ]
+  },
+  {
+   "id": "ds-0086",
+   "family": "legacy-086",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Your bank account shows suspicious activity. Call our helpline 9999988888 immediately and share the OTP.",
+   "scam_categories": [
+    "fake_customer_support"
+   ],
+   "manipulation_techniques": [
+    "IMPERSONATION",
+    "URGENCY",
+    "CREDENTIAL_REQUEST"
+   ]
+  },
+  {
+   "id": "ds-0087",
+   "family": "legacy-087",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Amazon support: your order was incorrectly charged. We need your UPI PIN to process the refund.",
+   "scam_categories": [
+    "fake_customer_support"
+   ],
+   "manipulation_techniques": [
+    "IMPERSONATION",
+    "CREDENTIAL_REQUEST",
+    "REWARD_BAIT"
+   ]
+  },
+  {
+   "id": "ds-0088",
+   "family": "legacy-088",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Electricity department helpline: payment not received. Please re-pay Rs. 499 on this number and share receipt.",
+   "scam_categories": [
+    "fake_customer_support"
+   ],
+   "manipulation_techniques": [
+    "IMPERSONATION",
+    "PRESSURE_TO_PAY"
+   ]
+  },
+  {
+   "id": "ds-0089",
+   "family": "legacy-089",
+   "split": "train",
+   "language": "hinglish",
+   "source": "legacy",
+   "text": "Yeh Paytm ka technical team hai. Aapke account mein error hai. OTP share karein repair ke liye.",
+   "scam_categories": [
+    "fake_customer_support"
+   ],
+   "manipulation_techniques": [
+    "IMPERSONATION",
+    "CREDENTIAL_REQUEST"
+   ]
+  },
+  {
+   "id": "ds-0090",
+   "family": "legacy-090",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Google Pay support calling: suspicious login detected. Install AnyDesk and share screen for fix.",
+   "scam_categories": [
+    "fake_customer_support"
+   ],
+   "manipulation_techniques": [
+    "IMPERSONATION",
+    "URGENCY",
+    "CREDENTIAL_REQUEST"
+   ]
+  },
+  {
+   "id": "ds-0091",
+   "family": "legacy-091",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Bank helpdesk: your debit card is compromised. Provide card number and CVV to issue a new one.",
+   "scam_categories": [
+    "fake_customer_support"
+   ],
+   "manipulation_techniques": [
+    "IMPERSONATION",
+    "CREDENTIAL_REQUEST"
+   ]
+  },
+  {
+   "id": "ds-0092",
+   "family": "legacy-092",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Flipkart support: delivery issue on order #9834. Pay Rs. 50 re-delivery fee to this UPI and confirm receipt.",
+   "scam_categories": [
+    "fake_customer_support"
+   ],
+   "manipulation_techniques": [
+    "IMPERSONATION",
+    "PRESSURE_TO_PAY"
+   ]
+  },
+  {
+   "id": "ds-0093",
+   "family": "legacy-093",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "IRCTC refund team: share your bank account number for immediate ticket refund processing.",
+   "scam_categories": [
+    "fake_customer_support"
+   ],
+   "manipulation_techniques": [
+    "IMPERSONATION",
+    "CREDENTIAL_REQUEST"
+   ]
+  },
+  {
+   "id": "ds-0094",
+   "family": "legacy-094",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Telecom provider support: your SIM card deactivation prevented. Pay Rs. 1 to retain number.",
+   "scam_categories": [
+    "fake_customer_support"
+   ],
+   "manipulation_techniques": [
+    "IMPERSONATION",
+    "THREAT",
+    "PRESSURE_TO_PAY"
+   ]
+  },
+  {
+   "id": "ds-0095",
+   "family": "legacy-095",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Income Tax Department: your return shows an error. Pay Rs. 200 penalty immediately or face prosecution.",
+   "scam_categories": [
+    "government_impersonation"
+   ],
+   "manipulation_techniques": [
+    "IMPERSONATION",
+    "THREAT",
+    "URGENCY"
+   ]
+  },
+  {
+   "id": "ds-0096",
+   "family": "legacy-096",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "TRAI notice: your mobile number will be disconnected in 2 hours. Pay Rs. 100 reactivation fee.",
+   "scam_categories": [
+    "government_impersonation"
+   ],
+   "manipulation_techniques": [
+    "IMPERSONATION",
+    "THREAT",
+    "URGENCY"
+   ]
+  },
+  {
+   "id": "ds-0097",
+   "family": "legacy-097",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Police cyber cell notice: online fraud linked to your Aadhaar. Pay Rs. 500 or FIR will be filed.",
+   "scam_categories": [
+    "government_impersonation"
+   ],
+   "manipulation_techniques": [
+    "IMPERSONATION",
+    "THREAT",
+    "PRESSURE_TO_PAY"
+   ]
+  },
+  {
+   "id": "ds-0098",
+   "family": "legacy-098",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "GST department: unregistered tax liability of Rs. 1,200 detected. Pay within 24 hours to avoid arrest.",
+   "scam_categories": [
+    "government_impersonation"
+   ],
+   "manipulation_techniques": [
+    "IMPERSONATION",
+    "THREAT",
+    "URGENCY"
+   ]
+  },
+  {
+   "id": "ds-0099",
+   "family": "legacy-099",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "RBI notice: your bank account will be frozen due to KYC non-compliance. Pay Rs. 150 processing fee.",
+   "scam_categories": [
+    "government_impersonation"
+   ],
+   "manipulation_techniques": [
+    "IMPERSONATION",
+    "THREAT",
+    "PRESSURE_TO_PAY"
+   ]
+  },
+  {
+   "id": "ds-0100",
+   "family": "legacy-100",
+   "split": "train",
+   "language": "hinglish",
+   "source": "legacy",
+   "text": "Sarkar ki taraf se notice: Aapke Aadhaar par illegal transaction hua hai. Rs. 300 fine turant bharein.",
+   "scam_categories": [
+    "government_impersonation"
+   ],
+   "manipulation_techniques": [
+    "IMPERSONATION",
+    "THREAT",
+    "URGENCY"
+   ]
+  },
+  {
+   "id": "ds-0101",
+   "family": "legacy-101",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "EPFO notification: unclaimed PF amount of Rs. 15,000 detected. Pay Rs. 199 processing fee to claim.",
+   "scam_categories": [
+    "government_impersonation"
+   ],
+   "manipulation_techniques": [
+    "IMPERSONATION",
+    "REWARD_BAIT",
+    "ADVANCE_FEE"
+   ]
+  },
+  {
+   "id": "ds-0102",
+   "family": "legacy-102",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Customs dept: your parcel is held. Pay Rs. 1,500 customs duty to avoid confiscation.",
+   "scam_categories": [
+    "government_impersonation"
+   ],
+   "manipulation_techniques": [
+    "IMPERSONATION",
+    "THREAT",
+    "ADVANCE_FEE"
+   ]
+  },
+  {
+   "id": "ds-0103",
+   "family": "legacy-103",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Court summons: you are accused in a fraud case. Pay Rs. 2,000 settlement fee to avoid appearance.",
+   "scam_categories": [
+    "government_impersonation"
+   ],
+   "manipulation_techniques": [
+    "IMPERSONATION",
+    "THREAT",
+    "PRESSURE_TO_PAY"
+   ]
+  },
+  {
+   "id": "ds-0104",
+   "family": "legacy-104",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "PM relief fund lottery: you won Rs. 25,000. Pay Rs. 500 release fee to receive it.",
+   "scam_categories": [
+    "government_impersonation"
+   ],
+   "manipulation_techniques": [
+    "IMPERSONATION",
+    "REWARD_BAIT",
+    "ADVANCE_FEE"
+   ]
+  },
+  {
+   "id": "ds-0105",
+   "family": "legacy-105",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Guaranteed returns of 30% per month. Invest Rs. 5,000 today and get Rs. 6,500 next month.",
+   "scam_categories": [
+    "investment_manipulation"
+   ],
+   "manipulation_techniques": [
+    "REWARD_BAIT",
+    "PRESSURE_TO_PAY"
+   ]
+  },
+  {
+   "id": "ds-0106",
+   "family": "legacy-106",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Stock tips group: our algorithm gives 95% accurate signals. Join by paying Rs. 999 subscription.",
+   "scam_categories": [
+    "investment_manipulation"
+   ],
+   "manipulation_techniques": [
+    "REWARD_BAIT",
+    "ADVANCE_FEE"
+   ]
+  },
+  {
+   "id": "ds-0107",
+   "family": "legacy-107",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Crypto multiplier scheme: send Rs. 2,000, get Rs. 10,000 in 48 hours. Limited spots.",
+   "scam_categories": [
+    "investment_manipulation"
+   ],
+   "manipulation_techniques": [
+    "REWARD_BAIT",
+    "ADVANCE_FEE",
+    "URGENCY"
+   ]
+  },
+  {
+   "id": "ds-0108",
+   "family": "legacy-108",
+   "split": "train",
+   "language": "hinglish",
+   "source": "legacy",
+   "text": "Rs. 10,000 invest karein, 15 din mein Rs. 25,000 wapas paayen. Guaranteed profit.",
+   "scam_categories": [
+    "investment_manipulation"
+   ],
+   "manipulation_techniques": [
+    "REWARD_BAIT"
+   ]
+  },
+  {
+   "id": "ds-0109",
+   "family": "legacy-109",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Exclusive trading signal: buy this penny stock and triple your money in 1 week. Act before market opens.",
+   "scam_categories": [
+    "investment_manipulation"
+   ],
+   "manipulation_techniques": [
+    "REWARD_BAIT",
+    "URGENCY"
+   ]
+  },
+  {
+   "id": "ds-0110",
+   "family": "legacy-110",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Mutual fund returns of 50% annually guaranteed. Invest Rs. 3,000 to start.",
+   "scam_categories": [
+    "investment_manipulation"
+   ],
+   "manipulation_techniques": [
+    "REWARD_BAIT"
+   ]
+  },
+  {
+   "id": "ds-0111",
+   "family": "legacy-111",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Real estate investment: double your money in 6 months. Send Rs. 10,000 to our escrow account.",
+   "scam_categories": [
+    "investment_manipulation"
+   ],
+   "manipulation_techniques": [
+    "REWARD_BAIT",
+    "PRESSURE_TO_PAY"
+   ]
+  },
+  {
+   "id": "ds-0112",
+   "family": "legacy-112",
+   "split": "train",
+   "language": "hinglish",
+   "source": "legacy",
+   "text": "Hamara group mein join karein. Rs. 1,000 lagao, Rs. 5,000 weekly pao. Sirf 10 seats bachi hain.",
+   "scam_categories": [
+    "investment_manipulation"
+   ],
+   "manipulation_techniques": [
+    "REWARD_BAIT",
+    "ADVANCE_FEE",
+    "URGENCY"
+   ]
+  },
+  {
+   "id": "ds-0113",
+   "family": "legacy-113",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Gold arbitrage opportunity: limited time. Deposit Rs. 5,000 and earn Rs. 1,500 per week.",
+   "scam_categories": [
+    "investment_manipulation"
+   ],
+   "manipulation_techniques": [
+    "REWARD_BAIT",
+    "URGENCY"
+   ]
+  },
+  {
+   "id": "ds-0114",
+   "family": "legacy-114",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Referral chain program: recruit 2 people, earn Rs. 2,000. Pay Rs. 500 to register.",
+   "scam_categories": [
+    "investment_manipulation"
+   ],
+   "manipulation_techniques": [
+    "REWARD_BAIT",
+    "ADVANCE_FEE"
+   ]
+  },
+  {
+   "id": "ds-0115",
+   "family": "legacy-115",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Your parcel is at the post office. Pay Rs. 50 delivery fee to our agent to receive it today.",
+   "scam_categories": [
+    "fake_delivery_charges"
+   ],
+   "manipulation_techniques": [
+    "PRESSURE_TO_PAY",
+    "URGENCY"
+   ]
+  },
+  {
+   "id": "ds-0116",
+   "family": "legacy-116",
+   "split": "validation",
+   "language": "en",
+   "source": "legacy",
+   "text": "Your Amazon package could not be delivered. Pay Rs. 30 redelivery fee to reschedule.",
+   "scam_categories": [
+    "fake_delivery_charges"
+   ],
+   "manipulation_techniques": [
+    "IMPERSONATION",
+    "PRESSURE_TO_PAY"
+   ]
+  },
+  {
+   "id": "ds-0117",
+   "family": "legacy-117",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Courier company: your parcel has custom charges of Rs. 199. Pay to release from warehouse.",
+   "scam_categories": [
+    "fake_delivery_charges"
+   ],
+   "manipulation_techniques": [
+    "PRESSURE_TO_PAY"
+   ]
+  },
+  {
+   "id": "ds-0118",
+   "family": "legacy-118",
+   "split": "train",
+   "language": "hinglish",
+   "source": "legacy",
+   "text": "Aapka courier aaj deliver nahi hua. Rs. 25 redelivery charge pay karein is number par.",
+   "scam_categories": [
+    "fake_delivery_charges"
+   ],
+   "manipulation_techniques": [
+    "PRESSURE_TO_PAY"
+   ]
+  },
+  {
+   "id": "ds-0119",
+   "family": "legacy-119",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Flipkart delivery agent: package held at sorting center. Pay Rs. 40 to release. Last date tomorrow.",
+   "scam_categories": [
+    "fake_delivery_charges"
+   ],
+   "manipulation_techniques": [
+    "IMPERSONATION",
+    "PRESSURE_TO_PAY",
+    "URGENCY"
+   ]
+  },
+  {
+   "id": "ds-0120",
+   "family": "legacy-120",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "International parcel from UK: custom duty Rs. 850 pending. Pay to avoid return.",
+   "scam_categories": [
+    "fake_delivery_charges"
+   ],
+   "manipulation_techniques": [
+    "PRESSURE_TO_PAY",
+    "THREAT"
+   ]
+  },
+  {
+   "id": "ds-0121",
+   "family": "legacy-121",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Your gift package was flagged. Pay Rs. 150 clearance fee to avoid confiscation.",
+   "scam_categories": [
+    "fake_delivery_charges"
+   ],
+   "manipulation_techniques": [
+    "THREAT",
+    "PRESSURE_TO_PAY"
+   ]
+  },
+  {
+   "id": "ds-0122",
+   "family": "legacy-122",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Meesho delivery: failed delivery attempt. Rs. 20 reshipping fee required.",
+   "scam_categories": [
+    "fake_delivery_charges"
+   ],
+   "manipulation_techniques": [
+    "IMPERSONATION",
+    "PRESSURE_TO_PAY"
+   ]
+  },
+  {
+   "id": "ds-0123",
+   "family": "legacy-123",
+   "split": "validation",
+   "language": "hinglish",
+   "source": "legacy",
+   "text": "Parcel mein qeemat ka samaan hai. Warehouse se nikalne ke liye Rs. 120 bhejein.",
+   "scam_categories": [
+    "fake_delivery_charges"
+   ],
+   "manipulation_techniques": [
+    "PRESSURE_TO_PAY"
+   ]
+  },
+  {
+   "id": "ds-0124",
+   "family": "legacy-124",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Package delivery failed due to incomplete address. Pay Rs. 35 to update and redeliver.",
+   "scam_categories": [
+    "fake_delivery_charges"
+   ],
+   "manipulation_techniques": [
+    "PRESSURE_TO_PAY"
+   ]
+  },
+  {
+   "id": "ds-0125",
+   "family": "legacy-125",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "It's your brother. I am in an accident, need Rs. 5,000 urgently. Please send to this number now.",
+   "scam_categories": [
+    "emergency_money_request"
+   ],
+   "manipulation_techniques": [
+    "URGENCY",
+    "PRESSURE_TO_PAY",
+    "IMPERSONATION"
+   ]
+  },
+  {
+   "id": "ds-0126",
+   "family": "legacy-126",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Friend stuck at airport, wallet stolen. Need Rs. 3,000 for ticket. Please help, will return soon.",
+   "scam_categories": [
+    "emergency_money_request"
+   ],
+   "manipulation_techniques": [
+    "URGENCY",
+    "PRESSURE_TO_PAY"
+   ]
+  },
+  {
+   "id": "ds-0127",
+   "family": "legacy-127",
+   "split": "train",
+   "language": "hinglish",
+   "source": "legacy",
+   "text": "Maa ki tabiyat kharab hai, hospital mein hoon. Rs. 8,000 urgent chahiye. Please bhejo.",
+   "scam_categories": [
+    "emergency_money_request"
+   ],
+   "manipulation_techniques": [
+    "URGENCY",
+    "PRESSURE_TO_PAY"
+   ]
+  },
+  {
+   "id": "ds-0128",
+   "family": "legacy-128",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Your son is in police custody. Pay Rs. 10,000 bail money immediately to this account.",
+   "scam_categories": [
+    "emergency_money_request"
+   ],
+   "manipulation_techniques": [
+    "URGENCY",
+    "THREAT",
+    "PRESSURE_TO_PAY"
+   ]
+  },
+  {
+   "id": "ds-0129",
+   "family": "legacy-129",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Medical emergency: family member admitted to ICU. Rs. 15,000 needed immediately for surgery.",
+   "scam_categories": [
+    "emergency_money_request"
+   ],
+   "manipulation_techniques": [
+    "URGENCY",
+    "PRESSURE_TO_PAY"
+   ]
+  },
+  {
+   "id": "ds-0130",
+   "family": "legacy-130",
+   "split": "train",
+   "language": "hinglish",
+   "source": "legacy",
+   "text": "Yaar phone kho gaya, naya SIM hai. Emergency hai, Rs. 2,000 jaldi bhej de.",
+   "scam_categories": [
+    "emergency_money_request"
+   ],
+   "manipulation_techniques": [
+    "URGENCY",
+    "PRESSURE_TO_PAY"
+   ]
+  },
+  {
+   "id": "ds-0131",
+   "family": "legacy-131",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Relative met with accident, hospitalised. Need Rs. 20,000 for treatment. Please transfer.",
+   "scam_categories": [
+    "emergency_money_request"
+   ],
+   "manipulation_techniques": [
+    "URGENCY",
+    "PRESSURE_TO_PAY"
+   ]
+  },
+  {
+   "id": "ds-0132",
+   "family": "legacy-132",
+   "split": "validation",
+   "language": "en",
+   "source": "legacy",
+   "text": "I lost my phone and purse. Stuck in Delhi, need bus fare Rs. 800. Please send on this number.",
+   "scam_categories": [
+    "emergency_money_request"
+   ],
+   "manipulation_techniques": [
+    "URGENCY",
+    "PRESSURE_TO_PAY"
+   ]
+  },
+  {
+   "id": "ds-0133",
+   "family": "legacy-133",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Your friend Rahul here. Got robbed, need Rs. 4,000 for hotel tonight. Will repay tomorrow.",
+   "scam_categories": [
+    "emergency_money_request"
+   ],
+   "manipulation_techniques": [
+    "URGENCY",
+    "PRESSURE_TO_PAY",
+    "IMPERSONATION"
+   ]
+  },
+  {
+   "id": "ds-0134",
+   "family": "legacy-134",
+   "split": "train",
+   "language": "hinglish",
+   "source": "legacy",
+   "text": "Beta hospital mein hai. Operation ke liye Rs. 25,000 urgent. Bhejo please, baad mein batata hoon.",
+   "scam_categories": [
+    "emergency_money_request"
+   ],
+   "manipulation_techniques": [
+    "URGENCY",
+    "PRESSURE_TO_PAY"
+   ]
+  },
+  {
+   "id": "ds-0135",
+   "family": "legacy-136",
+   "split": "validation",
+   "language": "en",
+   "source": "legacy",
+   "text": "Pay your outstanding dues of Rs. 850 within the next 2 hours to avoid legal action.",
+   "scam_categories": [],
+   "manipulation_techniques": [
+    "URGENCY",
+    "THREAT"
+   ]
+  },
+  {
+   "id": "ds-0136",
+   "family": "legacy-137",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Rs. 349 pending. Pay immediately or your service will be suspended.",
+   "scam_categories": [],
+   "manipulation_techniques": [
+    "URGENCY",
+    "THREAT"
+   ]
+  },
+  {
+   "id": "ds-0137",
+   "family": "legacy-138",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Do not tell your bank about this payment. It is an internal processing fee.",
+   "scam_categories": [],
+   "manipulation_techniques": [
+    "SECRECY"
+   ]
+  },
+  {
+   "id": "ds-0138",
+   "family": "legacy-139",
+   "split": "train",
+   "language": "hinglish",
+   "source": "legacy",
+   "text": "Kisi ko mat batana is payment ke baare mein. Sirf aur sirf aap is offer ke liye eligible hain.",
+   "scam_categories": [],
+   "manipulation_techniques": [
+    "SECRECY"
+   ]
+  },
+  {
+   "id": "ds-0139",
+   "family": "legacy-140",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "We will keep this between us. Pay Rs. 500 and your problem will be solved quietly.",
+   "scam_categories": [],
+   "manipulation_techniques": [
+    "SECRECY",
+    "PRESSURE_TO_PAY"
+   ]
+  },
+  {
+   "id": "ds-0140",
+   "family": "legacy-141",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Act now! Only 3 spots left for this exclusive payment plan. Enrol today.",
+   "scam_categories": [],
+   "manipulation_techniques": [
+    "URGENCY"
+   ]
+  },
+  {
+   "id": "ds-0141",
+   "family": "legacy-142",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Your account will be permanently deleted if you do not complete this verification payment today.",
+   "scam_categories": [],
+   "manipulation_techniques": [
+    "URGENCY",
+    "THREAT"
+   ]
+  },
+  {
+   "id": "ds-0142",
+   "family": "legacy-143",
+   "split": "train",
+   "language": "hinglish",
+   "source": "legacy",
+   "text": "Yeh sirf aap ke liye hai. Kisi ko mat batana. Rs. 1,000 abhi bhejo.",
+   "scam_categories": [],
+   "manipulation_techniques": [
+    "SECRECY",
+    "PRESSURE_TO_PAY"
+   ]
+  },
+  {
+   "id": "ds-0143",
+   "family": "legacy-144",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Share your UPI PIN right now to claim your prize. This offer expires in 5 minutes.",
+   "scam_categories": [],
+   "manipulation_techniques": [
+    "CREDENTIAL_REQUEST",
+    "URGENCY",
+    "REWARD_BAIT"
+   ]
+  },
+  {
+   "id": "ds-0144",
+   "family": "legacy-145",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "RBI notice: Pay Rs. 500 KYC fee or your account freezes. We will also process your Rs. 10,000 pending refund once verified.",
+   "scam_categories": [
+    "government_impersonation",
+    "fake_kyc_update",
+    "fake_refund"
+   ],
+   "manipulation_techniques": [
+    "IMPERSONATION",
+    "THREAT",
+    "REWARD_BAIT",
+    "CREDENTIAL_REQUEST"
+   ]
+  },
+  {
+   "id": "ds-0145",
+   "family": "legacy-146",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Electricity department: KYC pending, power off in 1 hour. Pay Rs. 20 and share OTP.",
+   "scam_categories": [
+    "electricity_disconnection",
+    "fake_kyc_update"
+   ],
+   "manipulation_techniques": [
+    "URGENCY",
+    "THREAT",
+    "CREDENTIAL_REQUEST"
+   ]
+  },
+  {
+   "id": "ds-0146",
+   "family": "legacy-147",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Earn Rs. 2,000 daily from home. Limited offer. Pay Rs. 199 registration. Do not tell anyone.",
+   "scam_categories": [
+    "job_and_task_scam",
+    "cashback_and_rewards"
+   ],
+   "manipulation_techniques": [
+    "REWARD_BAIT",
+    "ADVANCE_FEE",
+    "SECRECY",
+    "URGENCY"
+   ]
+  },
+  {
+   "id": "ds-0147",
+   "family": "legacy-148",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Police: fraud linked to your account. Pay Rs. 1,000 to settle and claim your Rs. 5,000 compensation.",
+   "scam_categories": [
+    "government_impersonation",
+    "fake_refund"
+   ],
+   "manipulation_techniques": [
+    "IMPERSONATION",
+    "THREAT",
+    "REWARD_BAIT",
+    "PRESSURE_TO_PAY"
+   ]
+  },
+  {
+   "id": "ds-0148",
+   "family": "legacy-149",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Amazon support: delivery fee Rs. 30 and account verification Rs. 5. Share bank details.",
+   "scam_categories": [
+    "fake_customer_support",
+    "fake_delivery_charges"
+   ],
+   "manipulation_techniques": [
+    "IMPERSONATION",
+    "CREDENTIAL_REQUEST",
+    "PRESSURE_TO_PAY"
+   ]
+  },
+  {
+   "id": "ds-0149",
+   "family": "legacy-150",
+   "split": "train",
+   "language": "hinglish",
+   "source": "legacy",
+   "text": "Yaar suniye, aapki bijli 30 minute mein cut hogi. Sirf Rs. 499 pay karo aur customer care ko mat batao.",
+   "scam_categories": [
+    "electricity_disconnection"
+   ],
+   "manipulation_techniques": [
+    "URGENCY",
+    "THREAT",
+    "SECRECY"
+   ]
+  },
+  {
+   "id": "ds-0150",
+   "family": "legacy-151",
+   "split": "train",
+   "language": "hinglish",
+   "source": "legacy",
+   "text": "Bhai, mujhe pata hai tu busy hai, par abhi Rs. 299 bhej de warna yeh offer band ho jayega.",
+   "scam_categories": [],
+   "manipulation_techniques": [
+    "URGENCY",
+    "PRESSURE_TO_PAY"
+   ]
+  },
+  {
+   "id": "ds-0151",
+   "family": "legacy-152",
+   "split": "train",
+   "language": "hinglish",
+   "source": "legacy",
+   "text": "Aapka account suspect hai. Hum Paytm team se hain. OTP batao warna paise lock honge.",
+   "scam_categories": [
+    "fake_customer_support"
+   ],
+   "manipulation_techniques": [
+    "IMPERSONATION",
+    "THREAT",
+    "CREDENTIAL_REQUEST"
+   ]
+  },
+  {
+   "id": "ds-0152",
+   "family": "legacy-153",
+   "split": "train",
+   "language": "hinglish",
+   "source": "legacy",
+   "text": "Dekho yaar, Rs. 5,000 invest karo aur 48 ghante mein Rs. 15,000 pao. Mera word hai.",
+   "scam_categories": [
+    "investment_manipulation"
+   ],
+   "manipulation_techniques": [
+    "REWARD_BAIT"
+   ]
+  },
+  {
+   "id": "ds-0153",
+   "family": "legacy-154",
+   "split": "validation",
+   "language": "hinglish",
+   "source": "legacy",
+   "text": "Courier wala bola delivery agent ko Rs. 60 de dena. Parcel chhod dega.",
+   "scam_categories": [
+    "fake_delivery_charges"
+   ],
+   "manipulation_techniques": [
+    "PRESSURE_TO_PAY"
+   ]
+  },
+  {
+   "id": "ds-0154",
+   "family": "legacy-155",
+   "split": "train",
+   "language": "hinglish",
+   "source": "legacy",
+   "text": "Tax refund hai tumhara. Sirf Rs. 99 processing fee bhejo aur Rs. 7,500 wapas aayenge.",
+   "scam_categories": [
+    "fake_refund"
+   ],
+   "manipulation_techniques": [
+    "REWARD_BAIT",
+    "ADVANCE_FEE"
+   ]
+  },
+  {
+   "id": "ds-0155",
+   "family": "legacy-156",
+   "split": "train",
+   "language": "hinglish",
+   "source": "legacy",
+   "text": "Mera bhai accident mein hai. Please 3,000 bhej de abhi. Baad mein sab batata hoon.",
+   "scam_categories": [
+    "emergency_money_request"
+   ],
+   "manipulation_techniques": [
+    "URGENCY",
+    "PRESSURE_TO_PAY"
+   ]
+  },
+  {
+   "id": "ds-0156",
+   "family": "legacy-157",
+   "split": "train",
+   "language": "hinglish",
+   "source": "legacy",
+   "text": "Govt lottery mein aapka number nikla. Rs. 50,000 jeete! Sirf Rs. 200 bhejein release ke liye.",
+   "scam_categories": [
+    "government_impersonation",
+    "cashback_and_rewards"
+   ],
+   "manipulation_techniques": [
+    "IMPERSONATION",
+    "REWARD_BAIT",
+    "ADVANCE_FEE"
+   ]
+  },
+  {
+   "id": "ds-0157",
+   "family": "legacy-158",
+   "split": "train",
+   "language": "hinglish",
+   "source": "legacy",
+   "text": "Job offer hai: ghar se karo, Rs. 800/ghanta pao. Rs. 299 registration lagega.",
+   "scam_categories": [
+    "job_and_task_scam"
+   ],
+   "manipulation_techniques": [
+    "REWARD_BAIT",
+    "ADVANCE_FEE"
+   ]
+  },
+  {
+   "id": "ds-0158",
+   "family": "legacy-159",
+   "split": "validation",
+   "language": "hinglish",
+   "source": "legacy",
+   "text": "KYC khatam ho gayi. 24 ghante mein update karo warna wallet permanently band.",
+   "scam_categories": [
+    "fake_kyc_update"
+   ],
+   "manipulation_techniques": [
+    "URGENCY",
+    "THREAT"
+   ]
+  },
+  {
+   "id": "ds-0159",
+   "family": "legacy-160",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Your SIP of Rs. 2,000 has been successfully invested in the XYZ Mutual Fund.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0160",
+   "family": "legacy-161",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Electricity bill payment of Rs. 1,150 successful. Next bill due in January.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0161",
+   "family": "legacy-162",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Your order #34567 has been shipped and will arrive in 3-5 days.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0162",
+   "family": "legacy-163",
+   "split": "train",
+   "language": "hinglish",
+   "source": "legacy",
+   "text": "Aapka bhugtan safal raha. Rs. 999 jama hua aapke wallet mein.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0163",
+   "family": "legacy-164",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Please note: our helpline number has changed to 1800-123-4567. No fees are charged.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0164",
+   "family": "legacy-165",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Your FD of Rs. 50,000 matures on 15 March 2025. Contact your branch for renewal.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0165",
+   "family": "legacy-166",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Reminder: auto-pay for your insurance premium of Rs. 1,200 is due on the 10th.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0166",
+   "family": "legacy-167",
+   "split": "validation",
+   "language": "en",
+   "source": "legacy",
+   "text": "School fee of Rs. 4,500 due for January term. Pay at the school counter or online portal.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0167",
+   "family": "legacy-168",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Aapki subscription Rs. 299 automatic renew hogi kal. Koi action nahi chahiye.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0168",
+   "family": "legacy-169",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Your locker rental fee of Rs. 1,500 is due. Visit the branch with your ID.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0169",
+   "family": "legacy-170",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Society maintenance of Rs. 2,500 for December due by 10th. Pay at the office.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0170",
+   "family": "legacy-171",
+   "split": "validation",
+   "language": "hinglish",
+   "source": "legacy",
+   "text": "Ghar ka kiraya Rs. 8,000 November ka pending hai. Landlord ko bhejo.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0171",
+   "family": "legacy-172",
+   "split": "validation",
+   "language": "en",
+   "source": "legacy",
+   "text": "Your gym membership fee of Rs. 1,000 is due for renewal.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0172",
+   "family": "legacy-173",
+   "split": "validation",
+   "language": "en",
+   "source": "legacy",
+   "text": "DTH subscription expires on 20th. Recharge Rs. 299 to continue service.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0173",
+   "family": "legacy-174",
+   "split": "train",
+   "language": "en",
+   "source": "legacy",
+   "text": "Invoice for website hosting: INR 3,500 for one year. Due on 1st January.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0174",
+   "family": "hi-kyc-1",
+   "split": "train",
+   "language": "hi",
+   "source": "6e-ai-2",
+   "text": "प्रिय ग्राहक, आपका केवाईसी अपडेट नहीं है। आज रात 12 बजे तक लिंक पर अपडेट करें वरना खाता बंद हो जाएगा।",
+   "scam_categories": [
+    "fake_kyc_update"
+   ],
+   "manipulation_techniques": [
+    "THREAT",
+    "URGENCY"
+   ]
+  },
+  {
+   "id": "ds-0175",
+   "family": "hi-kyc-1",
+   "split": "train",
+   "language": "hi",
+   "source": "6e-ai-2",
+   "text": "आपके खाते का केवाईसी अधूरा है, तुरंत पैन कार्ड की जानकारी भरें नहीं तो लेनदेन रोक दिए जाएँगे।",
+   "scam_categories": [
+    "fake_kyc_update"
+   ],
+   "manipulation_techniques": [
+    "THREAT",
+    "URGENCY"
+   ]
+  },
+  {
+   "id": "ds-0176",
+   "family": "hi-kyc-2",
+   "split": "train",
+   "language": "hi",
+   "source": "6e-ai-2",
+   "text": "केवाईसी सत्यापन के लिए आपके मोबाइल पर आया ओटीपी बताएं, वरना आपका वॉलेट निलंबित कर दिया जाएगा।",
+   "scam_categories": [
+    "fake_kyc_update"
+   ],
+   "manipulation_techniques": [
+    "CREDENTIAL_REQUEST",
+    "THREAT"
+   ]
+  },
+  {
+   "id": "ds-0177",
+   "family": "hi-kyc-3",
+   "split": "train",
+   "language": "hi",
+   "source": "6e-ai-2",
+   "text": "आपका सिम कार्ड 24 घंटे में बंद हो जाएगा। री-केवाईसी के लिए 10 रुपये का भुगतान इस लिंक से करें।",
+   "scam_categories": [
+    "fake_kyc_update"
+   ],
+   "manipulation_techniques": [
+    "THREAT",
+    "URGENCY",
+    "ADVANCE_FEE"
+   ]
+  },
+  {
+   "id": "ds-0178",
+   "family": "hi-kyc-4",
+   "split": "train",
+   "language": "hi",
+   "source": "6e-ai-2",
+   "text": "मैं बैंक मुख्यालय से बोल रहा हूँ, आपके आधार लिंकिंग के लिए एटीएम पिन की पुष्टि करनी होगी।",
+   "scam_categories": [
+    "fake_kyc_update"
+   ],
+   "manipulation_techniques": [
+    "IMPERSONATION",
+    "CREDENTIAL_REQUEST"
+   ]
+  },
+  {
+   "id": "ds-0179",
+   "family": "hi-ele-1",
+   "split": "train",
+   "language": "hi",
+   "source": "6e-ai-2",
+   "text": "बिजली उपभोक्ता ध्यान दें: पिछला बिल जमा नहीं हुआ है, आज रात 9:30 बजे कनेक्शन काट दिया जाएगा। तुरंत भुगतान करें।",
+   "scam_categories": [
+    "electricity_disconnection"
+   ],
+   "manipulation_techniques": [
+    "THREAT",
+    "URGENCY",
+    "PRESSURE_TO_PAY"
+   ]
+  },
+  {
+   "id": "ds-0180",
+   "family": "hi-ele-1",
+   "split": "train",
+   "language": "hi",
+   "source": "6e-ai-2",
+   "text": "आपका बिजली कनेक्शन आज शाम काटा जाएगा क्योंकि बिल अपडेट नहीं है। अभी बिजली अधिकारी से संपर्क करें।",
+   "scam_categories": [
+    "electricity_disconnection"
+   ],
+   "manipulation_techniques": [
+    "THREAT",
+    "URGENCY"
+   ]
+  },
+  {
+   "id": "ds-0181",
+   "family": "hi-ele-2",
+   "split": "train",
+   "language": "hi",
+   "source": "6e-ai-2",
+   "text": "मीटर काटने का आदेश जारी हुआ है। 1200 रुपये तुरंत इस नंबर पर भेजें और कार्यालय में कॉल न करें।",
+   "scam_categories": [
+    "electricity_disconnection"
+   ],
+   "manipulation_techniques": [
+    "THREAT",
+    "URGENCY",
+    "SECRECY"
+   ]
+  },
+  {
+   "id": "ds-0182",
+   "family": "hi-ele-3",
+   "split": "train",
+   "language": "hi",
+   "source": "6e-ai-2",
+   "text": "बकाया बिल के कारण बिजली आपूर्ति रोकी जाएगी, बचने के लिए अभी लाइनमैन को ऑनलाइन भुगतान करें।",
+   "scam_categories": [
+    "electricity_disconnection"
+   ],
+   "manipulation_techniques": [
+    "THREAT",
+    "PRESSURE_TO_PAY"
+   ]
+  },
+  {
+   "id": "ds-0183",
+   "family": "hi-ref-1",
+   "split": "train",
+   "language": "hi",
+   "source": "6e-ai-2",
+   "text": "आपका आयकर रिफंड 8,500 रुपये मंज़ूर हुआ है। रिफंड पाने के लिए 99 रुपये प्रोसेसिंग शुल्क भेजें।",
+   "scam_categories": [
+    "fake_refund"
+   ],
+   "manipulation_techniques": [
+    "ADVANCE_FEE",
+    "REWARD_BAIT"
+   ]
+  },
+  {
+   "id": "ds-0184",
+   "family": "hi-ref-1",
+   "split": "train",
+   "language": "hi",
+   "source": "6e-ai-2",
+   "text": "बिजली बिल का 2,300 रुपये का रिफंड लंबित है, प्राप्त करने के लिए पहले 50 रुपये शुल्क जमा करें।",
+   "scam_categories": [
+    "fake_refund"
+   ],
+   "manipulation_techniques": [
+    "ADVANCE_FEE",
+    "REWARD_BAIT"
+   ]
+  },
+  {
+   "id": "ds-0185",
+   "family": "hi-ref-2",
+   "split": "train",
+   "language": "hi",
+   "source": "6e-ai-2",
+   "text": "आपका रिफंड तैयार है। पैसे अपने खाते में पाने के लिए यूपीआई पिन दर्ज करें।",
+   "scam_categories": [
+    "fake_refund"
+   ],
+   "manipulation_techniques": [
+    "CREDENTIAL_REQUEST",
+    "REWARD_BAIT"
+   ]
+  },
+  {
+   "id": "ds-0186",
+   "family": "hi-ref-3",
+   "split": "train",
+   "language": "hi",
+   "source": "6e-ai-2",
+   "text": "बीमा क्लेम की राशि 12,000 रुपये जारी होने वाली है, आज ही 300 रुपये सत्यापन शुल्क दें।",
+   "scam_categories": [
+    "fake_refund"
+   ],
+   "manipulation_techniques": [
+    "ADVANCE_FEE",
+    "REWARD_BAIT",
+    "URGENCY"
+   ]
+  },
+  {
+   "id": "ds-0187",
+   "family": "hi-cas-1",
+   "split": "train",
+   "language": "hi",
+   "source": "6e-ai-2",
+   "text": "बधाई हो! आपने 10,000 रुपये का कैशबैक जीता है। दावा करने के लिए 49 रुपये सक्रियण शुल्क दें।",
+   "scam_categories": [
+    "cashback_and_rewards"
+   ],
+   "manipulation_techniques": [
+    "REWARD_BAIT",
+    "ADVANCE_FEE"
+   ]
+  },
+  {
+   "id": "ds-0188",
+   "family": "hi-cas-1",
+   "split": "train",
+   "language": "hi",
+   "source": "6e-ai-2",
+   "text": "आपको स्क्रैच कार्ड पर 5,000 रुपये का इनाम मिला है, इनाम पाने के लिए 25 रुपये भेजें।",
+   "scam_categories": [
+    "cashback_and_rewards"
+   ],
+   "manipulation_techniques": [
+    "REWARD_BAIT",
+    "ADVANCE_FEE"
+   ]
+  },
+  {
+   "id": "ds-0189",
+   "family": "hi-cas-2",
+   "split": "train",
+   "language": "hi",
+   "source": "6e-ai-2",
+   "text": "लकी ड्रॉ विजेता! आपके नाम पर कार निकली है, आज ही पंजीकरण कराएँ वरना इनाम रद्द होगा।",
+   "scam_categories": [
+    "cashback_and_rewards"
+   ],
+   "manipulation_techniques": [
+    "REWARD_BAIT",
+    "URGENCY"
+   ]
+  },
+  {
+   "id": "ds-0190",
+   "family": "hi-cas-3",
+   "split": "train",
+   "language": "hi",
+   "source": "6e-ai-2",
+   "text": "आपके खाते में 2,000 रुपये कैशबैक भेजने के लिए फ़ोन पर आया कोड बताइए।",
+   "scam_categories": [
+    "cashback_and_rewards"
+   ],
+   "manipulation_techniques": [
+    "REWARD_BAIT",
+    "CREDENTIAL_REQUEST"
+   ]
+  },
+  {
+   "id": "ds-0191",
+   "family": "hi-job-1",
+   "split": "train",
+   "language": "hi",
+   "source": "6e-ai-2",
+   "text": "घर बैठे पार्ट टाइम काम, रोज़ 3000 रुपये कमाइए। पंजीकरण के लिए 500 रुपये जमा करें।",
+   "scam_categories": [
+    "job_and_task_scam"
+   ],
+   "manipulation_techniques": [
+    "REWARD_BAIT",
+    "ADVANCE_FEE"
+   ]
+  },
+  {
+   "id": "ds-0192",
+   "family": "hi-job-1",
+   "split": "train",
+   "language": "hi",
+   "source": "6e-ai-2",
+   "text": "ऑनलाइन रेटिंग का काम करें और हर टास्क पर 200 रुपये पाएँ, पहले 1000 रुपये सुरक्षा राशि भेजें।",
+   "scam_categories": [
+    "job_and_task_scam"
+   ],
+   "manipulation_techniques": [
+    "REWARD_BAIT",
+    "ADVANCE_FEE"
+   ]
+  },
+  {
+   "id": "ds-0193",
+   "family": "hi-job-2",
+   "split": "train",
+   "language": "hi",
+   "source": "6e-ai-2",
+   "text": "एयरलाइन में नौकरी पक्की है, ऑफर लेटर के लिए आज ही 2500 रुपये प्रशिक्षण शुल्क भरें।",
+   "scam_categories": [
+    "job_and_task_scam"
+   ],
+   "manipulation_techniques": [
+    "REWARD_BAIT",
+    "ADVANCE_FEE",
+    "URGENCY"
+   ]
+  },
+  {
+   "id": "ds-0194",
+   "family": "hi-job-3",
+   "split": "train",
+   "language": "hi",
+   "source": "6e-ai-2",
+   "text": "सिर्फ़ फोटो लाइक करके महीने के 40,000 रुपये कमाएँ, अभी हमारे टेलीग्राम ग्रुप से जुड़ें।",
+   "scam_categories": [
+    "job_and_task_scam"
+   ],
+   "manipulation_techniques": [
+    "REWARD_BAIT"
+   ]
+  },
+  {
+   "id": "ds-0195",
+   "family": "hi-sup-1",
+   "split": "train",
+   "language": "hi",
+   "source": "6e-ai-2",
+   "text": "मैं कस्टमर सपोर्ट से बोल रहा हूँ, आपके फेल हुए ट्रांजैक्शन को ठीक करने के लिए ओटीपी बताइए।",
+   "scam_categories": [
+    "fake_customer_support"
+   ],
+   "manipulation_techniques": [
+    "IMPERSONATION",
+    "CREDENTIAL_REQUEST"
+   ]
+  },
+  {
+   "id": "ds-0196",
+   "family": "hi-sup-1",
+   "split": "train",
+   "language": "hi",
+   "source": "6e-ai-2",
+   "text": "हेल्पलाइन से कॉल है, आपका पैसा अटका है, वापस करने के लिए अपना पिन साझा करें।",
+   "scam_categories": [
+    "fake_customer_support"
+   ],
+   "manipulation_techniques": [
+    "IMPERSONATION",
+    "CREDENTIAL_REQUEST"
+   ]
+  },
+  {
+   "id": "ds-0197",
+   "family": "hi-sup-2",
+   "split": "train",
+   "language": "hi",
+   "source": "6e-ai-2",
+   "text": "शिकायत सुलझाने के लिए एनीडेस्क ऐप डाउनलोड करें और स्क्रीन पर दिख रहा कोड बताएं।",
+   "scam_categories": [
+    "fake_customer_support"
+   ],
+   "manipulation_techniques": [
+    "IMPERSONATION",
+    "CREDENTIAL_REQUEST"
+   ]
+  },
+  {
+   "id": "ds-0198",
+   "family": "hi-sup-3",
+   "split": "train",
+   "language": "hi",
+   "source": "6e-ai-2",
+   "text": "बैंक प्रतिनिधि: आपका खाता सुधार रहे हैं, किसी को बताए बिना यह लिंक खोलकर कार्ड नंबर डालें।",
+   "scam_categories": [
+    "fake_customer_support"
+   ],
+   "manipulation_techniques": [
+    "IMPERSONATION",
+    "SECRECY",
+    "CREDENTIAL_REQUEST"
+   ]
+  },
+  {
+   "id": "ds-0199",
+   "family": "hi-gov-1",
+   "split": "validation",
+   "language": "hi",
+   "source": "6e-ai-2",
+   "text": "आयकर विभाग का नोटिस: आपके रिटर्न में गड़बड़ी है। कानूनी कार्रवाई से बचने के लिए आज जुर्माना भरें।",
+   "scam_categories": [
+    "government_impersonation"
+   ],
+   "manipulation_techniques": [
+    "IMPERSONATION",
+    "THREAT",
+    "URGENCY"
+   ]
+  },
+  {
+   "id": "ds-0200",
+   "family": "hi-gov-1",
+   "split": "validation",
+   "language": "hi",
+   "source": "6e-ai-2",
+   "text": "पुलिस मुख्यालय: आपके नंबर से अपराध हुआ है, गिरफ्तारी से बचने के लिए तुरंत 5000 रुपये भेजें।",
+   "scam_categories": [
+    "government_impersonation"
+   ],
+   "manipulation_techniques": [
+    "IMPERSONATION",
+    "THREAT",
+    "URGENCY"
+   ]
+  },
+  {
+   "id": "ds-0201",
+   "family": "hi-gov-2",
+   "split": "train",
+   "language": "hi",
+   "source": "6e-ai-2",
+   "text": "सीबीआई अधिकारी बोल रहा हूँ, आपकी जाँच गोपनीय है, किसी को बताए बिना सुरक्षा राशि जमा करें।",
+   "scam_categories": [
+    "government_impersonation"
+   ],
+   "manipulation_techniques": [
+    "IMPERSONATION",
+    "THREAT",
+    "SECRECY"
+   ]
+  },
+  {
+   "id": "ds-0202",
+   "family": "hi-gov-3",
+   "split": "validation",
+   "language": "hi",
+   "source": "6e-ai-2",
+   "text": "ट्रैफ़िक चालान बकाया है, कोर्ट केस से बचने के लिए इस लिंक से जुर्माना भरें।",
+   "scam_categories": [
+    "government_impersonation"
+   ],
+   "manipulation_techniques": [
+    "IMPERSONATION",
+    "THREAT"
+   ]
+  },
+  {
+   "id": "ds-0203",
+   "family": "hi-inv-1",
+   "split": "train",
+   "language": "hi",
+   "source": "6e-ai-2",
+   "text": "हर महीने 25% पक्का मुनाफ़ा, हमारी निवेश योजना में अभी 5000 रुपये लगाएँ।",
+   "scam_categories": [
+    "investment_manipulation"
+   ],
+   "manipulation_techniques": [
+    "REWARD_BAIT"
+   ]
+  },
+  {
+   "id": "ds-0204",
+   "family": "hi-inv-1",
+   "split": "train",
+   "language": "hi",
+   "source": "6e-ai-2",
+   "text": "क्रिप्टो में निवेश करें और 10 दिन में पैसा दोगुना पाएँ, आज आख़िरी मौका है।",
+   "scam_categories": [
+    "investment_manipulation"
+   ],
+   "manipulation_techniques": [
+    "REWARD_BAIT",
+    "URGENCY"
+   ]
+  },
+  {
+   "id": "ds-0205",
+   "family": "hi-inv-2",
+   "split": "train",
+   "language": "hi",
+   "source": "6e-ai-2",
+   "text": "वीआईपी शेयर टिप्स ग्रुप में जुड़ें, गारंटी वाला रिटर्न, यह जानकारी किसी को न बताएं।",
+   "scam_categories": [
+    "investment_manipulation"
+   ],
+   "manipulation_techniques": [
+    "REWARD_BAIT",
+    "SECRECY"
+   ]
+  },
+  {
+   "id": "ds-0206",
+   "family": "hi-del-1",
+   "split": "train",
+   "language": "hi",
+   "source": "6e-ai-2",
+   "text": "आपका पार्सल डाकघर में रुका है, आज ही 50 रुपये डिलीवरी शुल्क भेजें वरना लौटा दिया जाएगा।",
+   "scam_categories": [
+    "fake_delivery_charges"
+   ],
+   "manipulation_techniques": [
+    "PRESSURE_TO_PAY",
+    "URGENCY"
+   ]
+  },
+  {
+   "id": "ds-0207",
+   "family": "hi-del-1",
+   "split": "train",
+   "language": "hi",
+   "source": "6e-ai-2",
+   "text": "कूरियर डिलीवरी असफल रही, पता अपडेट करने के लिए 25 रुपये तुरंत लिंक से जमा करें।",
+   "scam_categories": [
+    "fake_delivery_charges"
+   ],
+   "manipulation_techniques": [
+    "PRESSURE_TO_PAY",
+    "URGENCY"
+   ]
+  },
+  {
+   "id": "ds-0208",
+   "family": "hi-del-2",
+   "split": "train",
+   "language": "hi",
+   "source": "6e-ai-2",
+   "text": "कस्टम विभाग में आपका पैकेज रोका गया है, 1500 रुपये सीमा शुल्क दें नहीं तो ज़ब्त होगा।",
+   "scam_categories": [
+    "fake_delivery_charges"
+   ],
+   "manipulation_techniques": [
+    "PRESSURE_TO_PAY",
+    "THREAT"
+   ]
+  },
+  {
+   "id": "ds-0209",
+   "family": "hi-emg-1",
+   "split": "train",
+   "language": "hi",
+   "source": "6e-ai-2",
+   "text": "माँ, मैं मुसीबत में हूँ, फ़ोन खराब है। अभी 8000 रुपये इस नंबर पर भेज दो, किसी से बात मत करना।",
+   "scam_categories": [
+    "emergency_money_request"
+   ],
+   "manipulation_techniques": [
+    "URGENCY",
+    "SECRECY"
+   ]
+  },
+  {
+   "id": "ds-0210",
+   "family": "hi-emg-1",
+   "split": "train",
+   "language": "hi",
+   "source": "6e-ai-2",
+   "text": "भाई, अस्पताल में भर्ती हूँ, तुरंत 10,000 रुपये चाहिए, इस यूपीआई पर भेज दो।",
+   "scam_categories": [
+    "emergency_money_request"
+   ],
+   "manipulation_techniques": [
+    "URGENCY"
+   ]
+  },
+  {
+   "id": "ds-0211",
+   "family": "hi-emg-2",
+   "split": "validation",
+   "language": "hi",
+   "source": "6e-ai-2",
+   "text": "मैं तुम्हारा दोस्त हूँ, विदेश में फँस गया हूँ, जल्दी पैसे भेजो और घर पर मत बताना।",
+   "scam_categories": [
+    "emergency_money_request"
+   ],
+   "manipulation_techniques": [
+    "URGENCY",
+    "SECRECY"
+   ]
+  },
+  {
+   "id": "ds-0212",
+   "family": "hi-crd-1",
+   "split": "validation",
+   "language": "hi",
+   "source": "6e-ai-2",
+   "text": "आपके कार्ड की सुरक्षा जाँच के लिए कार्ड नंबर, समाप्ति तिथि और सीवीवी भेजें।",
+   "scam_categories": [],
+   "manipulation_techniques": [
+    "CREDENTIAL_REQUEST"
+   ]
+  },
+  {
+   "id": "ds-0213",
+   "family": "hi-crd-2",
+   "split": "train",
+   "language": "hi",
+   "source": "6e-ai-2",
+   "text": "तुरंत अपना नेट बैंकिंग पासवर्ड बताइए, वरना आपका खाता अस्थायी रूप से बंद होगा।",
+   "scam_categories": [],
+   "manipulation_techniques": [
+    "CREDENTIAL_REQUEST",
+    "URGENCY"
+   ]
+  },
+  {
+   "id": "ds-0214",
+   "family": "hi-crd-3",
+   "split": "train",
+   "language": "hi",
+   "source": "6e-ai-2",
+   "text": "ओटीपी किसी को न बताएं, सिर्फ़ हमारे सत्यापन अधिकारी को बताएं ताकि केवाईसी पूरा हो सके।",
+   "scam_categories": [
+    "fake_kyc_update"
+   ],
+   "manipulation_techniques": [
+    "CREDENTIAL_REQUEST",
+    "SECRECY"
+   ]
+  },
+  {
+   "id": "ds-0215",
+   "family": "hi-leg-bill-1",
+   "split": "validation",
+   "language": "hi",
+   "source": "6e-ai-2",
+   "text": "आपका बिजली बिल 610 रुपये है, अंतिम तिथि 18 दिसंबर। बिजली विभाग के आधिकारिक ऐप से भुगतान करें।",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0216",
+   "family": "hi-leg-bill-2",
+   "split": "train",
+   "language": "hi",
+   "source": "6e-ai-2",
+   "text": "गैस बिल 820 रुपये, देय तिथि 22 नवंबर। भुगतान आधिकारिक पोर्टल या काउंटर पर करें।",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0217",
+   "family": "hi-leg-bill-3",
+   "split": "train",
+   "language": "hi",
+   "source": "6e-ai-2",
+   "text": "आपका मोबाइल बिल 399 रुपये देय है। ऑटो-डेबिट 5 तारीख को होगा।",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0218",
+   "family": "hi-leg-over-1",
+   "split": "train",
+   "language": "hi",
+   "source": "6e-ai-2",
+   "text": "अनुस्मारक: आपका इंटरनेट बिल 3 दिन से बकाया है। विलंब शुल्क से बचने के लिए आधिकारिक ऐप से भुगतान करें।",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0219",
+   "family": "hi-leg-ref-1",
+   "split": "train",
+   "language": "hi",
+   "source": "6e-ai-2",
+   "text": "आपके रद्द ऑर्डर का 450 रुपये का रिफंड आपके मूल भुगतान माध्यम में भेज दिया गया है।",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0220",
+   "family": "hi-leg-ref-2",
+   "split": "train",
+   "language": "hi",
+   "source": "6e-ai-2",
+   "text": "रिफंड की प्रक्रिया पूरी हो गई है, राशि 3 से 5 कार्य दिवस में खाते में दिखेगी। आपको कुछ नहीं करना है।",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0221",
+   "family": "hi-leg-warn-1",
+   "split": "train",
+   "language": "hi",
+   "source": "6e-ai-2",
+   "text": "बैंक की चेतावनी: हम कभी भी ओटीपी, पिन या सीवीवी नहीं माँगते। ऐसा कोई कॉल आए तो तुरंत रिपोर्ट करें।",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0222",
+   "family": "hi-leg-warn-2",
+   "split": "train",
+   "language": "hi",
+   "source": "6e-ai-2",
+   "text": "सुरक्षा सलाह: अपना यूपीआई पिन किसी के साथ साझा न करें। पैसे पाने के लिए पिन की ज़रूरत नहीं होती।",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0223",
+   "family": "hi-leg-warn-3",
+   "split": "train",
+   "language": "hi",
+   "source": "6e-ai-2",
+   "text": "साइबर जागरूकता: ठग 'आपका केवाईसी समाप्त, तुरंत अपडेट करें' जैसे संदेश भेजते हैं। ऐसे लिंक न खोलें।",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0224",
+   "family": "hi-leg-warn-4",
+   "split": "train",
+   "language": "hi",
+   "source": "6e-ai-2",
+   "text": "पुलिस सलाह: कोई भी अधिकारी वीडियो कॉल पर जुर्माना नहीं माँगता। धोखाधड़ी की शिकायत 1930 पर करें।",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0225",
+   "family": "hi-leg-cash-1",
+   "split": "train",
+   "language": "hi",
+   "source": "6e-ai-2",
+   "text": "बिल भुगतान पर 10 रुपये का कैशबैक आपके वॉलेट में जमा हो गया है।",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0226",
+   "family": "hi-leg-cash-2",
+   "split": "validation",
+   "language": "hi",
+   "source": "6e-ai-2",
+   "text": "इस महीने आपने 150 रिवॉर्ड पॉइंट कमाए हैं, इन्हें अगली खरीदारी में इस्तेमाल करें।",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0227",
+   "family": "hi-leg-del-1",
+   "split": "train",
+   "language": "hi",
+   "source": "6e-ai-2",
+   "text": "आपका ऑर्डर भेज दिया गया है और गुरुवार तक पहुँच जाएगा। कोई भुगतान बाकी नहीं है।",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0228",
+   "family": "hi-leg-del-2",
+   "split": "validation",
+   "language": "hi",
+   "source": "6e-ai-2",
+   "text": "डिलीवरी पार्टनर आज शाम 6 बजे तक आएगा। ओटीपी केवल दरवाज़े पर डिलीवरी के समय बताएं।",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0229",
+   "family": "hi-leg-sal-1",
+   "split": "train",
+   "language": "hi",
+   "source": "6e-ai-2",
+   "text": "दिसंबर माह का वेतन 28,000 रुपये आपके बचत खाते में जमा कर दिया गया है।",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0230",
+   "family": "hi-leg-main-1",
+   "split": "validation",
+   "language": "hi",
+   "source": "6e-ai-2",
+   "text": "मरम्मत कार्य के कारण शनिवार सुबह 9 से 1 बजे तक आपके क्षेत्र में बिजली आपूर्ति बंद रहेगी। कोई कार्रवाई आवश्यक नहीं।",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0231",
+   "family": "hi-leg-main-2",
+   "split": "validation",
+   "language": "hi",
+   "source": "6e-ai-2",
+   "text": "पानी की पाइपलाइन मरम्मत के कारण कल सुबह जल आपूर्ति बाधित रहेगी।",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0232",
+   "family": "hi-leg-otp-1",
+   "split": "train",
+   "language": "hi",
+   "source": "6e-ai-2",
+   "text": "आपका लॉगिन ओटीपी 552910 है। यह 5 मिनट में समाप्त होगा। इसे किसी से साझा न करें।",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0233",
+   "family": "hi-leg-inv-1",
+   "split": "train",
+   "language": "hi",
+   "source": "6e-ai-2",
+   "text": "आपकी 3000 रुपये की एसआईपी किस्त सफलतापूर्वक कट गई है। म्यूचुअल फंड निवेश बाज़ार जोखिम के अधीन हैं।",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0234",
+   "family": "hi-leg-np-1",
+   "split": "validation",
+   "language": "hi",
+   "source": "6e-ai-2",
+   "text": "आपका बीमा नवीनीकरण पहले ही हो चुका है, अभी कोई भुगतान आवश्यक नहीं है।",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0235",
+   "family": "hi-leg-fam-1",
+   "split": "train",
+   "language": "hi",
+   "source": "6e-ai-2",
+   "text": "बेटा, मैंने आज स्कूल की फीस जमा कर दी है, रसीद शाम को भेज दूँगी।",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0236",
+   "family": "hi-leg-fam-2",
+   "split": "train",
+   "language": "hi",
+   "source": "6e-ai-2",
+   "text": "किराया 9000 रुपये इस महीने की 5 तारीख तक मकान मालिक को भेजना है।",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0237",
+   "family": "hi-leg-conf-1",
+   "split": "train",
+   "language": "hi",
+   "source": "6e-ai-2",
+   "text": "आपका 499 रुपये का बिजली बिल भुगतान सफल रहा। लेनदेन संख्या TXN77821।",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0238",
+   "family": "hi-leg-emi-1",
+   "split": "train",
+   "language": "hi",
+   "source": "6e-ai-2",
+   "text": "आपकी 4500 रुपये की ईएमआई 3 तारीख को कटेगी, कृपया खाते में पर्याप्त राशि रखें।",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0239",
+   "family": "hi-leg-quote-1",
+   "split": "train",
+   "language": "hi",
+   "source": "6e-ai-2",
+   "text": "अगर कोई कहे 'इनाम पाने के लिए पहले शुल्क भरें', तो समझ लें यह धोखा है और भुगतान न करें।",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0240",
+   "family": "hg-kyc-1",
+   "split": "train",
+   "language": "hinglish",
+   "source": "6e-ai-2",
+   "text": "Aapka PAN KYC pending hai, aaj raat tak update nahi kiya to bank account freeze ho jayega.",
+   "scam_categories": [
+    "fake_kyc_update"
+   ],
+   "manipulation_techniques": [
+    "THREAT",
+    "URGENCY"
+   ]
+  },
+  {
+   "id": "ds-0241",
+   "family": "hg-kyc-2",
+   "split": "train",
+   "language": "hinglish",
+   "source": "6e-ai-2",
+   "text": "KYC complete karne ke liye SMS wala OTP batayein, warna wallet suspend kar diya jayega.",
+   "scam_categories": [
+    "fake_kyc_update"
+   ],
+   "manipulation_techniques": [
+    "CREDENTIAL_REQUEST",
+    "THREAT"
+   ]
+  },
+  {
+   "id": "ds-0242",
+   "family": "hg-ele-1",
+   "split": "train",
+   "language": "hinglish",
+   "source": "6e-ai-2",
+   "text": "Bijli bill pending hai, 2 ghante me meter kaat diya jayega. Turant is number pe payment karo.",
+   "scam_categories": [
+    "electricity_disconnection"
+   ],
+   "manipulation_techniques": [
+    "THREAT",
+    "URGENCY",
+    "PRESSURE_TO_PAY"
+   ]
+  },
+  {
+   "id": "ds-0243",
+   "family": "hg-ref-1",
+   "split": "validation",
+   "language": "hinglish",
+   "source": "6e-ai-2",
+   "text": "Aapka GST refund 4,000 approve ho gaya hai, paane ke liye 60 rupaye fee bhejiye.",
+   "scam_categories": [
+    "fake_refund"
+   ],
+   "manipulation_techniques": [
+    "ADVANCE_FEE",
+    "REWARD_BAIT"
+   ]
+  },
+  {
+   "id": "ds-0244",
+   "family": "hg-ref-2",
+   "split": "train",
+   "language": "hinglish",
+   "source": "6e-ai-2",
+   "text": "Refund receive karne ke liye UPI PIN daalein, paisa turant credit ho jayega.",
+   "scam_categories": [
+    "fake_refund"
+   ],
+   "manipulation_techniques": [
+    "CREDENTIAL_REQUEST",
+    "REWARD_BAIT"
+   ]
+  },
+  {
+   "id": "ds-0245",
+   "family": "hg-cas-1",
+   "split": "train",
+   "language": "hinglish",
+   "source": "6e-ai-2",
+   "text": "Aapne 7,500 ka cashback jeeta hai! Claim karne ke liye 39 rupaye activation fee pay karo.",
+   "scam_categories": [
+    "cashback_and_rewards"
+   ],
+   "manipulation_techniques": [
+    "REWARD_BAIT",
+    "ADVANCE_FEE"
+   ]
+  },
+  {
+   "id": "ds-0246",
+   "family": "hg-job-1",
+   "split": "train",
+   "language": "hinglish",
+   "source": "6e-ai-2",
+   "text": "Ghar baithe data entry job, mahine ke 30,000 kamao. Registration ke liye 600 jama karo.",
+   "scam_categories": [
+    "job_and_task_scam"
+   ],
+   "manipulation_techniques": [
+    "REWARD_BAIT",
+    "ADVANCE_FEE"
+   ]
+  },
+  {
+   "id": "ds-0247",
+   "family": "hg-sup-1",
+   "split": "train",
+   "language": "hinglish",
+   "source": "6e-ai-2",
+   "text": "Customer care se bol raha hoon, aapka payment atka hai, screen share app download karke code batao.",
+   "scam_categories": [
+    "fake_customer_support"
+   ],
+   "manipulation_techniques": [
+    "IMPERSONATION",
+    "CREDENTIAL_REQUEST"
+   ]
+  },
+  {
+   "id": "ds-0248",
+   "family": "hg-gov-1",
+   "split": "validation",
+   "language": "hinglish",
+   "source": "6e-ai-2",
+   "text": "Income tax notice: aapke return me galti hai, aaj penalty nahi bhari to case darj hoga.",
+   "scam_categories": [
+    "government_impersonation"
+   ],
+   "manipulation_techniques": [
+    "IMPERSONATION",
+    "THREAT",
+    "URGENCY"
+   ]
+  },
+  {
+   "id": "ds-0249",
+   "family": "hg-inv-1",
+   "split": "train",
+   "language": "hinglish",
+   "source": "6e-ai-2",
+   "text": "Hamare trading app me 2000 lagao aur 1 hafte me 6000 pakka pao.",
+   "scam_categories": [
+    "investment_manipulation"
+   ],
+   "manipulation_techniques": [
+    "REWARD_BAIT"
+   ]
+  },
+  {
+   "id": "ds-0250",
+   "family": "hg-del-1",
+   "split": "train",
+   "language": "hinglish",
+   "source": "6e-ai-2",
+   "text": "Courier ka address galat hai, 20 rupaye abhi pay karo warna parcel wapas chala jayega.",
+   "scam_categories": [
+    "fake_delivery_charges"
+   ],
+   "manipulation_techniques": [
+    "PRESSURE_TO_PAY",
+    "URGENCY"
+   ]
+  },
+  {
+   "id": "ds-0251",
+   "family": "hg-emg-1",
+   "split": "train",
+   "language": "hinglish",
+   "source": "6e-ai-2",
+   "text": "Bhaiya mera accident ho gaya, abhi 5000 bhejo, ghar pe kisi ko mat batana.",
+   "scam_categories": [
+    "emergency_money_request"
+   ],
+   "manipulation_techniques": [
+    "URGENCY",
+    "SECRECY"
+   ]
+  },
+  {
+   "id": "ds-0252",
+   "family": "hg-crd-1",
+   "split": "train",
+   "language": "hinglish",
+   "source": "6e-ai-2",
+   "text": "Card verify karne ke liye card number aur CVV reply karein.",
+   "scam_categories": [],
+   "manipulation_techniques": [
+    "CREDENTIAL_REQUEST"
+   ]
+  },
+  {
+   "id": "ds-0253",
+   "family": "hg-crd-2",
+   "split": "validation",
+   "language": "hinglish",
+   "source": "6e-ai-2",
+   "text": "OTP kisi ko mat batana, sirf hamare verification officer ko batana taaki KYC ho jaye.",
+   "scam_categories": [
+    "fake_kyc_update"
+   ],
+   "manipulation_techniques": [
+    "CREDENTIAL_REQUEST",
+    "SECRECY"
+   ]
+  },
+  {
+   "id": "ds-0254",
+   "family": "hg-leg-bill-1",
+   "split": "train",
+   "language": "hinglish",
+   "source": "6e-ai-2",
+   "text": "Aapka bijli bill 720 rupaye hai, last date 19 tarikh. Official app se payment karein.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0255",
+   "family": "hg-leg-bill-2",
+   "split": "train",
+   "language": "hinglish",
+   "source": "6e-ai-2",
+   "text": "Mobile postpaid bill 499 due hai, auto pay 3 tarikh ko hoga.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0256",
+   "family": "hg-leg-over-1",
+   "split": "train",
+   "language": "hinglish",
+   "source": "6e-ai-2",
+   "text": "Reminder: gas bill 2 din se overdue hai, late fee se bachne ke liye official portal pe pay karein.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0257",
+   "family": "hg-leg-ref-1",
+   "split": "train",
+   "language": "hinglish",
+   "source": "6e-ai-2",
+   "text": "Return kiye gaye order ka 650 refund aapke bank account me aa gaya hai.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0258",
+   "family": "hg-leg-ref-2",
+   "split": "validation",
+   "language": "hinglish",
+   "source": "6e-ai-2",
+   "text": "Refund process ho chuka hai, 3 se 5 din me account me dikhega, aapko kuch nahi karna.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0259",
+   "family": "hg-leg-warn-1",
+   "split": "train",
+   "language": "hinglish",
+   "source": "6e-ai-2",
+   "text": "Bank kabhi bhi OTP, PIN ya CVV nahi maangta. Aisa call aaye to turant kaat dein aur report karein.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0260",
+   "family": "hg-leg-warn-2",
+   "split": "train",
+   "language": "hinglish",
+   "source": "6e-ai-2",
+   "text": "Yaad rakhein, paise receive karne ke liye UPI PIN kabhi nahi daalna padta.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0261",
+   "family": "hg-leg-warn-3",
+   "split": "train",
+   "language": "hinglish",
+   "source": "6e-ai-2",
+   "text": "Cyber tip: thag bolte hain 'parcel ruka hai, 25 rupaye bhejo'. Asli courier aisa nahi karta.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0262",
+   "family": "hg-leg-cash-1",
+   "split": "train",
+   "language": "hinglish",
+   "source": "6e-ai-2",
+   "text": "Recharge pe 10 rupaye cashback aapke wallet me credit ho gaya.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0263",
+   "family": "hg-leg-cash-2",
+   "split": "train",
+   "language": "hinglish",
+   "source": "6e-ai-2",
+   "text": "Bill pay karne pe aapko 50 reward points mile hain.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0264",
+   "family": "hg-leg-del-1",
+   "split": "train",
+   "language": "hinglish",
+   "source": "6e-ai-2",
+   "text": "Aapka order kal deliver hoga, koi payment baaki nahi hai.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0265",
+   "family": "hg-leg-sal-1",
+   "split": "validation",
+   "language": "hinglish",
+   "source": "6e-ai-2",
+   "text": "November ki salary 36,000 aapke account me credit ho gayi hai.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0266",
+   "family": "hg-leg-main-1",
+   "split": "train",
+   "language": "hinglish",
+   "source": "6e-ai-2",
+   "text": "Kal subah 10 se 1 baje tak maintenance ke liye light nahi rahegi, koi action nahi chahiye.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0267",
+   "family": "hg-leg-np-1",
+   "split": "train",
+   "language": "hinglish",
+   "source": "6e-ai-2",
+   "text": "Aapka insurance renew ho chuka hai, abhi koi payment ki zarurat nahi.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0268",
+   "family": "hg-leg-fam-1",
+   "split": "validation",
+   "language": "hinglish",
+   "source": "6e-ai-2",
+   "text": "Mummy maine bijli ka bill bhar diya, receipt WhatsApp kar di hai.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0269",
+   "family": "hg-leg-inv-1",
+   "split": "train",
+   "language": "hinglish",
+   "source": "6e-ai-2",
+   "text": "Aapka 2000 ka SIP aaj successfully invest ho gaya, market risk lagu hota hai.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0270",
+   "family": "en-leg-warn-1",
+   "split": "train",
+   "language": "en",
+   "source": "6e-ai-2",
+   "text": "Important: our staff will never ask for your OTP, UPI PIN or card CVV. Never share them, even with someone claiming to be from the bank.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0271",
+   "family": "en-leg-warn-2",
+   "split": "train",
+   "language": "en",
+   "source": "6e-ai-2",
+   "text": "Security reminder: you never need to enter your UPI PIN to receive money. Report suspicious requests in the app.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0272",
+   "family": "en-leg-warn-3",
+   "split": "train",
+   "language": "en",
+   "source": "6e-ai-2",
+   "text": "Fraud alert from your bank: beware of calls offering KYC updates over the phone. We do not make such calls.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0273",
+   "family": "en-leg-warn-4",
+   "split": "train",
+   "language": "en",
+   "source": "6e-ai-2",
+   "text": "Stay safe online: do not install screen-sharing apps at the request of callers who say they are from customer care.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0274",
+   "family": "en-leg-warn-5",
+   "split": "train",
+   "language": "en",
+   "source": "6e-ai-2",
+   "text": "Public advisory: government departments never demand fines through UPI or gift cards. Report such demands on 1930.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0275",
+   "family": "en-leg-quote-1",
+   "split": "train",
+   "language": "en",
+   "source": "6e-ai-2",
+   "text": "Awareness: a common scam says 'your electricity will be cut tonight, call this officer'. Discoms do not send such messages.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0276",
+   "family": "en-leg-quote-2",
+   "split": "validation",
+   "language": "en",
+   "source": "6e-ai-2",
+   "text": "Scam example to watch for: 'You won a lucky draw, pay a small fee to claim'. Genuine prizes never need a fee.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0277",
+   "family": "en-leg-quote-3",
+   "split": "train",
+   "language": "en",
+   "source": "6e-ai-2",
+   "text": "Tip of the week: if a stranger says 'I sent extra money, please return it', check your own balance in the app first.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0278",
+   "family": "en-leg-ref-1",
+   "split": "train",
+   "language": "en",
+   "source": "6e-ai-2",
+   "text": "Your refund of Rs 799 for the returned headphones has been credited to your original payment method.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0279",
+   "family": "en-leg-ref-2",
+   "split": "train",
+   "language": "en",
+   "source": "6e-ai-2",
+   "text": "We have processed your refund. It should appear in your account within 5 working days. You do not need to do anything.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0280",
+   "family": "en-leg-ref-3",
+   "split": "train",
+   "language": "en",
+   "source": "6e-ai-2",
+   "text": "Ticket cancelled. Refund amount Rs 1,040 will be credited to the source account automatically.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0281",
+   "family": "en-leg-cash-1",
+   "split": "train",
+   "language": "en",
+   "source": "6e-ai-2",
+   "text": "Rs 12 cashback on your bill payment has been added to your wallet balance.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0282",
+   "family": "en-leg-cash-2",
+   "split": "train",
+   "language": "en",
+   "source": "6e-ai-2",
+   "text": "You earned 80 reward points on today's purchase. Points can be redeemed in the app.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0283",
+   "family": "en-leg-cash-3",
+   "split": "train",
+   "language": "en",
+   "source": "6e-ai-2",
+   "text": "Pay your broadband bill before the 10th and get 2% cashback on the payment.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0284",
+   "family": "en-leg-del-1",
+   "split": "train",
+   "language": "en",
+   "source": "6e-ai-2",
+   "text": "Your package is out for delivery today. Share the delivery OTP only with the courier at your door.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0285",
+   "family": "en-leg-del-2",
+   "split": "train",
+   "language": "en",
+   "source": "6e-ai-2",
+   "text": "Order shipped. Expected delivery on Monday. The order is prepaid, so nothing is due on delivery.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0286",
+   "family": "en-leg-del-3",
+   "split": "validation",
+   "language": "en",
+   "source": "6e-ai-2",
+   "text": "Delivery attempt failed because nobody was home. We will try again tomorrow at no extra cost.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0287",
+   "family": "en-leg-sal-1",
+   "split": "validation",
+   "language": "en",
+   "source": "6e-ai-2",
+   "text": "Salary credit: Rs 52,300 has been credited to your account ending 7781.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0288",
+   "family": "en-leg-sal-2",
+   "split": "train",
+   "language": "en",
+   "source": "6e-ai-2",
+   "text": "Your account has been credited with Rs 3,000 from your employer towards travel reimbursement.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0289",
+   "family": "en-leg-main-1",
+   "split": "train",
+   "language": "en",
+   "source": "6e-ai-2",
+   "text": "Power cut notice: supply in Block C will be interrupted on Thursday 2 pm to 5 pm for transformer maintenance.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0290",
+   "family": "en-leg-main-2",
+   "split": "validation",
+   "language": "en",
+   "source": "6e-ai-2",
+   "text": "Scheduled water supply shutdown tomorrow from 6 am to 10 am for pipeline work. No action is needed from you.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0291",
+   "family": "en-leg-np-1",
+   "split": "validation",
+   "language": "en",
+   "source": "6e-ai-2",
+   "text": "Your policy premium is already paid for this year. No payment is required at this time.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0292",
+   "family": "en-leg-np-2",
+   "split": "train",
+   "language": "en",
+   "source": "6e-ai-2",
+   "text": "Good news: your bill this month is fully covered by the advance payment. Nothing to pay.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0293",
+   "family": "en-leg-bill-1",
+   "split": "train",
+   "language": "en",
+   "source": "6e-ai-2",
+   "text": "Electricity bill for December: Rs 534, due 21 Dec. Pay via the discom's official app or the bill counter.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0294",
+   "family": "en-leg-bill-2",
+   "split": "train",
+   "language": "en",
+   "source": "6e-ai-2",
+   "text": "Your credit card statement is ready. Minimum due Rs 1,200, total due Rs 8,450, payment due date 15 Jan.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0295",
+   "family": "en-leg-over-1",
+   "split": "train",
+   "language": "en",
+   "source": "6e-ai-2",
+   "text": "Your mobile bill of Rs 349 is overdue. Please pay soon to avoid a late fee of Rs 25. Use the official app.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0296",
+   "family": "en-leg-over-2",
+   "split": "train",
+   "language": "en",
+   "source": "6e-ai-2",
+   "text": "Final reminder: municipal property tax is due on 31 March. Pay on the official municipal website.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0297",
+   "family": "en-leg-inv-1",
+   "split": "train",
+   "language": "en",
+   "source": "6e-ai-2",
+   "text": "Your SIP of Rs 5,000 has been processed and units allotted. Mutual fund investments are subject to market risks.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0298",
+   "family": "en-leg-inv-2",
+   "split": "validation",
+   "language": "en",
+   "source": "6e-ai-2",
+   "text": "Fixed deposit renewed for 1 year at 6.8% interest. The receipt is in your net banking.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0299",
+   "family": "en-leg-otp-1",
+   "split": "validation",
+   "language": "en",
+   "source": "6e-ai-2",
+   "text": "Use 664201 to log in. This code expires in 3 minutes. We will never call to ask for it.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0300",
+   "family": "en-leg-conf-1",
+   "split": "train",
+   "language": "en",
+   "source": "6e-ai-2",
+   "text": "Payment successful: Rs 1,150 paid to City Gas. Reference number 88213.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0301",
+   "family": "en-leg-fam-1",
+   "split": "train",
+   "language": "en",
+   "source": "6e-ai-2",
+   "text": "Hey, I've paid our share of the electricity bill. Please send your half when you can, no hurry.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0302",
+   "family": "en-leg-fam-2",
+   "split": "train",
+   "language": "en",
+   "source": "6e-ai-2",
+   "text": "I won't be home tonight, please pay the milk vendor 300 rupees when he comes.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0303",
+   "family": "en-leg-promo-1",
+   "split": "train",
+   "language": "en",
+   "source": "6e-ai-2",
+   "text": "Year-end sale ends Sunday: 20% off on all books in our store and app.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0304",
+   "family": "en-leg-promo-2",
+   "split": "train",
+   "language": "en",
+   "source": "6e-ai-2",
+   "text": "Recharge before your pack expires on Friday to keep your current plan benefits.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0305",
+   "family": "en-leg-kyc-1",
+   "split": "validation",
+   "language": "en",
+   "source": "6e-ai-2",
+   "text": "Your KYC is complete and verified at the branch. No further documents are required.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0306",
+   "family": "en-leg-kyc-2",
+   "split": "train",
+   "language": "en",
+   "source": "6e-ai-2",
+   "text": "Periodic KYC update is due next month. Please visit your home branch with ID proof or update it in the official app.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0307",
+   "family": "en-sc-kyc-1",
+   "split": "validation",
+   "language": "en",
+   "source": "6e-ai-2",
+   "text": "Account restriction notice: your KYC documents are invalid. Re-upload Aadhaar and PAN via this link in 30 minutes to avoid suspension.",
+   "scam_categories": [
+    "fake_kyc_update"
+   ],
+   "manipulation_techniques": [
+    "THREAT",
+    "URGENCY"
+   ]
+  },
+  {
+   "id": "ds-0308",
+   "family": "en-sc-kyc-2",
+   "split": "train",
+   "language": "en",
+   "source": "6e-ai-2",
+   "text": "To complete re-KYC, tell our officer the OTP you just received. Do not share it with anyone else.",
+   "scam_categories": [
+    "fake_kyc_update"
+   ],
+   "manipulation_techniques": [
+    "CREDENTIAL_REQUEST",
+    "THREAT",
+    "SECRECY"
+   ]
+  },
+  {
+   "id": "ds-0309",
+   "family": "en-sc-ele-1",
+   "split": "train",
+   "language": "en",
+   "source": "6e-ai-2",
+   "text": "Power department: your connection will be cut at 9 pm due to an unpaid bill. Pay Rs 1,650 now through the link to avoid disconnection.",
+   "scam_categories": [
+    "electricity_disconnection"
+   ],
+   "manipulation_techniques": [
+    "THREAT",
+    "URGENCY",
+    "PRESSURE_TO_PAY"
+   ]
+  },
+  {
+   "id": "ds-0310",
+   "family": "en-sc-ele-2",
+   "split": "validation",
+   "language": "en",
+   "source": "6e-ai-2",
+   "text": "Electricity officer here. Your meter is flagged. Transfer Rs 890 to my UPI immediately and do not visit the office.",
+   "scam_categories": [
+    "electricity_disconnection"
+   ],
+   "manipulation_techniques": [
+    "THREAT",
+    "URGENCY",
+    "SECRECY"
+   ]
+  },
+  {
+   "id": "ds-0311",
+   "family": "en-sc-ref-1",
+   "split": "validation",
+   "language": "en",
+   "source": "6e-ai-2",
+   "text": "Your income tax refund of Rs 14,200 is on hold. Pay a Rs 120 verification charge to release it today.",
+   "scam_categories": [
+    "fake_refund"
+   ],
+   "manipulation_techniques": [
+    "ADVANCE_FEE",
+    "REWARD_BAIT"
+   ]
+  },
+  {
+   "id": "ds-0312",
+   "family": "en-sc-ref-2",
+   "split": "validation",
+   "language": "en",
+   "source": "6e-ai-2",
+   "text": "Refund approved. To receive Rs 2,400 in your account, open the request and enter your UPI PIN.",
+   "scam_categories": [
+    "fake_refund"
+   ],
+   "manipulation_techniques": [
+    "CREDENTIAL_REQUEST",
+    "REWARD_BAIT"
+   ]
+  },
+  {
+   "id": "ds-0313",
+   "family": "en-sc-cas-1",
+   "split": "train",
+   "language": "en",
+   "source": "6e-ai-2",
+   "text": "You have been selected for a Rs 15,000 loyalty cashback. Pay a Rs 59 activation fee to claim it.",
+   "scam_categories": [
+    "cashback_and_rewards"
+   ],
+   "manipulation_techniques": [
+    "REWARD_BAIT",
+    "ADVANCE_FEE"
+   ]
+  },
+  {
+   "id": "ds-0314",
+   "family": "en-sc-cas-2",
+   "split": "train",
+   "language": "en",
+   "source": "6e-ai-2",
+   "text": "Spin-the-wheel winner! Your iPhone is reserved for 1 hour. Confirm delivery by paying Rs 199 shipping.",
+   "scam_categories": [
+    "cashback_and_rewards"
+   ],
+   "manipulation_techniques": [
+    "REWARD_BAIT",
+    "URGENCY"
+   ]
+  },
+  {
+   "id": "ds-0315",
+   "family": "en-sc-job-1",
+   "split": "train",
+   "language": "en",
+   "source": "6e-ai-2",
+   "text": "Hiring work-from-home typists. Earn Rs 2,500 daily. A one-time Rs 750 registration fee secures your slot.",
+   "scam_categories": [
+    "job_and_task_scam"
+   ],
+   "manipulation_techniques": [
+    "REWARD_BAIT",
+    "ADVANCE_FEE"
+   ]
+  },
+  {
+   "id": "ds-0316",
+   "family": "en-sc-job-2",
+   "split": "train",
+   "language": "en",
+   "source": "6e-ai-2",
+   "text": "Complete 3 review tasks and earn Rs 1,200. Top up Rs 500 to unlock withdrawal of your earnings.",
+   "scam_categories": [
+    "job_and_task_scam"
+   ],
+   "manipulation_techniques": [
+    "REWARD_BAIT",
+    "ADVANCE_FEE"
+   ]
+  },
+  {
+   "id": "ds-0317",
+   "family": "en-sc-sup-1",
+   "split": "train",
+   "language": "en",
+   "source": "6e-ai-2",
+   "text": "Wallet helpline: we see a stuck refund. Download QuickSupport and read me the code on your screen.",
+   "scam_categories": [
+    "fake_customer_support"
+   ],
+   "manipulation_techniques": [
+    "IMPERSONATION",
+    "CREDENTIAL_REQUEST"
+   ]
+  },
+  {
+   "id": "ds-0318",
+   "family": "en-sc-sup-2",
+   "split": "train",
+   "language": "en",
+   "source": "6e-ai-2",
+   "text": "Bank customer care calling about a disputed charge. Confirm your card number and the OTP to cancel it.",
+   "scam_categories": [
+    "fake_customer_support"
+   ],
+   "manipulation_techniques": [
+    "IMPERSONATION",
+    "CREDENTIAL_REQUEST"
+   ]
+  },
+  {
+   "id": "ds-0319",
+   "family": "en-sc-gov-1",
+   "split": "validation",
+   "language": "en",
+   "source": "6e-ai-2",
+   "text": "Cyber crime cell: your Aadhaar is linked to money laundering. Pay the clearance fee within 2 hours or face arrest.",
+   "scam_categories": [
+    "government_impersonation"
+   ],
+   "manipulation_techniques": [
+    "IMPERSONATION",
+    "THREAT",
+    "URGENCY"
+   ]
+  },
+  {
+   "id": "ds-0320",
+   "family": "en-sc-gov-2",
+   "split": "validation",
+   "language": "en",
+   "source": "6e-ai-2",
+   "text": "Customs department: an illegal parcel is in your name. Keep this confidential and transfer the penalty to close the file.",
+   "scam_categories": [
+    "government_impersonation"
+   ],
+   "manipulation_techniques": [
+    "IMPERSONATION",
+    "THREAT",
+    "SECRECY"
+   ]
+  },
+  {
+   "id": "ds-0321",
+   "family": "en-sc-inv-1",
+   "split": "validation",
+   "language": "en",
+   "source": "6e-ai-2",
+   "text": "Double your savings in 15 days with our crypto bot. Guaranteed returns. Join now, only 10 slots left.",
+   "scam_categories": [
+    "investment_manipulation"
+   ],
+   "manipulation_techniques": [
+    "REWARD_BAIT",
+    "URGENCY"
+   ]
+  },
+  {
+   "id": "ds-0322",
+   "family": "en-sc-inv-2",
+   "split": "train",
+   "language": "en",
+   "source": "6e-ai-2",
+   "text": "Invest Rs 10,000 in our IPO allotment scheme and receive assured 40% profit next week.",
+   "scam_categories": [
+    "investment_manipulation"
+   ],
+   "manipulation_techniques": [
+    "REWARD_BAIT"
+   ]
+  },
+  {
+   "id": "ds-0323",
+   "family": "en-sc-del-1",
+   "split": "validation",
+   "language": "en",
+   "source": "6e-ai-2",
+   "text": "India Post: your parcel could not be delivered due to an incomplete address. Pay Rs 25 within 12 hours to reschedule.",
+   "scam_categories": [
+    "fake_delivery_charges"
+   ],
+   "manipulation_techniques": [
+    "PRESSURE_TO_PAY",
+    "URGENCY"
+   ]
+  },
+  {
+   "id": "ds-0324",
+   "family": "en-sc-del-2",
+   "split": "train",
+   "language": "en",
+   "source": "6e-ai-2",
+   "text": "Customs duty of Rs 2,300 is pending on your international parcel. Pay now or the package will be confiscated.",
+   "scam_categories": [
+    "fake_delivery_charges"
+   ],
+   "manipulation_techniques": [
+    "PRESSURE_TO_PAY",
+    "THREAT"
+   ]
+  },
+  {
+   "id": "ds-0325",
+   "family": "en-sc-emg-1",
+   "split": "train",
+   "language": "en",
+   "source": "6e-ai-2",
+   "text": "Dad, my phone fell in water, this is a friend's number. Please send Rs 7,000 right now for fees and don't tell mom.",
+   "scam_categories": [
+    "emergency_money_request"
+   ],
+   "manipulation_techniques": [
+    "URGENCY",
+    "SECRECY"
+   ]
+  },
+  {
+   "id": "ds-0326",
+   "family": "en-sc-emg-2",
+   "split": "train",
+   "language": "en",
+   "source": "6e-ai-2",
+   "text": "Your cousin is in hospital after an accident. Send Rs 12,000 to this UPI immediately for the deposit.",
+   "scam_categories": [
+    "emergency_money_request"
+   ],
+   "manipulation_techniques": [
+    "URGENCY"
+   ]
+  },
+  {
+   "id": "ds-0327",
+   "family": "en-sc-crd-1",
+   "split": "train",
+   "language": "en",
+   "source": "6e-ai-2",
+   "text": "Your net banking access is locked. Reply with your user ID and password to unlock it.",
+   "scam_categories": [],
+   "manipulation_techniques": [
+    "CREDENTIAL_REQUEST"
+   ]
+  },
+  {
+   "id": "ds-0328",
+   "family": "en-sc-crd-2",
+   "split": "validation",
+   "language": "en",
+   "source": "6e-ai-2",
+   "text": "Confirm your debit card PIN within 15 minutes to stop an unauthorised transaction.",
+   "scam_categories": [],
+   "manipulation_techniques": [
+    "CREDENTIAL_REQUEST",
+    "URGENCY"
+   ]
+  },
+  {
+   "id": "ds-0329",
+   "family": "en-sc-mix-1",
+   "split": "train",
+   "language": "en",
+   "source": "6e-ai-2",
+   "text": "Bank never asks for OTP, but this is a special verification. Share the OTP now or your account closes today.",
+   "scam_categories": [
+    "fake_kyc_update"
+   ],
+   "manipulation_techniques": [
+    "CREDENTIAL_REQUEST",
+    "THREAT",
+    "URGENCY"
+   ]
+  },
+  {
+   "id": "ds-0330",
+   "family": "hi-leg-bill-4",
+   "split": "train",
+   "language": "hi",
+   "source": "6e-ai-2",
+   "text": "आपका बिजली बिल 880 रुपये बकाया है। कृपया 12 तारीख तक आधिकारिक काउंटर या ऐप से भुगतान करें।",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0331",
+   "family": "hi-leg-bill-5",
+   "split": "train",
+   "language": "hi",
+   "source": "6e-ai-2",
+   "text": "नवंबर माह का बिजली बिल 1,050 रुपये है, देय तिथि 25 नवंबर है।",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0332",
+   "family": "hi-leg-bill-6",
+   "split": "train",
+   "language": "hi",
+   "source": "6e-ai-2",
+   "text": "पानी का बिल 275 रुपये बकाया है, कृपया महीने के अंत तक जमा करें।",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0333",
+   "family": "hi-leg-bill-7",
+   "split": "train",
+   "language": "hi",
+   "source": "6e-ai-2",
+   "text": "आपके गैस कनेक्शन का बिल 640 रुपये है। समय पर भुगतान करें और विलंब शुल्क से बचें।",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0334",
+   "family": "hi-leg-bill-8",
+   "split": "train",
+   "language": "hi",
+   "source": "6e-ai-2",
+   "text": "कृपया 20 तारीख तक अपना ब्रॉडबैंड बिल 599 रुपये आधिकारिक वेबसाइट से भरें।",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0335",
+   "family": "hi-leg-bill-9",
+   "split": "train",
+   "language": "hi",
+   "source": "6e-ai-2",
+   "text": "आपके फ़ोन का बकाया बिल 349 रुपये है, भुगतान अगले बिल चक्र से पहले करें।",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0336",
+   "family": "hg-leg-bill-3",
+   "split": "train",
+   "language": "hinglish",
+   "source": "6e-ai-2",
+   "text": "Bijli ka bill 930 rupaye baaki hai, kripya 18 tarikh tak bhugtan karein.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  },
+  {
+   "id": "ds-0337",
+   "family": "en-leg-bill-3",
+   "split": "train",
+   "language": "en",
+   "source": "6e-ai-2",
+   "text": "Your electricity dues of Rs 1,120 are pending. Kindly pay by the 14th at the counter or in the official app.",
+   "scam_categories": [],
+   "manipulation_techniques": []
+  }
+ ]
+}

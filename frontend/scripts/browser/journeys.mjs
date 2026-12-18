@@ -14,6 +14,7 @@ import {
   confirmDialog,
   dialogText,
   draftCalls,
+  expectState,
   getHelpFromResult,
   goHomeFromHelp,
   helpText,
@@ -255,7 +256,7 @@ await waitFor(p, hasDoc);
 R.check("G standard draft: one template request", (await draftCalls(p)).length === 1 && (await draftCalls(p))[0].body === JSON.stringify({ mode: "template", language: "en" }));
 await openDraftOptions(p);
 await p.clickFinder(`[...${C}.querySelectorAll('.k-draftoption')][1].querySelector('.k-btn')`, "open AI");
-await sleep(250);
+await expectState(p, `!![...${C}.querySelectorAll('.k-draftoption')][1]?.querySelector('.k-consent input[type=checkbox]')`, "the AI consent box");
 await review(p, "13_ai_consent", "#view-help .k-consent", 140);
 await aiDraft(p);
 await confirmDialog(p, "Replace draft");
@@ -351,6 +352,7 @@ await waitFor(p, hasDoc);
 R.check("I regenerated draft carries ₹5,999 and ₹5,500", (await p.ev(`${C}.querySelector('.k-draftdoc').innerText`)).includes("₹5,999") && (await draftCalls(p)).at(-1).resp.draft.discrepancy?.difference === "5500.00");
 await openDraftOptions(p);
 await p.clickFinder(`[...${C}.querySelectorAll('.k-draftoption')][1].querySelector('.k-btn')`, "open AI");
+await expectState(p, `!![...${C}.querySelectorAll('.k-draftoption')][1]?.querySelector('.k-consent input[type=checkbox]')`, "the AI consent box");
 R.check("I AI regeneration needs new consent (box unticked)", !(await p.ev(`[...${C}.querySelectorAll('.k-draftoption')][1].querySelector('.k-consent input').checked`)));
 await p.close();
 

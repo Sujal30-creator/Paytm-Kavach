@@ -1,9 +1,9 @@
 {
-  "analysis_id": "ed1f13be-b523-40d1-bd81-f543069013bc",
+  "analysis_id": "a7b8e014-6af9-4acc-aff1-2a9d6802ebce",
   "input_type": "text",
   "status": "completed",
-  "created_at": "2026-12-14T09:23:07.886170Z",
-  "expires_at": "2026-12-15T09:23:07.886170Z",
+  "created_at": "2026-12-18T09:43:16.391724Z",
+  "expires_at": "2026-12-19T09:43:16.391724Z",
   "result": {
     "detected_language": "en",
     "financial_intent": "payment_request",
@@ -71,10 +71,9 @@
           "label": "electricity_disconnection",
           "strength": "medium",
           "matched_evidence": [
-            "power",
-            "disconnection",
             "electricity",
-            "cut"
+            "disconnected",
+            "power"
           ]
         },
         {
@@ -82,10 +81,10 @@
           "label": "URGENCY",
           "strength": "medium",
           "matched_evidence": [
-            "immediately",
-            "hours",
-            "today",
-            "in"
+            "disconnected",
+            "Pay today",
+            "URGENT",
+            "power"
           ]
         },
         {
@@ -93,10 +92,10 @@
           "label": "THREAT",
           "strength": "high",
           "matched_evidence": [
-            "kyc",
-            "pay",
-            "to avoid",
-            "avoid"
+            "disconnected",
+            "Pay today",
+            "power",
+            "electricity"
           ]
         }
       ],
@@ -138,6 +137,6 @@
     "external_ai_processing": false,
     "persistence": "ephemeral",
     "verification_performed": false,
-    "request_id": "9c185cf58fe94d4e"
+    "request_id": "7cac8a01cb884670"
   }
 }

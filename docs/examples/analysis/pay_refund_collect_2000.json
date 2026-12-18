@@ -1,0 +1,138 @@
+{
+  "analysis_id": "8d287fe5-fba6-4d29-ac0f-1acc2f6b16f3",
+  "input_type": "text",
+  "status": "completed",
+  "created_at": "2026-12-18T09:43:16.367744Z",
+  "expires_at": "2026-12-19T09:43:16.367744Z",
+  "result": {
+    "detected_language": "en",
+    "financial_intent": "refund_or_reward_offer",
+    "message_category": "prize_refund_or_offer",
+    "claimed_organisation": null,
+    "claimed_recipient": null,
+    "payment_purpose": "Refund (customer asked to approve a collect request)",
+    "requested_amount": {
+      "amount": "2000.00",
+      "currency": "INR"
+    },
+    "requested_amount_grounding": "grounded",
+    "amount_ambiguity": false,
+    "amounts": [
+      {
+        "amount": "2000.00",
+        "currency": "INR",
+        "role": "requested",
+        "evidence_text": "collect request of Rs. 2,000",
+        "grounding": "grounded"
+      }
+    ],
+    "deadlines": [
+      "today"
+    ],
+    "urgency_indicators": [
+      "today"
+    ],
+    "evidence": [
+      {
+        "text": "Your Rs. 2,000 order refund is approved",
+        "found_in_input": true
+      },
+      {
+        "text": "Approve the collect request of Rs. 2,000 in your UPI app to receive it",
+        "found_in_input": true
+      }
+    ],
+    "observed_facts": [
+      "The message says a Rs. 2,000 order refund is approved.",
+      "It asks you to approve a collect request of Rs. 2,000 to receive it."
+    ],
+    "inferred_concerns": [
+      "Approving a collect request sends money out of your account. Receiving a refund never needs your approval or UPI PIN."
+    ],
+    "missing_information": [
+      "The message does not name the store or give an order number."
+    ],
+    "ambiguity_indicators": [
+      "organisation_unclear"
+    ],
+    "explanation": "The message promises a Rs. 2,000 refund but asks you to approve a collect request for the same amount. Approving a collect request is an outgoing payment. This analysis cannot confirm that the message is genuine.",
+    "suggested_next_steps": [
+      "Do not approve the collect request or enter your UPI PIN.",
+      "Check the refund status in the official app or website of the store you ordered from."
+    ],
+    "scam_analysis": {
+      "concern_level": "MEDIUM",
+      "signals": [
+        {
+          "kind": "scam_category",
+          "label": "fake_refund",
+          "strength": "high",
+          "matched_evidence": [
+            "refund",
+            "approved",
+            "Approve",
+            "receive"
+          ]
+        },
+        {
+          "kind": "manipulation",
+          "label": "REWARD_BAIT",
+          "strength": "high",
+          "matched_evidence": [
+            "refund",
+            "receive",
+            "approved",
+            "Approve"
+          ]
+        },
+        {
+          "kind": "manipulation",
+          "label": "CREDENTIAL_REQUEST",
+          "strength": "low",
+          "matched_evidence": [
+            "refund",
+            "approved",
+            "UPI",
+            "receive"
+          ]
+        }
+      ],
+      "recommended_action": "Do not share OTPs, PINs, CVVs or passwords with anyone asking for payment."
+    },
+    "semantic_patterns": [
+      {
+        "pattern_id": "fake_refund_or_reward",
+        "pattern_title": "Fake refund or prize bait",
+        "pattern_title_hi": "नकली रिफंड या इनाम का लालच",
+        "category": "fake_refund",
+        "match_strength": "high",
+        "common_characteristics": [
+          "Promise of an unexpected refund, cashback, or prize.",
+          "Upfront processing fee or PIN entry requested to receive money.",
+          "Pressure to act before an offer expires."
+        ],
+        "common_characteristics_hi": [
+          "अचानक रिफंड, कैशबैक या इनाम मिलने का दावा।",
+          "पैसे पाने के लिए पहले शुल्क भरने या UPI PIN डालने का अनुरोध।",
+          "समय सीमा बताकर तुरंत कार्रवाई का दबाव।"
+        ],
+        "matched_cues": [
+          "refund or reward lure"
+        ],
+        "guidance": "Legitimate refunds never require entering your UPI PIN or paying an upfront fee.",
+        "guidance_hi": "असली रिफंड या कैशबैक पाने के लिए कभी भी UPI PIN डालने या पहले शुल्क देने की ज़रूरत नहीं होती।"
+      }
+    ]
+  },
+  "meta": {
+    "provider": "mock",
+    "execution_mode": "mock",
+    "model": null,
+    "prompt_version": "v1",
+    "schema_version": "1",
+    "external_ai_processing": false,
+    "persistence": "ephemeral",
+    "verification_performed": false,
+    "request_id": "5b69f6c08cf84298"
+  }
+}

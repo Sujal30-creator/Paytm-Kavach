@@ -67,7 +67,7 @@ async def test_anomaly_endpoint_flags_household_12000_electricity_payment(api):
     assert Decimal(body["baseline"]["median_amount"]) == Decimal("510.00")
     assert Decimal(body["baseline"]["min_amount"]) == Decimal("480.00")
     assert Decimal(body["baseline"]["max_amount"]) == Decimal("550.00")
-    assert body["baseline"]["ratio_to_median"] == "23.5"
+    assert body["baseline"]["ratio_to_median"] == "23.53"
     assert "₹480 to ₹550" in body["body"]
     assert body["meta"]["synthetic_history"] is True
     assert body["meta"]["ai_used"] is False

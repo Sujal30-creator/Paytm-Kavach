@@ -54,6 +54,17 @@ Every suite first checks, and refuses to run otherwise, that:
 Inside the page, any request to an origin other than the configured frontend and API is blocked, so a frontend built
 with a different `NEXT_PUBLIC_API_BASE_URL` cannot reach it.
 
+## Waiting for valid states
+
+- `clickFinder` measures the click point only after the target's position has been unchanged for three animation
+  frames. The app smooth-scrolls new content into view (for example a fresh complaint draft), and a point measured
+  mid-scroll could land on another element.
+- `expectState(p, expression, what)` waits for a state and fails with `timed out waiting for <what>` if it never
+  arrives. `openDraftOptions` uses it: it waits for the complaint section to settle (not busy, no loading note), then
+  opens the options only if they are not already shown, and waits until both draft choices are rendered. Callers then
+  index the AI option safely. Before 6E.AI.2 a fixed 200 ms sleep was used here, and a slow render surfaced as
+  `Cannot read properties of undefined (reading 'querySelector')`.
+
 ## Configuration
 
 | Variable | Default |

@@ -2,7 +2,8 @@
 
 Architecture:
   Customer Payment Message -> Text Normalisation & Semantic Concept Expansion
-  -> Dense Multilingual Embedding (TF-IDF + TruncatedSVD, L2-normalised)
+  -> Dense vector (TF-IDF + TruncatedSVD latent semantic analysis, L2-normalised; this is a
+     lightweight statistical embedding, not a transformer or a pretrained model)
   -> Cosine Similarity Search (NumPy) against Precomputed Pattern Embeddings
   -> Similarity Threshold & Evidence Checks -> Explainable Pattern Warning
 
@@ -13,6 +14,7 @@ from __future__ import annotations
 
 import json
 import re
+import threading
 import unicodedata
 from dataclasses import dataclass
 from functools import lru_cache
@@ -23,6 +25,8 @@ from sklearn.decomposition import TruncatedSVD
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.pipeline import FeatureUnion, Pipeline
 from sklearn.preprocessing import Normalizer
+
+from app.ml.context import assess_context
 
 PATTERNS_FILE = Path(__file__).resolve().parent / "scam_patterns.json"
 
@@ -72,7 +76,8 @@ _CONCEPT_RULES: tuple[tuple[str, str, re.Pattern[str]], ...] = (
         "__c_disconnect",
         "disconnection threat",
         re.compile(
-            r"\b(disconnect|disconnected|disconnection|cut|kat|kaat)\b|काट|कटेगा",
+            r"\b(disconnect|disconnected|disconnection|cut|kat|kaat|discontinued|switched off|"
+            r"switch off|cut off)\b|काट|कटेगा",
             re.IGNORECASE,
         ),
     ),
@@ -161,6 +166,12 @@ _CONCEPT_RULES: tuple[tuple[str, str, re.Pattern[str]], ...] = (
         ),
     ),
 )
+
+# A match must beat the most similar legitimate anchor by at least this cosine margin.
+_BENIGN_MARGIN = 0.03
+
+# With a risky demand but no high-signal concept, a match needs at least this similarity.
+_MIN_SIM_WITH_DEMAND = 0.55
 
 # Minimum number of semantic concepts or high cosine similarity needed to pass evidence check.
 _MIN_HIGH_SIM_WITHOUT_CONCEPT = 0.72
@@ -311,6 +322,12 @@ class SemanticPatternIndex:
         if not text or not text.strip():
             return []
 
+        # Advisory or informational messages that ask for nothing risky are never forced into
+        # a scam pattern (shared rule with the classifier, app.ml.context).
+        context = assess_context(text)
+        if context.suppress_scam_signals:
+            return []
+
         norm = _normalise(text)
         query_tokens, query_cues = _extract_concepts(norm)
         query_set = frozenset(query_tokens)
@@ -340,14 +357,22 @@ class SemanticPatternIndex:
         for p_idx, (sim_f, ref_i) in ranked:
             if sim_f < threshold:
                 continue
+            # Every match must be closer to the scam reference than to the nearest legitimate
+            # anchor (refund credited, cashback added, delivery notice, SIP confirmation...).
+            if sim_f <= max_benign_sim + _BENIGN_MARGIN:
+                continue
             shared_tokens = query_set & self._ref_concept_sets[ref_i]
-            # Evidence check: share a high-signal semantic concept, or exceed strict threshold
-            # and clearly beat benign anchor similarity.
-            if not has_high_signal and (
-                sim_f < _MIN_HIGH_SIM_WITHOUT_CONCEPT or sim_f <= max_benign_sim + 0.05
+            # Evidence check: a high-signal semantic concept, or a risky demand in the message
+            # (pay, share a code, install an app...) with a solid similarity, or a strict
+            # similarity that clearly beats the benign anchors.
+            demand_supported = context.risky_demand and sim_f >= _MIN_SIM_WITH_DEMAND
+            if (
+                not has_high_signal
+                and not demand_supported
+                and (sim_f < _MIN_HIGH_SIM_WITHOUT_CONCEPT or sim_f <= max_benign_sim + 0.05)
             ):
                 continue
-            if not shared_tokens and sim_f < _MIN_HIGH_SIM_WITHOUT_CONCEPT:
+            if not shared_tokens and not demand_supported and sim_f < _MIN_HIGH_SIM_WITHOUT_CONCEPT:
                 continue
             # Also require beating benign anchor similarity when similarity is borderline
             if (
@@ -394,10 +419,19 @@ def load_pattern_library(path: Path = PATTERNS_FILE) -> tuple[list[ScamPattern],
     return patterns, list(raw.get("benign_anchors", []))
 
 
+_INDEX_LOCK = threading.Lock()
+
+
 @lru_cache(maxsize=1)
-def _get_index() -> SemanticPatternIndex:
+def _build_index() -> SemanticPatternIndex:
     patterns, benign = load_pattern_library()
     return SemanticPatternIndex(patterns, benign)
+
+
+def _get_index() -> SemanticPatternIndex:
+    """Build the index once per process (thread-safe) and reuse it."""
+    with _INDEX_LOCK:
+        return _build_index()
 
 
 def match_semantic_patterns(

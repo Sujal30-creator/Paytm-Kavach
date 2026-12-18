@@ -86,7 +86,11 @@ def evaluate_intent_check(
 
     result = assess_intent_direction(
         message_text=request.message_text,
-        extracted_financial_intent=request.extracted_financial_intent,
+        extracted_financial_intent=(
+            request.extracted_financial_intent.value
+            if request.extracted_financial_intent is not None
+            else None
+        ),
         amount=parsed_amount,
         simulated_action=request.simulated_action.value,
     )

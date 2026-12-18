@@ -1,0 +1,53 @@
+{
+  "id": "pay_refund_collect_2000",
+  "description": "Demonstration fixture (not evaluation evidence): a refund message that asks the customer to approve a collect request, for the payment-direction (intent) demo.",
+  "samples": [
+    "Good news! Your Rs. 2,000 order refund is approved. Approve the collect request of Rs. 2,000 in your UPI app to receive it today."
+  ],
+  "extraction": {
+    "sufficient_input": true,
+    "detected_language": "en",
+    "financial_intent": "refund_or_reward_offer",
+    "message_category": "prize_refund_or_offer",
+    "claimed_organisation": null,
+    "claimed_recipient_name": null,
+    "claimed_recipient_handle": null,
+    "payment_purpose": "Refund (customer asked to approve a collect request)",
+    "amounts": [
+      {
+        "value": "2000",
+        "currency": "INR",
+        "role": "requested",
+        "evidence_text": "collect request of Rs. 2,000"
+      }
+    ],
+    "deadlines": [
+      "today"
+    ],
+    "urgency_indicators": [
+      "today"
+    ],
+    "evidence": [
+      "Your Rs. 2,000 order refund is approved",
+      "Approve the collect request of Rs. 2,000 in your UPI app to receive it"
+    ],
+    "observed_facts": [
+      "The message says a Rs. 2,000 order refund is approved.",
+      "It asks you to approve a collect request of Rs. 2,000 to receive it."
+    ],
+    "inferred_concerns": [
+      "Approving a collect request sends money out of your account. Receiving a refund never needs your approval or UPI PIN."
+    ],
+    "missing_information": [
+      "The message does not name the store or give an order number."
+    ],
+    "ambiguity_indicators": [
+      "organisation_unclear"
+    ],
+    "explanation": "The message promises a Rs. 2,000 refund but asks you to approve a collect request for the same amount. Approving a collect request is an outgoing payment. This analysis cannot confirm that the message is genuine.",
+    "suggested_next_steps": [
+      "Do not approve the collect request or enter your UPI PIN.",
+      "Check the refund status in the official app or website of the store you ordered from."
+    ]
+  }
+}

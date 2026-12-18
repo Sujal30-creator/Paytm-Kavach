@@ -7,7 +7,11 @@ never stored, and there is no fallback from one provider to another.
 
 from collections.abc import Awaitable, Callable
 from datetime import datetime, timedelta
+from functools import partial
 from uuid import UUID, uuid4
+
+import anyio
+import anyio.to_thread
 
 from app.ai.errors import ProviderError
 from app.ai.provider import AIProvider, ImageInput, TextInput
@@ -124,11 +128,16 @@ class AnalysisService:
                 TextInput(text=normalised, prompt_version=settings.prompt_version),
                 timeout_seconds=timeout_seconds,
             )
-            return postprocess(
-                wire,
-                input_type=InputType.TEXT,
-                source_text=normalised,
-                max_money_amount=settings.max_money_amount,
+            # Text post-processing runs the local scam classifier and semantic matcher (CPU-bound
+            # NumPy/scikit-learn), so it runs in a worker thread instead of on the event loop.
+            return await anyio.to_thread.run_sync(
+                partial(
+                    postprocess,
+                    wire,
+                    input_type=InputType.TEXT,
+                    source_text=normalised,
+                    max_money_amount=settings.max_money_amount,
+                )
             )
 
         return await self._run(attempt)

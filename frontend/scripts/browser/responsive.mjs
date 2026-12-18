@@ -3,7 +3,7 @@
 // sideways scroll, children escaping their box, text beyond the viewport, clipped text, wrapped amounts and
 // touch targets under 44 px. Screenshots are taken at a subset of sizes for visual inspection.
 import { closeChrome, controlsBackend, launchChrome, newPage, reporter, sleep, startBackend, stopBackend } from "./lib.mjs";
-import { C, H, nextBtn, onOverview, onPlan, openDraftOptions, showTab, waitFor } from "./helpers.mjs";
+import { C, H, expectState, nextBtn, onOverview, onPlan, openDraftOptions, showTab, waitFor } from "./helpers.mjs";
 
 const R = reporter("responsive");
 const SIZES = [[320, 568], [360, 800], [390, 844], [412, 915], [480, 900], [600, 1024], [768, 1024], [1024, 768], [1280, 800], [1440, 900]];
@@ -102,7 +102,7 @@ for (const lang of ["en", "hi"]) {
         await check("draft");
         await openDraftOptions(p);
         await p.clickFinder(`[...${C}.querySelectorAll('.k-draftoption')][1].querySelector('.k-btn')`, "open AI");
-        await sleep(200);
+        await expectState(p, `!![...${C}.querySelectorAll('.k-draftoption')][1]?.querySelector('.k-consent input[type=checkbox]')`, "the AI consent box");
         await check("consent");
         await p.clickFinder(`[...${C}.querySelectorAll('.k-draftoption')][1].querySelector('.k-consent input[type=checkbox]')`, "consent");
         await p.clickFinder(`[...${C}.querySelectorAll('.k-draftoption')][1].querySelector('.k-consent .k-btn--primary')`, "prepare with AI");

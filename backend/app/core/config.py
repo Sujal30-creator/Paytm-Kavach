@@ -79,6 +79,13 @@ class Settings(BaseSettings):
     ai_max_concurrency: int = Field(default=4, ge=1, le=32)
     ai_rate_limit_per_minute: int = Field(default=20, ge=0, le=600)
 
+    # Local ML checks (scikit-learn/NumPy, no network). Process-local bounds, not per session.
+    ml_max_concurrency: int = Field(default=2, ge=1, le=8)
+    ml_max_pending: int = Field(default=32, ge=0, le=256)
+    ml_rate_limit_per_minute: int = Field(default=600, ge=0, le=10_000)
+    # Train the local text models during startup so no customer request pays for it.
+    ml_warmup_on_startup: bool = True
+
     # Input limits
     max_text_chars: int = Field(default=4000, ge=100, le=20000)
     max_image_bytes: int = Field(default=5_242_880, ge=1024, le=20_971_520)

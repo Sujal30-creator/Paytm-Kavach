@@ -212,10 +212,32 @@ FORBIDDEN_PACKAGES = {
     "faiss",
     "weaviate",
     "openai",
-    "sklearn",
+    "sklearn",  # the deprecated PyPI alias; the approved package is scikit-learn
     "pandas",
     "google-generativeai",
+    # Local ML is scikit-learn + NumPy only (docs/aiml-integration-corrections.md, AD-ML-1).
+    "torch",
+    "tensorflow",
+    "keras",
+    "transformers",
+    "sentence-transformers",
+    "onnxruntime",
+    "scipy",  # a transitive dependency of scikit-learn, never imported or declared directly
 }
+
+
+def test_numpy_and_scikit_learn_are_used_only_by_the_local_ml_package():
+    users = importers(("sklearn", "numpy", "scipy"))
+    assert users, "the local ML package is expected to use scikit-learn and NumPy"
+    assert all(u.startswith("app/ml/") for u in users), users
+    assert not importers(("scipy",))
+
+
+def test_no_external_ml_service_or_model_download_is_used():
+    pattern = re.compile(r"huggingface|from_pretrained|hf_hub|sentence_transformers|openai")
+    ml_files = [p for p in python_files(APP / "ml")]
+    assert ml_files
+    assert [rel(p) for p in ml_files if pattern.search(p.read_text("utf-8"))] == []
 
 
 def test_pyproject_adds_no_forbidden_dependency():
@@ -336,4 +358,4 @@ def test_the_incident_domain_adds_no_runtime_dependency():
         "alembic",
         "scikit-learn",
         "numpy",
-    }  # base ten plus scikit-learn and numpy for Phase 4 local ML scam detection
+    }  # base ten plus scikit-learn and numpy: approved local ML (AD-ML-1, brought forward)

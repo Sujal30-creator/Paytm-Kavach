@@ -1,9 +1,9 @@
 {
-  "analysis_id": "5e8c8725-f432-4af7-b3af-ab1a2ee35fd8",
+  "analysis_id": "434748ee-4cf5-472b-9660-eaa4710658e7",
   "input_type": "text",
   "status": "completed",
-  "created_at": "2026-12-14T09:23:07.859344Z",
-  "expires_at": "2026-12-15T09:23:07.859344Z",
+  "created_at": "2026-12-18T09:43:16.322370Z",
+  "expires_at": "2026-12-19T09:43:16.322370Z",
   "result": {
     "detected_language": "en",
     "financial_intent": "payment_request",
@@ -52,21 +52,8 @@
           "label": "URGENCY",
           "strength": "low",
           "matched_evidence": [
-            "immediately",
-            "hours",
             "today",
-            "in"
-          ]
-        },
-        {
-          "kind": "manipulation",
-          "label": "PRESSURE_TO_PAY",
-          "strength": "low",
-          "matched_evidence": [
-            "delivery",
-            "please",
-            "pay rs",
-            "parcel"
+            "Please"
           ]
         }
       ],
@@ -83,6 +70,6 @@
     "external_ai_processing": false,
     "persistence": "ephemeral",
     "verification_performed": false,
-    "request_id": "19cca3a3200741e8"
+    "request_id": "76cfe4bbb4a84278"
   }
 }

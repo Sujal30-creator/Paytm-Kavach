@@ -23,34 +23,138 @@ SIMULATED_ACTION_CHECK_ONLY = "check_only"
 
 _EXPLICIT_DEBIT_ACTIONS = frozenset({SIMULATED_ACTION_PAY_DEBIT, SIMULATED_ACTION_COLLECT_DEBIT})
 
-_REFUND_RE = re.compile(
-    r"\b(refund|reimburse|reimbursement|reversal|chargeback)\b|रिफंड|वापसी",
-    re.IGNORECASE,
+# ---------------------------------------------------------------------------
+# Clause-level direction rules (English, Hindi and Hinglish)
+#
+# Each message is split into clauses. In every clause we look for:
+#   - an ACTIVE incoming expectation: the customer is told money is waiting for them and is
+#     asked to act to receive it (claim, receive, scan, approve, enter PIN, "you won").
+#   - a HISTORICAL credit: something already credited, processed, adjusted or refunded.
+#   - a PROMOTIONAL reward attached to a payment (reward points, cashback offer, bonus period).
+#   - an OUTGOING instruction: pay, bill, dues, recharge, EMI, premium, transfer.
+# A negated clause ("you will not receive", "won't", "nahi milega") never counts as an
+# incoming expectation. Words are matched on word boundaries, never as raw substrings.
+# ---------------------------------------------------------------------------
+
+_CLAUSE_SPLIT = re.compile(r"[.!?।\n;:]+|,\s*(?=(?:but|however|lekin|magar|par|पर|लेकिन)\b)")
+
+_DEVA = "\u0900-\u0963\u0966-\u097f"  # Devanagari without the danda marks
+_NEG_WORD = (
+    r"(?:(?<![\w'])(?:not|never|no|cannot|can't|won't|wont|don't|dont|doesn't|isn't|"
+    rf"without|nahi|nahin|mat)(?![\w'])|(?<![{_DEVA}])(?:नहीं|मत|न)(?![{_DEVA}]))"
 )
-_CASHBACK_RE = re.compile(
-    r"\b(cashback|prize|reward|lottery|won|winnings|bonus)\b|कैशबैक|इनाम",
-    re.IGNORECASE,
+_RECEIPT_WORD = (
+    r"(?:receive|received|get|claim|credit|credited|refund|cashback|reward|prize|money|"
+    r"milega|milenge|milegi|मिलेगा|मिलेंगे|मिलेगी|पाने|प्राप्त|रिफंड)"
 )
-_RECEIVE_SALE_RE = re.compile(
-    r"\b(buying your|buy your|receive (?:the )?money|receive payment|to receive|"
-    r"credit to your|credited to your|get paid|accept payment|olx|quikr|marketplace)\b"
-    r"|पैसे पाने|प्राप्त करने",
-    re.IGNORECASE,
+# Negation that governs receiving money: "you will not receive", "no refund", "nahi milega".
+_NEGATED_RECEIPT = re.compile(
+    rf"{_NEG_WORD}(?:\s+\S+){{0,3}}?\s+{_RECEIPT_WORD}"
+    rf"|{_RECEIPT_WORD}\s+(?:\S+\s+)?(?:nahi|nahin|नहीं)(?![\w{_DEVA}])"
 )
-_COLLECT_TRICK_RE = re.compile(
-    r"\b(enter(?: your)? (?:upi )?pin to receive|scan (?:this )?qr(?: code)?.*receive|"
-    r"approve (?:the )?request to receive|accept (?:this )?payment request.*receive|"
-    r"collect request)\b",
-    re.IGNORECASE,
+
+_REFUND_WORD = re.compile(
+    r"(?<![\w'])(?:refund|refunds|reimbursement|reversal|chargeback|tax return)(?![\w'])"
+    r"|रिफंड|वापसी",
 )
-_VERIFY_RE = re.compile(
-    r"\b(kyc|verify|verification|account update)\b|सत्यापन|केवाईसी",
-    re.IGNORECASE,
+_REWARD_WORD = re.compile(
+    r"(?<![\w'])(?:cashback|cash back|prize|prizes|reward|rewards|lottery|jackpot|winnings|"
+    r"lucky draw|inaam|jeeta|jeete|jeeti)(?![\w'])|कैशबैक|इनाम|लॉटरी|जीता|जीते|जीती",
 )
-_PAY_RE = re.compile(
-    r"\b(pay|bill|due|overdue|fee|premium|emi|recharge|subscription|transfer)\b|बिल|भुगतान",
-    re.IGNORECASE,
+_WON = re.compile(
+    r"(?<![\w'])(?:you(?: have|'ve)? won|you are (?:the )?winner|winner|jeeta|jeete|jeeti|"
+    r"jeet gaye)(?![\w'])|जीता|जीते|जीती"
 )
+
+# Active framing: money is waiting and the customer is asked to act to get it.
+_ACTIVE_RECEIPT = re.compile(
+    r"(?<![\w'])(?:to (?:receive|get|claim|collect|unlock|release|redeem)|claim|redeem|"
+    r"approved|sanctioned|pending|ready|waiting|on hold|initiated|unlocked|due to you|"
+    r"will be credited|congratulations|receive karne|paane|milega|milenge|milne wala|"
+    r"approve ho gaya|claim karne)(?![\w'])"
+    r"|पाने के लिए|प्राप्त करने|स्वीकृत|मंज़ूर|मंजूर|लंबित|मिलेगा|मिलेंगे|बधाई",
+)
+_SALE_OR_COLLECT = re.compile(
+    r"(?<![\w'])(?:buy(?:ing)? your|purchase your|interested in your|"
+    r"i will (?:send|pay|transfer) (?:you|the money|the amount|the payment)|"
+    r"scan (?:this |the )?(?:qr|code)[^.]*?(?:receive|get)|"
+    r"(?:accept|approve) (?:the |this )?(?:payment |collect )?request[^.]*?(?:receive|get)|"
+    r"enter (?:your )?(?:upi )?pin to (?:receive|get)|collect request|receive (?:the )?money|"
+    r"receive (?:the )?payment|get paid)(?![\w'])"
+    r"|पैसे पाने|पैसे प्राप्त",
+)
+_SALE = re.compile(
+    r"(?<![\w'])(?:buy(?:ing)? your|purchase your|interested in your|want to buy|"
+    r"khareedna|kharidna|kharid rahe)(?![\w'])|खरीदना|ख़रीदना"
+)
+_COLLECT_HINT = re.compile(r"collect|pin|scan|qr|accept|approve|code")
+_HISTORICAL = re.compile(
+    r"(?<![\w'])(?:has been|have been|was|were|already|got) (?:credited|processed|refunded|"
+    r"adjusted|reversed|settled|added|deposited|completed)(?![\w'])"
+    r"|(?<![\w'])(?:previous|earlier|last|old|past) (?:refund|cashback|credit)(?![\w'])"
+    r"|(?<![\w'])adjust(?:ed|ing)? (?:the |your )?(?:previous |earlier )?(?:refund|credit)(?![\w'])"
+    r"|(?<![\w'])(?:credit|adjust|refund|process) ho (?:gaya|chuka|gayi)(?![\w'])"
+    r"|(?<![\w'])pichl[ae] (?:refund|cashback)(?![\w'])"
+    r"|भेज दिया गया|जमा कर दिया गया|वापस कर दिया गया|समायोजित|क्रेडिट हो गया|जोड़ दिया गया|पिछले रिफंड",
+)
+_PROMOTIONAL = re.compile(
+    r"(?<![\w'])(?:reward points|points|bonus period|cashback offer|offer period|"
+    r"earn (?:up to )?(?:rs\.? ?|₹|inr ?)?\d*%? ?(?:cashback|rewards?|points|bonus)|"
+    r"get (?:up to )?\d+% cashback|(?:\d+% )?cashback on)(?![\w'])",
+)
+_OUTGOING = re.compile(
+    r"(?<![\w'])(?:pay|paying|payment due|due|overdue|dues|bill|bills|recharge|emi|premium|"
+    r"transfer|send money|deposit|invoice|fee|fees|rent|bhejo|bhejein|bhej do|bhejna|bhejiye|"
+    r"jama karo|"
+    r"jama karein|bhugtan|pay karo|pay karein|pay kar)(?![\w'])"
+    r"|भुगतान|बिल|बकाया|जमा करें|भेजें|भेजो|शुल्क",
+)
+_VERIFY = re.compile(
+    r"(?<![\w'])(?:kyc|re-kyc|verify|verification|account update)(?![\w'])|सत्यापन|केवाईसी",
+)
+
+
+@dataclass(frozen=True)
+class _ClauseSignals:
+    incoming_kind: str | None  # REFUND | CASHBACK | RECEIVE | COLLECT
+    historical: bool
+    promotional: bool
+    outgoing: bool
+    verify: bool
+
+
+def _normalise_for_rules(text: str) -> str:
+    norm = unicodedata.normalize("NFC", text or "").replace("\u2019", "'").replace("\u2018", "'")
+    return " ".join(norm.casefold().split())
+
+
+def _clause_signals(clause: str) -> _ClauseSignals:
+    negated = bool(_NEGATED_RECEIPT.search(clause))
+    historical = bool(_HISTORICAL.search(clause))
+    promotional = bool(_PROMOTIONAL.search(clause))
+    outgoing = bool(_OUTGOING.search(clause))
+    verify = bool(_VERIFY.search(clause))
+
+    incoming: str | None = None
+    if not negated and not historical:
+        if _SALE.search(clause):
+            incoming = "RECEIVE"  # sale proceeds from a buyer, whatever the payment trick
+        elif _SALE_OR_COLLECT.search(clause):
+            incoming = "COLLECT" if _COLLECT_HINT.search(clause) else "RECEIVE"
+        elif _WON.search(clause):
+            incoming = "CASHBACK"
+        elif _REFUND_WORD.search(clause) and _ACTIVE_RECEIPT.search(clause):
+            incoming = "REFUND"
+        elif (
+            _REWARD_WORD.search(clause)
+            and not promotional
+            and (
+                _ACTIVE_RECEIPT.search(clause)
+                or re.search(r"prize|lottery|jackpot|इनाम|लॉटरी", clause)
+            )
+        ):
+            incoming = "CASHBACK"
+    return _ClauseSignals(incoming, historical, promotional, outgoing, verify)
 
 
 @dataclass(frozen=True)
@@ -96,37 +200,34 @@ def classify_message_intent(
     *,
     extracted_financial_intent: str | None = None,
 ) -> tuple[str, str]:
-    """Return (detected_intent, expected_direction) from message text + extracted intent."""
-    norm = " ".join(unicodedata.normalize("NFC", text or "").split())
+    """Return (detected_intent, expected_direction) from message text + extracted intent.
 
-    has_collect_trick = bool(_COLLECT_TRICK_RE.search(norm))
-    has_refund = bool(_REFUND_RE.search(norm))
-    has_cashback = bool(_CASHBACK_RE.search(norm))
-    has_receive_sale = bool(_RECEIVE_SALE_RE.search(norm))
-    has_verify = bool(_VERIFY_RE.search(norm))
-    has_pay = bool(_PAY_RE.search(norm))
+    Precedence: an active incoming expectation in any clause (CREDIT) > the extracted
+    ``refund_or_reward_offer`` intent > an outgoing instruction (DEBIT) > the extracted
+    ``payment_request`` intent > verification > UNKNOWN. Historical credits, promotional rewards
+    and negated clauses never create an incoming expectation.
+    """
+    norm = _normalise_for_rules(text)
+    clauses = [c.strip() for c in _CLAUSE_SPLIT.split(norm) if c and c.strip()]
+    signals = [_clause_signals(c) for c in clauses]
 
-    if has_refund:
+    incoming = [s.incoming_kind for s in signals if s.incoming_kind]
+    if incoming:
+        for kind in ("REFUND", "CASHBACK", "RECEIVE", "COLLECT"):
+            if kind in incoming:
+                return kind, "CREDIT"
+
+    has_outgoing = any(s.outgoing for s in signals)
+    has_verify = any(s.verify for s in signals)
+
+    if extracted_financial_intent == "refund_or_reward_offer" and not has_outgoing:
         return "REFUND", "CREDIT"
-    if has_cashback:
-        return "CASHBACK", "CREDIT"
-    if has_receive_sale:
-        return "RECEIVE", "CREDIT"
-    if has_collect_trick:
-        return "COLLECT", "CREDIT"
-
-    # Reuse Gemini / mock extracted financial_intent when wording didn't trigger explicit rules
-    if extracted_financial_intent == "refund_or_reward_offer":
-        return "REFUND", "CREDIT"
-    if extracted_financial_intent == "account_verification_request":
-        return "VERIFY", "VERIFY"
+    if has_outgoing:
+        return "PAY", "DEBIT"
     if extracted_financial_intent == "payment_request":
         return "PAY", "DEBIT"
-
-    if has_verify and not has_pay:
+    if extracted_financial_intent == "account_verification_request" or has_verify:
         return "VERIFY", "VERIFY"
-    if has_pay:
-        return "PAY", "DEBIT"
     return "UNKNOWN", "UNKNOWN"
 
 
@@ -242,6 +343,32 @@ def assess_intent_direction(
             guidance_hi=(
                 "अपेक्षित रिफंड या बिक्री पर कोई UPI PIN डालने या अनुरोध स्वीकार करने से पहले सावधानी से जाँचें।"
             ),
+        )
+
+    if expected_direction in ("VERIFY", "UNKNOWN"):
+        # Unknown direction stays uncertain even when no debit action is selected.
+        return IntentDirectionResult(
+            detected_intent=detected_intent,
+            expected_direction=expected_direction,
+            proposed_direction=proposed_direction,
+            intent_mismatch="uncertain",
+            concern_level="NONE",
+            expected_action_label=expected_label,
+            expected_action_label_hi=expected_label_hi,
+            proposed_action_label=proposed_label,
+            proposed_action_label_hi=proposed_label_hi,
+            headline="Payment direction is not clear",
+            headline_hi="भुगतान की दिशा स्पष्ट नहीं है",
+            body=(
+                "The message does not clearly say whether money should be sent or received, "
+                "and no outgoing debit action has been established in this simulation."
+            ),
+            body_hi=(
+                "संदेश से स्पष्ट नहीं है कि पैसा भेजना है या पाना है, और इस सिमुलेशन में "
+                "कोई आउटगोइंग डेबिट कार्रवाई तय नहीं है।"
+            ),
+            guidance="Confirm what the request is for before taking any payment action.",
+            guidance_hi="कोई भी भुगतान कार्रवाई करने से पहले पुष्टि करें कि अनुरोध किस लिए है।",
         )
 
     return IntentDirectionResult(

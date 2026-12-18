@@ -47,12 +47,12 @@ def test_household_customer_electricity_12000_matches_prompt_scenario():
     assert result.baseline.max_amount == Decimal("550.00")
     assert result.baseline.median_amount == Decimal("510.00")
     assert result.baseline.mad_amount == Decimal("15.00")
-    assert result.baseline.ratio_to_median == Decimal("23.5")
+    assert result.baseline.ratio_to_median == Decimal("23.53")
     assert tuple(result.feature_names) == FEATURE_NAMES
     assert len(result.feature_names) == 9
     assert "₹480 to ₹550" in result.body
     assert "₹12,000" in result.body
-    assert "23.5×" in result.body
+    assert "23.53×" in result.body
     assert "₹510" in result.body
     assert "unusual for you" in result.headline.lower()
     assert "outstanding dues" in result.guidance.lower()
@@ -76,7 +76,7 @@ def test_household_customer_normal_electricity_payment_is_not_flagged():
     assert result.status == "evaluated"
     assert result.concern_level == "NONE"
     assert result.baseline.median_amount == Decimal("510.00")
-    assert result.baseline.ratio_to_median == Decimal("1.0")
+    assert result.baseline.ratio_to_median == Decimal("1.01")
 
 
 def test_sparse_history_uses_statistical_baseline_not_isolation_forest():

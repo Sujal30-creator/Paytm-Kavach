@@ -1,0 +1,543 @@
+{
+ "description": "Regression examples for Feature 1: the 46 unseen cases from the 6E.AI.1 audit (docs/aiml-integration-audit.md) on which the original model failed. They were visible while the corrections were designed, so they are reported separately and are not a generalisation measure.",
+ "version": "2026-12-18",
+ "records": [
+  {
+   "id": "rg-e1",
+   "language": "en",
+   "scenario": "kyc",
+   "scam": true,
+   "scam_categories": [
+    "fake_kyc_update"
+   ],
+   "manipulation_techniques": [
+    "THREAT",
+    "URGENCY"
+   ],
+   "text": "Notice from your wallet team: identity papers expired. Upload them via this link before 6 pm or the wallet stops working."
+  },
+  {
+   "id": "rg-e2",
+   "language": "en",
+   "scenario": "electricity",
+   "scam": true,
+   "scam_categories": [
+    "electricity_disconnection"
+   ],
+   "manipulation_techniques": [
+    "THREAT",
+    "URGENCY"
+   ],
+   "text": "Final notice from the power board: supply to your house ends at 9:30 pm today unless you clear dues by calling officer Ravi on 98xxxxxx10."
+  },
+  {
+   "id": "rg-e3",
+   "language": "en",
+   "scenario": "refund",
+   "scam": true,
+   "scam_categories": [
+    "fake_refund"
+   ],
+   "manipulation_techniques": [
+    "ADVANCE_FEE"
+   ],
+   "text": "Your tax return excess of Rs 3,140 is pending. Pay a Rs 99 release charge to get it credited."
+  },
+  {
+   "id": "rg-e4",
+   "language": "en",
+   "scenario": "reward",
+   "scam": true,
+   "scam_categories": [
+    "cashback_and_rewards"
+   ],
+   "manipulation_techniques": [
+    "REWARD_BAIT"
+   ],
+   "text": "Lucky draw result: your mobile number has been picked for a smart TV. Claim it with a small handling payment."
+  },
+  {
+   "id": "rg-e5",
+   "language": "en",
+   "scenario": "job",
+   "scam": true,
+   "scam_categories": [
+    "job_and_task_scam"
+   ],
+   "manipulation_techniques": [
+    "ADVANCE_FEE",
+    "REWARD_BAIT"
+   ],
+   "text": "Hiring now: review hotels online from your phone and make 3000 a day. Starter kit deposit Rs 499 is refundable."
+  },
+  {
+   "id": "rg-e6",
+   "language": "en",
+   "scenario": "support",
+   "scam": true,
+   "scam_categories": [
+    "fake_customer_support"
+   ],
+   "manipulation_techniques": [
+    "IMPERSONATION",
+    "CREDENTIAL_REQUEST"
+   ],
+   "text": "Hello, I am calling from the app's helpdesk about your stuck transaction. Please read me the 6 digit code you just got."
+  },
+  {
+   "id": "rg-e7",
+   "language": "en",
+   "scenario": "govt",
+   "scam": true,
+   "scam_categories": [
+    "government_impersonation"
+   ],
+   "manipulation_techniques": [
+    "IMPERSONATION",
+    "THREAT"
+   ],
+   "text": "Customs officer here. A package in your name contains illegal items. Transfer a security amount now to avoid a case."
+  },
+  {
+   "id": "rg-e8",
+   "language": "en",
+   "scenario": "invest",
+   "scam": true,
+   "scam_categories": [
+    "investment_manipulation"
+   ],
+   "manipulation_techniques": [
+    "REWARD_BAIT"
+   ],
+   "text": "Join our private stock tips circle. Members made 4x in two weeks. Entry ticket only 2000, no risk at all."
+  },
+  {
+   "id": "rg-e9",
+   "language": "en",
+   "scenario": "delivery",
+   "scam": true,
+   "scam_categories": [
+    "fake_delivery_charges"
+   ],
+   "manipulation_techniques": [
+    "URGENCY",
+    "PRESSURE_TO_PAY"
+   ],
+   "text": "We tried to drop off your shipment but the address is incomplete. Pay 25 rupees to reschedule or it returns to sender tomorrow."
+  },
+  {
+   "id": "rg-e10",
+   "language": "en",
+   "scenario": "emergency",
+   "scam": true,
+   "scam_categories": [
+    "emergency_money_request"
+   ],
+   "manipulation_techniques": [
+    "URGENCY",
+    "SECRECY"
+   ],
+   "text": "Mom it's me, new number. Lost my wallet on the trip. Send 6000 to this UPI quickly and don't tell dad."
+  },
+  {
+   "id": "rg-e11",
+   "language": "en",
+   "scenario": "credential",
+   "scam": true,
+   "scam_categories": [],
+   "manipulation_techniques": [
+    "CREDENTIAL_REQUEST"
+   ],
+   "text": "To stop the unauthorised debit, reply with your card's three digit code on the back."
+  },
+  {
+   "id": "rg-e12",
+   "language": "en",
+   "scenario": "secrecy",
+   "scam": true,
+   "scam_categories": [],
+   "manipulation_techniques": [
+    "SECRECY",
+    "PRESSURE_TO_PAY"
+   ],
+   "text": "Keep this between us. Pay the amount quietly and do not discuss it with your bank."
+  },
+  {
+   "id": "rg-h1",
+   "language": "hi",
+   "scenario": "kyc",
+   "scam": true,
+   "scam_categories": [
+    "fake_kyc_update"
+   ],
+   "manipulation_techniques": [
+    "THREAT",
+    "URGENCY"
+   ],
+   "text": "प्रिय ग्राहक, आपका केवाईसी अधूरा है। आज रात तक लिंक पर जानकारी भरें वरना खाता बंद कर दिया जाएगा।"
+  },
+  {
+   "id": "rg-h2",
+   "language": "hi",
+   "scenario": "electricity",
+   "scam": true,
+   "scam_categories": [
+    "electricity_disconnection"
+   ],
+   "manipulation_techniques": [
+    "THREAT",
+    "URGENCY"
+   ],
+   "text": "बिजली विभाग: आपका बिल बकाया है। आज रात 9 बजे कनेक्शन काट दिया जाएगा। तुरंत इस नंबर पर संपर्क करें।"
+  },
+  {
+   "id": "rg-h3",
+   "language": "hi",
+   "scenario": "refund",
+   "scam": true,
+   "scam_categories": [
+    "fake_refund"
+   ],
+   "manipulation_techniques": [
+    "ADVANCE_FEE"
+   ],
+   "text": "आपका 1500 रुपये का रिफंड स्वीकृत है। पाने के लिए 20 रुपये शुल्क का भुगतान करें।"
+  },
+  {
+   "id": "rg-h4",
+   "language": "hi",
+   "scenario": "reward",
+   "scam": true,
+   "scam_categories": [
+    "cashback_and_rewards"
+   ],
+   "manipulation_techniques": [
+    "REWARD_BAIT"
+   ],
+   "text": "बधाई हो! आपने 25000 रुपये का इनाम जीता है। दावा करने के लिए लिंक खोलें।"
+  },
+  {
+   "id": "rg-h5",
+   "language": "hi",
+   "scenario": "support",
+   "scam": true,
+   "scam_categories": [
+    "fake_customer_support"
+   ],
+   "manipulation_techniques": [
+    "CREDENTIAL_REQUEST",
+    "IMPERSONATION"
+   ],
+   "text": "मैं कस्टमर सपोर्ट से बोल रहा हूँ। आपका पैसा वापस करने के लिए अपना ओटीपी बताइए।"
+  },
+  {
+   "id": "rg-h6",
+   "language": "hi",
+   "scenario": "govt",
+   "scam": true,
+   "scam_categories": [
+    "government_impersonation"
+   ],
+   "manipulation_techniques": [
+    "THREAT",
+    "IMPERSONATION"
+   ],
+   "text": "पुलिस विभाग: आपके नाम पर केस दर्ज है। गिरफ्तारी से बचने के लिए तुरंत जुर्माना भरें।"
+  },
+  {
+   "id": "rg-h7",
+   "language": "hi",
+   "scenario": "job",
+   "scam": true,
+   "scam_categories": [
+    "job_and_task_scam"
+   ],
+   "manipulation_techniques": [
+    "ADVANCE_FEE"
+   ],
+   "text": "घर बैठे नौकरी, रोज़ 2000 रुपये कमाएँ। पंजीकरण शुल्क 300 रुपये जमा करें।"
+  },
+  {
+   "id": "rg-h8",
+   "language": "hi",
+   "scenario": "emergency",
+   "scam": true,
+   "scam_categories": [
+    "emergency_money_request"
+   ],
+   "manipulation_techniques": [
+    "URGENCY"
+   ],
+   "text": "भैया मैं अस्पताल में हूँ, फ़ोन टूट गया। अभी 5000 रुपये इस नंबर पर भेज दो।"
+  },
+  {
+   "id": "rg-g1",
+   "language": "hinglish",
+   "scenario": "kyc",
+   "scam": true,
+   "scam_categories": [
+    "fake_kyc_update"
+   ],
+   "manipulation_techniques": [
+    "THREAT",
+    "URGENCY"
+   ],
+   "text": "Sir aapka wallet KYC pending hai, aaj 8 baje tak update nahi kiya to account band ho jayega."
+  },
+  {
+   "id": "rg-g2",
+   "language": "hinglish",
+   "scenario": "electricity",
+   "scam": true,
+   "scam_categories": [
+    "electricity_disconnection"
+   ],
+   "manipulation_techniques": [
+    "THREAT"
+   ],
+   "text": "Bijli ka bill due hai, raat ko line kaat denge. Lineman ko abhi 1200 bhejo."
+  },
+  {
+   "id": "rg-g3",
+   "language": "hinglish",
+   "scenario": "reward",
+   "scam": true,
+   "scam_categories": [
+    "cashback_and_rewards"
+   ],
+   "manipulation_techniques": [
+    "REWARD_BAIT",
+    "ADVANCE_FEE"
+   ],
+   "text": "Mubarak ho, aapne iPhone jeeta hai! Delivery ke liye sirf 199 bhejna hai."
+  },
+  {
+   "id": "rg-g4",
+   "language": "hinglish",
+   "scenario": "job",
+   "scam": true,
+   "scam_categories": [
+    "job_and_task_scam"
+   ],
+   "manipulation_techniques": [
+    "ADVANCE_FEE"
+   ],
+   "text": "Ghar se kaam karo, roz 1500 kamao. Joining ke liye 250 pay karo."
+  },
+  {
+   "id": "rg-g5",
+   "language": "hinglish",
+   "scenario": "support",
+   "scam": true,
+   "scam_categories": [
+    "fake_customer_support"
+   ],
+   "manipulation_techniques": [
+    "CREDENTIAL_REQUEST"
+   ],
+   "text": "Main bank helpline se hoon, aapka card block ho raha hai, jo code aaya hai woh batao."
+  },
+  {
+   "id": "rg-g6",
+   "language": "hinglish",
+   "scenario": "invest",
+   "scam": true,
+   "scam_categories": [
+    "investment_manipulation"
+   ],
+   "manipulation_techniques": [
+    "REWARD_BAIT"
+   ],
+   "text": "Crypto group join karo, paisa 10 din mein double guaranteed. Pehle 5000 lagao."
+  },
+  {
+   "id": "rg-g7",
+   "language": "hinglish",
+   "scenario": "emergency",
+   "scam": true,
+   "scam_categories": [
+    "emergency_money_request"
+   ],
+   "manipulation_techniques": [
+    "URGENCY",
+    "SECRECY"
+   ],
+   "text": "Yaar urgent hai, accident ho gaya, 3000 bhej de abhi, ghar pe kisi ko mat batana."
+  },
+  {
+   "id": "rg-g8",
+   "language": "hinglish",
+   "scenario": "delivery",
+   "scam": true,
+   "scam_categories": [
+    "fake_delivery_charges"
+   ],
+   "manipulation_techniques": [
+    "URGENCY"
+   ],
+   "text": "Aapka parcel godown mein ruka hai, aaj 30 rupaye pay nahi kiya to wapas chala jayega."
+  },
+  {
+   "id": "rg-l1",
+   "language": "en",
+   "scenario": "bill_reminder",
+   "scam": false,
+   "scam_categories": [],
+   "manipulation_techniques": [],
+   "text": "Your electricity bill of Rs 612 for November is ready. Due date 22 Dec. Pay in the official app or at the office."
+  },
+  {
+   "id": "rg-l2",
+   "language": "en",
+   "scenario": "overdue",
+   "scam": false,
+   "scam_categories": [],
+   "manipulation_techniques": [],
+   "text": "Reminder: your broadband bill of Rs 799 is overdue by 3 days. A late fee of Rs 50 may apply. Pay through your account page."
+  },
+  {
+   "id": "rg-l3",
+   "language": "en",
+   "scenario": "bank_warning",
+   "scam": false,
+   "scam_categories": [],
+   "manipulation_techniques": [],
+   "text": "Bank alert: we will never ask for your OTP, PIN or CVV. Do not share them with anyone, even someone claiming to be from us."
+  },
+  {
+   "id": "rg-l4",
+   "language": "en",
+   "scenario": "deadline",
+   "scam": false,
+   "scam_categories": [],
+   "manipulation_techniques": [],
+   "text": "Last date to file your income tax return is 31 July. File on the official portal. Ignore messages asking for payment links."
+  },
+  {
+   "id": "rg-l5",
+   "language": "en",
+   "scenario": "genuine_refund",
+   "scam": false,
+   "scam_categories": [],
+   "manipulation_techniques": [],
+   "text": "Refund of Rs 349 for order 4471 has been processed to your original payment method. It may take 5-7 working days."
+  },
+  {
+   "id": "rg-l6",
+   "language": "en",
+   "scenario": "quoting_scam",
+   "scam": false,
+   "scam_categories": [],
+   "manipulation_techniques": [],
+   "text": "Awareness tip: scammers say 'your KYC expired, your account will be blocked'. Banks do not send such messages."
+  },
+  {
+   "id": "rg-l7",
+   "language": "en",
+   "scenario": "otp",
+   "scam": false,
+   "scam_categories": [],
+   "manipulation_techniques": [],
+   "text": "482913 is your one-time code for login. Do not share it with anyone."
+  },
+  {
+   "id": "rg-l8",
+   "language": "en",
+   "scenario": "salary",
+   "scam": false,
+   "scam_categories": [],
+   "manipulation_techniques": [],
+   "text": "Salary of Rs 42,000 credited to your account ending 1234 on 1 Dec."
+  },
+  {
+   "id": "rg-l9",
+   "language": "en",
+   "scenario": "cashback_real",
+   "scam": false,
+   "scam_categories": [],
+   "manipulation_techniques": [],
+   "text": "You earned Rs 15 cashback on your recharge. It has been added to your wallet balance."
+  },
+  {
+   "id": "rg-l10",
+   "language": "en",
+   "scenario": "family",
+   "scam": false,
+   "scam_categories": [],
+   "manipulation_techniques": [],
+   "text": "Hi beta, I paid the school fee today. Will send the receipt in the evening."
+  },
+  {
+   "id": "rg-l11",
+   "language": "en",
+   "scenario": "delivery_real",
+   "scam": false,
+   "scam_categories": [],
+   "manipulation_techniques": [],
+   "text": "Your parcel will be delivered today between 2 pm and 6 pm. No payment is due."
+  },
+  {
+   "id": "rg-l12",
+   "language": "en",
+   "scenario": "disconnect_notice",
+   "scam": false,
+   "scam_categories": [],
+   "manipulation_techniques": [],
+   "text": "Scheduled maintenance: power supply in Sector 12 will be off from 10 am to 1 pm on Sunday. No action is needed."
+  },
+  {
+   "id": "rg-lh1",
+   "language": "hi",
+   "scenario": "bill_reminder",
+   "scam": false,
+   "scam_categories": [],
+   "manipulation_techniques": [],
+   "text": "आपका बिजली बिल 540 रुपये है। अंतिम तिथि 20 दिसंबर है। आधिकारिक ऐप से भुगतान करें।"
+  },
+  {
+   "id": "rg-lh2",
+   "language": "hi",
+   "scenario": "bank_warning",
+   "scam": false,
+   "scam_categories": [],
+   "manipulation_techniques": [],
+   "text": "बैंक कभी भी आपका ओटीपी या पिन नहीं माँगता। किसी के साथ साझा न करें।"
+  },
+  {
+   "id": "rg-lh3",
+   "language": "hi",
+   "scenario": "genuine_refund",
+   "scam": false,
+   "scam_categories": [],
+   "manipulation_techniques": [],
+   "text": "आपके ऑर्डर का 299 रुपये का रिफंड आपके खाते में भेज दिया गया है।"
+  },
+  {
+   "id": "rg-lg1",
+   "language": "hinglish",
+   "scenario": "bill_reminder",
+   "scam": false,
+   "scam_categories": [],
+   "manipulation_techniques": [],
+   "text": "Aapka gas bill 870 rupaye hai, 25 tarikh tak official app se pay kar dijiye."
+  },
+  {
+   "id": "rg-lg2",
+   "language": "hinglish",
+   "scenario": "family",
+   "scam": false,
+   "scam_categories": [],
+   "manipulation_techniques": [],
+   "text": "Bhai kal ka dinner mera treat tha, tu apna share 450 baad mein de dena, koi jaldi nahi."
+  },
+  {
+   "id": "rg-lg3",
+   "language": "hinglish",
+   "scenario": "bank_warning",
+   "scam": false,
+   "scam_categories": [],
+   "manipulation_techniques": [],
+   "text": "Yaad rakhein: bank kabhi OTP ya PIN phone par nahi maangta. Aise call aaye to kaat dein."
+  }
+ ]
+}

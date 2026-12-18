@@ -1,8 +1,8 @@
 # Synthetic evaluation dataset
 
-`cases.jsonl` holds 41 labelled synthetic cases (one JSON object per line): 33 text messages and 8
-screenshots. Four of the text cases (`txt-030` to `txt-033`) are **demonstration fixtures** for the
-payment verification demo. They are not independent evaluation evidence. All data is invented. Organisations are fictional and there are no real names,
+`cases.jsonl` holds 42 labelled synthetic cases (one JSON object per line): 34 text messages and 8
+screenshots. Five of the text cases (`txt-030` to `txt-034`) are **demonstration fixtures** for the
+payment verification demo (`txt-034` demonstrates the payment-direction check). They are not independent evaluation evidence. All data is invented. Organisations are fictional and there are no real names,
 accounts or numbers.
 
 Each case records `id`, `input_type`, the `text` or the screenshot scenario id in `image`,

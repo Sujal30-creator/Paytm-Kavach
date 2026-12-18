@@ -1,31 +1,29 @@
 """TF-IDF + Logistic Regression multi-label classifier for scam detection.
 
 Two independent classifiers are trained on the same dataset:
-  1. ``ScamCategoryClassifier`` — predicts which scam category labels apply.
-  2. ``ManipulationClassifier`` — predicts which manipulation technique labels apply.
-
-Both use a one-vs-rest (OvR) logistic regression over a character- and word-level TF-IDF
-representation. The character n-grams capture Hinglish and transliterated Hindi without
-requiring a separate tokeniser.
+  1. scam categories (10 labels);
+  2. manipulation techniques (8 labels).
+Both are one-vs-rest logistic regressions over a FeatureUnion of word (1–2-gram) and
+character (char_wb 3–5-gram) TF-IDF. Character n-grams cover Hinglish spelling variation; the
+word tokenizer keeps Devanagari vowel signs inside words, so Hindi words stay whole.
 
 Design decisions (all deterministic, no network, no GPU):
-  - Scikit-learn Pipeline so preprocessing and model travel together.
-  - FeatureUnion of word (1–2-gram) and char (3–5-gram) TF-IDF, L2-normalised.
-  - LogisticRegression with liblinear solver, class_weight="balanced" to handle the uneven
-    per-label sample counts, and a fixed random_state for reproducibility.
-  - Multi-label via MultiOutputClassifier (OvR).
-  - Probabilities are used to implement a configurable confidence threshold, so only high-
-    confidence predictions are surfaced (default 0.40 for each label).
-  - Feature contributions (top positive coefficients) are extracted for the displayed
-    "matched evidence" on each active label.
-  - ``train_classifier`` produces a plain Python object; persistence is handled separately.
-
-There is no float money anywhere in this module.
+  - LogisticRegression (liblinear), class_weight="balanced", fixed random_state.
+  - A per-label probability threshold (default 0.40). Probabilities are internal and are only
+    mapped to low/medium/high strength bands; they are never shown as percentages.
+  - Matched evidence is **grounded in the input**: for each detected label the classifier
+    computes the contribution (TF-IDF value × coefficient) of every feature present in this
+    message, adds the contributions to the words of the message they came from, and returns the
+    highest-scoring words as readable spans copied from the message itself. Global training
+    keywords are never shown. If no word of the message supports the label, the list is empty.
+There is no money arithmetic in this module.
 """
 
 from __future__ import annotations
 
+import re
 import unicodedata
+from collections import defaultdict
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -33,7 +31,6 @@ from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
 from sklearn.multioutput import MultiOutputClassifier
 from sklearn.pipeline import FeatureUnion, Pipeline
-from sklearn.preprocessing import LabelBinarizer
 
 from app.ml.dataset import get_records
 
@@ -90,6 +87,7 @@ def _build_pipeline() -> Pipeline:
         sublinear_tf=True,
         min_df=1,
         preprocessor=_normalise,
+        token_pattern=WORD_TOKEN_PATTERN,
     )
     char_tfidf = TfidfVectorizer(
         analyzer="char_wb",
@@ -115,43 +113,133 @@ def _build_pipeline() -> Pipeline:
 
 
 # ---------------------------------------------------------------------------
-# Top evidence words
+# Grounded evidence
 # ---------------------------------------------------------------------------
 
+# Words of two or more characters. Devanagari letters and vowel signs stay inside a word; the
+# danda punctuation marks (U+0964, U+0965) end it.
+WORD_TOKEN_PATTERN = r"(?u)[\w\u0900-\u0963\u0966-\u097f]{2,}"
+_TOKEN_RE = re.compile(r"[\w\u0900-\u0963\u0966-\u097f]+(?:['\u2019][a-z]+)?", re.IGNORECASE)
+_SPAN_BREAK = re.compile(r"[.!?,;:\u0964\u0965\n]")
+MAX_EVIDENCE_SPANS = 4
+MAX_EVIDENCE_SPAN_CHARS = 40
+_MIN_SHARE_OF_TOP = 0.2
+# Function words carry no evidence on their own, even when a model weight is positive.
+_STOPWORDS = frozenset(
+    "a an the and or of to in on at by for from with is are was were be been this that these "
+    "those it its your you our we us my me i he she they them their as if so do does not no "
+    "will shall can could would should may might has have had than then there here into "
+    "hai hain ka ki ke ko se aur ho hoga hogi kar ne bhi to ye yeh woh wo par mein me tak "
+    "है हैं का की के को से और हो में पर तक भी यह वह ने".split()
+)
 
-def _top_evidence(pipeline: Pipeline, label_index: int, n: int = 4) -> list[str]:
-    """Return the top-n feature names with the highest positive coefficient for one label."""
-    try:
-        fu: FeatureUnion = pipeline.named_steps["features"]
-        multi: MultiOutputClassifier = pipeline.named_steps["clf"]
-        lr: LogisticRegression = multi.estimators_[label_index]
-        # Binary classifier: coef_ shape is (1, n_features) or (n_classes, n_features)
-        coef = lr.coef_
-        if coef.ndim == 2 and coef.shape[0] == 1:
-            coef = coef[0]
-        elif coef.ndim == 2:
-            # multi-class: take the row for the positive class (index 1 for binary)
-            coef = coef[1] if coef.shape[0] > 1 else coef[0]
 
-        # Feature names from FeatureUnion
-        feature_names: list[str] = []
-        for _name, transformer in fu.transformer_list:
-            feature_names.extend(transformer.get_feature_names_out())
+def _is_evidence_token(token: str) -> bool:
+    if token in _STOPWORDS or token.isdigit():
+        return False
+    if re.search(r"[\u0900-\u097f]", token):
+        return len(token) >= 2
+    return len(token) >= 3
 
-        if len(feature_names) != len(coef):
-            return []
 
-        top_idx = np.argsort(coef)[::-1][:n]
-        evidence = []
-        for idx in top_idx:
-            if coef[idx] > 0:
-                name = feature_names[idx]
-                # Skip pure char n-grams (they start/end with space in char_wb)
-                if not (name.startswith(" ") or name.endswith(" ")):
-                    evidence.append(name)
-        return evidence[:n]
-    except Exception:  # pragma: no cover – gracefully degrade
+def _feature_names(pipeline: Pipeline) -> np.ndarray:
+    cached = getattr(pipeline, "_kavach_feature_names", None)
+    if cached is None:
+        cached = pipeline.named_steps["features"].get_feature_names_out()
+        pipeline._kavach_feature_names = cached  # type: ignore[attr-defined]
+    return cached
+
+
+def grounded_evidence(
+    pipeline: Pipeline,
+    label_index: int,
+    text: str,
+    features=None,
+    *,
+    limit: int = MAX_EVIDENCE_SPANS,
+) -> list[str]:
+    """Return up to ``limit`` readable spans of ``text`` that push this label's score up.
+
+    Every returned span is a contiguous slice of ``text`` itself (after Unicode NFC
+    normalisation), so it can always be found in the customer's message.
+    """
+    original = unicodedata.normalize("NFC", text)
+    tokens = [(m.start(), m.end(), m.group().casefold()) for m in _TOKEN_RE.finditer(original)]
+    if not tokens:
         return []
+    if features is None:
+        features = pipeline.named_steps["features"].transform([_normalise(text)])
+    row = features.tocsr()
+    estimator: LogisticRegression = pipeline.named_steps["clf"].estimators_[label_index]
+    coef = estimator.coef_[0]
+    names = _feature_names(pipeline)
+
+    scores: dict[int, float] = defaultdict(float)
+    by_word: dict[str, list[int]] = defaultdict(list)
+    for i, (_, _, tok) in enumerate(tokens):
+        by_word[tok].append(i)
+    for idx, value in zip(row.indices, row.data, strict=True):
+        contribution = float(value) * float(coef[idx])
+        if contribution == 0.0:
+            continue
+        kind, _, gram = names[idx].partition("__")
+        if kind == "word":
+            parts = gram.split(" ")
+            if len(parts) == 1:
+                hits = by_word.get(parts[0], [])
+            else:  # a bigram: credit the consecutive token pairs that form it
+                hits = [
+                    j
+                    for i in by_word.get(parts[0], [])
+                    for j in (i, i + 1)
+                    if i + 1 < len(tokens) and tokens[i + 1][2] == parts[1]
+                ]
+        else:
+            piece = gram.strip()
+            if len(piece) < 2:
+                continue
+            hits = [i for i, (_, _, tok) in enumerate(tokens) if piece in tok]
+        if hits:
+            share = contribution / len(hits)
+            for i in hits:
+                scores[i] += share
+
+    candidates = [i for i, sc in scores.items() if sc > 0 and _is_evidence_token(tokens[i][2])]
+    if not candidates:
+        return []
+    top = max(scores[i] for i in candidates)
+    chosen = sorted(i for i in candidates if scores[i] >= top * _MIN_SHARE_OF_TOP)
+
+    spans: list[tuple[float, int, int]] = []
+    run: list[int] = []
+    for i in chosen + [None]:  # type: ignore[list-item]
+        # Neighbouring words form one span only within a sentence or clause.
+        breaks = (
+            i is None
+            or (run and i != run[-1] + 1)
+            or (run and _SPAN_BREAK.search(original[tokens[run[-1]][1] : tokens[i][0]]))
+        )
+        if run and breaks:
+            start, end = tokens[run[0]][0], tokens[run[-1]][1]
+            if end - start > MAX_EVIDENCE_SPAN_CHARS:  # keep spans short and readable
+                best = max(run, key=lambda k: scores[k])
+                start, end = tokens[best][0], tokens[best][1]
+            spans.append((sum(scores[k] for k in run), start, end))
+            run = []
+        if i is not None:
+            run.append(i)
+    spans.sort(key=lambda s: (-s[0], s[1]))
+    seen: set[str] = set()
+    out: list[str] = []
+    for _, start, end in spans:
+        span = original[start:end]
+        key = span.casefold()
+        if key not in seen:
+            seen.add(key)
+            out.append(span)
+        if len(out) >= limit:
+            break
+    return out
 
 
 # ---------------------------------------------------------------------------
@@ -202,14 +290,14 @@ class ScamClassifier:
         text: str,
     ) -> list[LabelPrediction]:
         norm = _normalise(text)
-        # predict_proba returns a list of arrays, one per output/label
-        proba_list: list[np.ndarray] = pipeline.predict_proba([norm])
+        features = pipeline.named_steps["features"].transform([norm])
+        estimators = pipeline.named_steps["clf"].estimators_
         results: list[LabelPrediction] = []
-        for idx, (label, proba_arr) in enumerate(zip(labels, proba_list, strict=True)):
-            # Binary output: proba_arr shape (1, 2); column 1 = P(positive)
-            prob = float(proba_arr[0, 1]) if proba_arr.shape[1] == 2 else float(proba_arr[0, 0])
+        for idx, label in enumerate(labels):
+            proba = estimators[idx].predict_proba(features)
+            prob = float(proba[0, 1]) if proba.shape[1] == 2 else 0.0
             if prob >= self._threshold:
-                evidence = _top_evidence(pipeline, idx)
+                evidence = grounded_evidence(pipeline, idx, text, features)
                 results.append(
                     LabelPrediction(label=label, confidence=round(prob, 3), evidence_words=evidence)
                 )
@@ -230,32 +318,11 @@ class ScamClassifier:
 # ---------------------------------------------------------------------------
 
 
-def _build_label_matrix(records: list[dict], label_vocab: list[str]) -> np.ndarray:
+def _build_label_matrix(records: list[dict], label_vocab: list[str], field_key: str) -> np.ndarray:
     """Binary matrix: rows = records, cols = labels."""
-    binarizer = LabelBinarizer()
-    binarizer.fit(label_vocab)
-    rows = []
-    for rec in records:
-        present = [
-            lb
-            for lb in rec.get("scam_categories", []) + rec.get("manipulation_techniques", [])
-            if lb in label_vocab
-        ]
-        rows.append(
-            binarizer.transform([present[0] if present else ""])
-            if present
-            else np.zeros((1, len(label_vocab)), dtype=int)
-        )
-
-    # Build the matrix directly without binarizer (avoid multi-label quirk)
-    n = len(records)
-    m = len(label_vocab)
     idx = {lb: i for i, lb in enumerate(label_vocab)}
-    matrix = np.zeros((n, m), dtype=int)
+    matrix = np.zeros((len(records), len(label_vocab)), dtype=int)
     for row_i, rec in enumerate(records):
-        field_key = (
-            "scam_categories" if label_vocab[0] in SCAM_CATEGORIES else "manipulation_techniques"
-        )
         for lb in rec.get(field_key, []):
             if lb in idx:
                 matrix[row_i, idx[lb]] = 1
@@ -266,34 +333,20 @@ def train_classifier(
     records: list[dict] | None = None,
     threshold: float = 0.40,
 ) -> ScamClassifier:
-    """Train two pipelines on ``records`` (defaults to the built-in dataset).
+    """Train two pipelines on ``records`` (defaults to the whole built-in dataset).
 
     Returns a ``ScamClassifier`` ready for inference. Training is deterministic given the same
     ``records`` and scikit-learn version.
     """
     if records is None:
         records = get_records()
-
     texts = [r["text"] for r in records]
 
-    # Scam category pipeline
-    scam_matrix = _build_label_matrix(records, SCAM_CATEGORIES)
     scam_pipeline = _build_pipeline()
-    # Only train if at least one positive example exists per label (skip empty columns)
-    # MultiOutputClassifier handles binary targets per column
-    scam_pipeline.fit(texts, scam_matrix)
+    scam_pipeline.fit(texts, _build_label_matrix(records, SCAM_CATEGORIES, "scam_categories"))
 
-    # Manipulation technique pipeline
-    manip_records = [
-        {
-            **r,
-            "scam_categories": [],
-            "manipulation_techniques": r.get("manipulation_techniques", []),
-        }
-        for r in records
-    ]
-    manip_matrix = _build_label_matrix(manip_records, MANIPULATION_TECHNIQUES)
     manip_pipeline = _build_pipeline()
-    manip_pipeline.fit(texts, manip_matrix)
-
+    manip_pipeline.fit(
+        texts, _build_label_matrix(records, MANIPULATION_TECHNIQUES, "manipulation_techniques")
+    )
     return ScamClassifier(scam_pipeline, manip_pipeline, threshold=threshold)

@@ -137,12 +137,20 @@ export async function showTab(p, key) {
 }
 export const activeTab = (p) => p.ev("document.querySelector('.k-tabs [aria-selected=true]')?.id?.replace('incident-tab-', '') ?? null");
 /** With a current draft, the generation choices are behind "Prepare another draft". Open them if needed. */
+/** Like waitFor, but a state that never arrives is a clear failure instead of a later TypeError. */
+export async function expectState(p, expr, what, ms = 8000) {
+  if (!(await waitFor(p, expr, ms))) throw new Error(`timed out waiting for ${what}`);
+}
+/** The complaint section has finished any request and re-render: not busy, no loading note. */
+const RESOLVE_SETTLED = `(() => { const c = ${H}?.querySelector('.k-resolve'); return !!c && c.getAttribute('aria-busy') !== 'true' && !c.querySelector('.k-loadingnote'); })()`;
+/** Both generation choices (standard and AI) are rendered and visible. */
+const OPTIONS_READY = `(() => { const o = [...(${H}?.querySelectorAll('.k-resolve .k-draftoption') ?? [])]; return o.length >= 2 && o.every((x) => x.offsetParent !== null); })()`;
 export async function openDraftOptions(p) {
   await showTab(p, "complaint");
-  const visible = await p.ev(`!!${H}?.querySelector('.k-resolve .k-draftoption') && ${H}.querySelector('.k-resolve .k-draftoption').offsetParent !== null`);
-  if (visible) return;
+  await expectState(p, RESOLVE_SETTLED, "the complaint section to settle");
+  if (await p.ev(OPTIONS_READY)) return;
   await p.clickFinder(`${H}.querySelector('.k-resolve [aria-controls$="-options-body"]')`, "prepare another draft");
-  await sleep(200);
+  await expectState(p, OPTIONS_READY, "the draft options to open");
 }
 
 export const C = `${H}?.querySelector('.k-resolve')`;
@@ -160,7 +168,7 @@ export async function aiDraft(p, { consent = true } = {}) {
   const option = `[...${C}.querySelectorAll('.k-draftoption')][1]`;
   if (!(await p.ev(`!!${option}.querySelector('.k-consent')`))) {
     await p.clickFinder(`${option}.querySelector('.k-btn')`, "open AI");
-    await sleep(200);
+    await expectState(p, `!!${option}?.querySelector('.k-consent input[type=checkbox]')`, "the AI consent box");
   }
   if (consent) await p.clickFinder(`${option}.querySelector('.k-consent input[type=checkbox]')`, "consent");
   await p.clickFinder(`${option}.querySelector('.k-consent .k-btn--primary')`, "prepare with AI");

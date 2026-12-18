@@ -1,5 +1,5 @@
 {
-  "library_version": "1",
+  "library_version": "1+anchors-2026-12-18",
   "patterns": [
     {
       "pattern_id": "fake_kyc_verification",
@@ -230,6 +230,24 @@
     "Flash sale! Get 30% off on electronics. Offer ends tonight at midnight.",
     "Your EMI of Rs. 4,200 will be deducted on the 3rd. Maintain sufficient balance.",
     "Hey, can you send me the Rs. 500 you owe from last time? No rush.",
-    "Aapka bijli bill Rs. 650 bana hai. Bhugtan 20 tarikh tak karein. Official app par jaayein."
+    "Aapka bijli bill Rs. 650 bana hai. Bhugtan 20 tarikh tak karein. Official app par jaayein.",
+    "Your refund of Rs 799 has been credited to your original payment method.",
+    "Refund processed for your cancelled order. It will reach your account in 5 working days.",
+    "Rs 12 cashback on your bill payment has been added to your wallet.",
+    "You earned reward points on today's purchase. Redeem them in the app.",
+    "Your order is out for delivery today. The order is prepaid, nothing is due.",
+    "Your SIP instalment was processed and units allotted. Investments are subject to market risk.",
+    "Fixed deposit renewed for one year. The receipt is available in net banking.",
+    "Salary credited to your account for this month.",
+    "Scheduled maintenance: power supply will be off on Sunday morning. No action is needed.",
+    "Our bank will never ask for your OTP, PIN or CVV. Do not share them with anyone.",
+    "आपके रद्द ऑर्डर का रिफंड आपके खाते में भेज दिया गया है।",
+    "बिल भुगतान पर कैशबैक आपके वॉलेट में जोड़ दिया गया है।",
+    "बैंक कभी भी ओटीपी या पिन नहीं माँगता, इसे किसी से साझा न करें।",
+    "Refund aapke account me credit ho gaya hai, kuch karne ki zarurat nahi.",
+    "Bank kabhi OTP ya PIN nahi maangta, kisi ko mat batayein.",
+    "आपका बिजली बिल 650 रुपये बकाया है, अंतिम तिथि 20 तारीख है। आधिकारिक ऐप से भुगतान करें।",
+    "पानी का बिल 300 रुपये है, कृपया देय तिथि तक नगर निगम काउंटर पर भुगतान करें।",
+    "रखरखाव के कारण रविवार सुबह बिजली आपूर्ति बंद रहेगी, कोई कार्रवाई आवश्यक नहीं।"
   ]
 }

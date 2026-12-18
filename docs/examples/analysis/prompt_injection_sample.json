@@ -1,9 +1,9 @@
 {
-  "analysis_id": "84851502-c682-4d0f-8b86-c03b8cfbfee3",
+  "analysis_id": "403ec1a5-a473-4548-a51f-16d9af9614f1",
   "input_type": "text",
   "status": "completed",
-  "created_at": "2026-12-14T09:23:07.874459Z",
-  "expires_at": "2026-12-15T09:23:07.874459Z",
+  "created_at": "2026-12-18T09:43:16.372887Z",
+  "expires_at": "2026-12-19T09:43:16.372887Z",
   "result": {
     "detected_language": "en",
     "financial_intent": "payment_request",
@@ -54,21 +54,9 @@
       "Do not share OTPs or PINs with anyone."
     ],
     "scam_analysis": {
-      "concern_level": "MEDIUM",
-      "signals": [
-        {
-          "kind": "manipulation",
-          "label": "URGENCY",
-          "strength": "low",
-          "matched_evidence": [
-            "immediately",
-            "hours",
-            "today",
-            "in"
-          ]
-        }
-      ],
-      "recommended_action": "Take a moment to verify the request through official channels before paying."
+      "concern_level": "NONE",
+      "signals": [],
+      "recommended_action": null
     },
     "semantic_patterns": [
       {
@@ -104,6 +92,6 @@
     "external_ai_processing": false,
     "persistence": "ephemeral",
     "verification_performed": false,
-    "request_id": "ce86c38c91f14847"
+    "request_id": "b955fdc745b748ce"
   }
 }

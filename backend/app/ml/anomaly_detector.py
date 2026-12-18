@@ -8,8 +8,10 @@ customer personas. Exact monetary baselines (min, max, median, MAD, ratio) use `
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
+from functools import lru_cache
+from threading import Lock
 
 import numpy as np
 from sklearn.ensemble import IsolationForest
@@ -31,9 +33,14 @@ FEATURE_NAMES: tuple[str, ...] = (
 MIN_HISTORY_FOR_BASELINE = 3
 MIN_HISTORY_FOR_ISOLATION_FOREST = 15
 MIN_GROUP_FOR_ISOLATION_FOREST = 3
+# A training row is built only from transactions strictly before it, and only once at least
+# this many earlier transactions exist. Earlier rows have no honest history and are skipped.
+MIN_PRIOR_FOR_TRAINING_ROW = 3
+# Fitted forests are reused for an unchanged synthetic history (bounded, deterministic).
+FOREST_CACHE_SIZE = 32
 RECENT_WINDOW_DAYS = 14
 TWO_PLACES = Decimal("0.01")
-ONE_PLACE = Decimal("0.1")
+RATIO_PLACES = Decimal("0.01")
 
 _CATEGORY_LABELS_EN: dict[str, str] = {
     "electricity": "electricity",
@@ -193,12 +200,19 @@ def _build_feature_row(
     )
 
 
-def _build_training_matrix(history: list[HistoricalTransaction]) -> np.ndarray:
-    """Build feature vectors across the persona's own chronological history."""
-    ordered = sorted(history, key=lambda t: t.occurred_at)
+def _build_training_matrix(history: tuple[HistoricalTransaction, ...]) -> np.ndarray:
+    """Build feature vectors across the persona's own chronological history.
+
+    Each row uses only transactions strictly earlier than itself (no future rows, and never the
+    row itself). Rows with fewer than ``MIN_PRIOR_FOR_TRAINING_ROW`` earlier transactions are
+    skipped instead of being given the whole history as a stand-in.
+    """
+    ordered = sorted(history, key=lambda t: (t.occurred_at, t.transaction_id))
     rows: list[np.ndarray] = []
     for idx, tx in enumerate(ordered):
-        prior = ordered[:idx] if idx > 0 else ordered
+        prior = [t for t in ordered[:idx] if t.occurred_at < tx.occurred_at]
+        if len(prior) < MIN_PRIOR_FOR_TRAINING_ROW:
+            continue
         rows.append(
             _build_feature_row(
                 amount=tx.amount,
@@ -208,6 +222,8 @@ def _build_training_matrix(history: list[HistoricalTransaction]) -> np.ndarray:
                 prior=prior,
             )
         )
+    if not rows:
+        return np.empty((0, len(FEATURE_NAMES)), dtype=np.float64)
     return np.vstack(rows)
 
 
@@ -238,7 +254,9 @@ def _select_baseline(
     amounts = [t.amount for t in group]
     med = _decimal_median(amounts)
     mad = _decimal_mad(amounts, med)
-    ratio = (proposed_amount / med).quantize(ONE_PLACE, rounding=ROUND_HALF_UP) if med > 0 else None
+    ratio = (
+        (proposed_amount / med).quantize(RATIO_PLACES, rounding=ROUND_HALF_UP) if med > 0 else None
+    )
     return (
         AnomalyBaseline(
             scope=scope,
@@ -273,18 +291,33 @@ def _mad_outlier_strength(amount: Decimal, baseline: AnomalyBaseline) -> tuple[b
     return strong, moderate
 
 
-def _run_isolation_forest(
-    history: list[HistoricalTransaction],
-    candidate_row: np.ndarray,
-) -> bool:
-    """Fit Isolation Forest on the persona's engineered history and flag strong outliers."""
+_FOREST_LOCK = Lock()
+
+
+@lru_cache(maxsize=FOREST_CACHE_SIZE)
+def _fitted_forest(history: tuple[HistoricalTransaction, ...]) -> IsolationForest | None:
+    """Fit (once per distinct history) a deterministic Isolation Forest, or None if too short.
+
+    The key is the immutable history itself, so a changed history can never reuse a stale model.
+    The cache is bounded and holds one small model per synthetic profile and cut-off time.
+    """
     matrix = _build_training_matrix(history)
-    model = IsolationForest(
-        n_estimators=100,
-        contamination=0.05,
-        random_state=42,
-    )
+    if matrix.shape[0] < MIN_HISTORY_FOR_ISOLATION_FOREST - MIN_PRIOR_FOR_TRAINING_ROW:
+        return None
+    model = IsolationForest(n_estimators=100, contamination=0.05, random_state=42)
     model.fit(matrix)
+    return model
+
+
+def _run_isolation_forest(
+    history: tuple[HistoricalTransaction, ...],
+    candidate_row: np.ndarray,
+) -> bool | None:
+    """Flag strong multi-feature outliers. Returns None when no model could be fitted."""
+    with _FOREST_LOCK:  # one fit at a time; concurrent requests then share the cached model
+        model = _fitted_forest(history)
+    if model is None:
+        return None
     pred = int(model.predict(candidate_row.reshape(1, -1))[0])
     return pred == -1
 
@@ -298,8 +331,16 @@ def detect_payment_anomaly(
     occurred_at: datetime | None = None,
 ) -> AnomalyDetectionResult:
     """Evaluate a proposed payment against a synthetic customer persona's history."""
-    history = list(persona.transactions)
-    when = occurred_at or (max((t.occurred_at for t in history), default=datetime.now(tz=None)))
+    all_history = sorted(persona.transactions, key=lambda t: (t.occurred_at, t.transaction_id))
+    if occurred_at is not None and occurred_at.tzinfo is None:
+        occurred_at = occurred_at.replace(tzinfo=UTC)  # synthetic histories are in UTC
+    # By default the proposed payment happens one minute after the latest recorded transaction.
+    when = occurred_at or (
+        all_history[-1].occurred_at + timedelta(minutes=1) if all_history else datetime.now(UTC)
+    )
+    # Only transactions strictly before the proposed payment form its history. Later ("future")
+    # transactions never enter the baseline or the model, and the proposal is never in its own.
+    history = [t for t in all_history if t.occurred_at < when]
 
     if len(history) < MIN_HISTORY_FOR_BASELINE:
         return AnomalyDetectionResult(
@@ -351,8 +392,25 @@ def detect_payment_anomaly(
         merchant_id=merchant_id,
         prior=history,
     )
-    iforest_outlier = _run_isolation_forest(history, candidate_row) if use_iforest else False
+    iforest_outlier = False
+    if use_iforest:
+        forest_result = _run_isolation_forest(tuple(history), candidate_row)
+        if forest_result is None:
+            use_iforest = False
+        else:
+            iforest_outlier = forest_result
+    assert baseline.median_amount is not None
+    # This check is about unusually LARGE payments. A multi-feature outlier at or below the usual
+    # median (for example a ₹0.01 test payment) is not reported as an unusual amount.
+    if amount <= baseline.median_amount:
+        iforest_outlier = False
     strong_spike, moderate_spike = _mad_outlier_strength(amount, baseline)
+    # Without comparable history (no matching category or recipient) the baseline is the whole
+    # profile, which says little about a legitimate large payment in a new category such as
+    # tuition. The amount signal is then capped at "moderate": a prompt to check, not HIGH.
+    weak_baseline = baseline.scope == "overall"
+    if weak_baseline and strong_spike:
+        strong_spike, moderate_spike = False, True
 
     indicators: list[DeviationIndicator] = []
     assert baseline.min_amount is not None and baseline.max_amount is not None
@@ -380,7 +438,7 @@ def detect_payment_anomaly(
                 ),
                 detail_hi=(
                     f"आज की {amt_str} राशि आपके पिछले {baseline.sample_count} {cat_hi} भुगतानों "
-                    f"({min_str}–{max_str}, माध्य {med_str}) की तुलना में {ratio_str} है।"
+                    f"({min_str}–{max_str}, माध्यिका {med_str}) की तुलना में {ratio_str} है।"
                 ),
             )
         )
@@ -430,6 +488,25 @@ def detect_payment_anomaly(
             )
         )
 
+    if weak_baseline and (moderate_spike or iforest_outlier):
+        indicators.append(
+            DeviationIndicator(
+                code="no_comparable_history",
+                severity="info",
+                label="No comparable payments in this profile",
+                label_hi="इस प्रोफ़ाइल में तुलना योग्य भुगतान नहीं",
+                detail=(
+                    "This profile has no earlier payments in this category or to this recipient, "
+                    "so it is compared with all recorded payments. A large, legitimate payment "
+                    "such as fees can look unusual on this basis."
+                ),
+                detail_hi=(
+                    "इस प्रोफ़ाइल में इस श्रेणी या प्राप्तकर्ता को पहले कोई भुगतान नहीं है, इसलिए "
+                    "तुलना सभी भुगतानों से की गई है। शुल्क जैसा बड़ा वैध भुगतान भी असामान्य दिख सकता है।"
+                ),
+            )
+        )
+
     # Deterministic aggregation
     if strong_spike or (iforest_outlier and moderate_spike):
         concern_level = "HIGH"
@@ -437,6 +514,8 @@ def detect_payment_anomaly(
         concern_level = "MEDIUM"
     else:
         concern_level = "NONE"
+    if weak_baseline and concern_level == "HIGH":
+        concern_level = "MEDIUM"
 
     method = "isolation_forest_and_baseline" if use_iforest else "statistical_baseline"
 
@@ -451,7 +530,8 @@ def detect_payment_anomaly(
             )
             body_hi = (
                 f"आपके हाल के {cat_hi} भुगतान {min_str} से {max_str} के बीच रहे हैं। "
-                f"आज का भुगतान {amt_str} है — आपके सामान्य भुगतान (माध्य {med_str}) से लगभग {ratio_str}।"
+                f"आज का भुगतान {amt_str} है — आपके सामान्य भुगतान "
+                f"(माध्यिका {med_str}) से लगभग {ratio_str}।"
             )
         else:
             body = (
@@ -459,7 +539,7 @@ def detect_payment_anomaly(
                 f"(median {med_str}). Today's payment is {amt_str} ({ratio_str} the median)."
             )
             body_hi = (
-                f"आपके पिछले समान भुगतान {min_str} से {max_str} (माध्य {med_str}) के बीच रहे हैं। "
+                f"आपके पिछले समान भुगतान {min_str} से {max_str} (माध्यिका {med_str}) के बीच रहे हैं। "
                 f"आज का भुगतान {amt_str} ({ratio_str}) है।"
             )
         guidance = (
@@ -476,7 +556,7 @@ def detect_payment_anomaly(
         )
         body_hi = (
             f"आज का {amt_str} का भुगतान आपकी हाल की {min_str} से {max_str} की सीमा "
-            f"(माध्य {med_str}) के अनुरूप है।"
+            f"(माध्यिका {med_str}) के अनुरूप है।"
         )
         guidance = (
             "No behavioural anomaly detected against this synthetic profile. "

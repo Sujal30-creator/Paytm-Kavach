@@ -1,8 +1,8 @@
 """Public interface for scam and manipulation detection.
 
-The module-level ``DETECTOR`` is loaded lazily on the first call: the classifier is trained
-once at import time and then reused for all subsequent requests. Training runs in-process and
-takes under a second on the synthetic dataset. No network is required.
+The classifier is trained once per process: at application startup (``warm_up``) or, if that
+is disabled, on the first call. Training runs in-process in about a second on the synthetic
+dataset, is guarded by a lock so concurrent first calls train it once, and needs no network.
 
 The detector runs synchronously (pure CPU). It is called from the deterministic
 post-processing layer, never from the AI provider path.
@@ -11,8 +11,13 @@ Output contract:
   - Every ``DetectedSignal`` has a ``technique`` or ``category`` that maps to an enum member
     in ``app.schemas.analysis``.
   - ``confidence`` is a float in (0, 1]; it is NOT shown to users as a probability.
-  - ``matched_evidence`` is a list of model feature words that contributed to the detection;
-    it is evidence for the user, not an authoritative explanation.
+  - ``matched_evidence`` lists short spans copied from the message whose features pushed the
+    label up (input-specific contributions). It is empty when no word of the message supports
+    the label. It is evidence for the user, not an authoritative explanation.
+  - Advisory or informational messages (scam warnings, completed refunds, "nothing to pay")
+    that make no risky demand return no signals (``app.ml.context``).
+  - ``risk_level`` is HIGH only when a high-risk technique is detected with at least medium
+    strength; weaker detections stay MEDIUM.
   - ``is_clean()`` is True when no signals were found (legitimate message).
 """
 
@@ -23,19 +28,25 @@ from dataclasses import dataclass, field
 from functools import lru_cache
 from typing import TYPE_CHECKING
 
+from app.ml.context import assess_context
+
 if TYPE_CHECKING:
     from app.ml.classifier import ScamClassifier
 
 _lock = threading.Lock()
-_classifier: ScamClassifier | None = None
 
 
 @lru_cache(maxsize=1)
-def _get_classifier() -> ScamClassifier:
-    """Train and cache the classifier (called once per process)."""
+def _train_once() -> ScamClassifier:
     from app.ml.classifier import train_classifier
 
     return train_classifier()
+
+
+def _get_classifier() -> ScamClassifier:
+    """Train and cache the classifier (once per process, thread-safe)."""
+    with _lock:
+        return _train_once()
 
 
 @dataclass(frozen=True)
@@ -118,8 +129,14 @@ _RECOMMENDED_ACTIONS: dict[str, str] = {
 
 
 def _risk_level(signals: list[DetectedSignal]) -> str:
-    techniques = {s.label for s in signals if s.kind == "manipulation"}
-    if techniques & _HIGH_RISK_TECHNIQUES:
+    """HIGH needs a high-risk technique detected with at least medium strength.
+
+    A weak (low-strength) detection is uncertain, so it is reported as MEDIUM, never HIGH.
+    """
+    strong_high_risk = {
+        s.label for s in signals if s.kind == "manipulation" and s.strength in ("medium", "high")
+    }
+    if strong_high_risk & _HIGH_RISK_TECHNIQUES:
         return "HIGH"
     if signals:
         return "MEDIUM"
@@ -148,8 +165,15 @@ def detect(text: str) -> DetectionResult:
     """
     if not text or not text.strip():
         return DetectionResult(signals=[], risk_level="NONE")
+    return detect_with(_get_classifier(), text)
 
-    clf = _get_classifier()
+
+def detect_with(clf: ScamClassifier, text: str) -> DetectionResult:
+    """``detect`` with an explicit classifier (used by the offline evaluation)."""
+    if not text or not text.strip():
+        return DetectionResult(signals=[], risk_level="NONE")
+    if assess_context(text).suppress_scam_signals:
+        return DetectionResult(signals=[], risk_level="NONE")
     result = clf.predict(text)
 
     signals: list[DetectedSignal] = []

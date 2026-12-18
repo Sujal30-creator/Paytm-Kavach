@@ -35,7 +35,8 @@ export interface IntentCheckRequest {
   extracted_financial_intent?: string | null;
   amount?: string | null;
   currency?: string;
-  simulated_action?: SimulatedActionKind;
+  /** Required by the backend: a debit is only established by an explicitly selected action. */
+  simulated_action: SimulatedActionKind;
   language?: "en" | "hi";
 }
 

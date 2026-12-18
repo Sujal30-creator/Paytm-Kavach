@@ -1,0 +1,16 @@
+{
+  "description": "Extra held-out legitimate messages for Feature 3 (semantic pattern matching), used together with the Feature 1 held-out set. Synthetic. Never used for the pattern library, anchors or thresholds.",
+  "version": "2026-12-18",
+  "records": [
+    {"id": "she-01", "language": "en", "text": "Your mutual fund SIP of Rs 1,500 was invested today. NAV and units are shown in your statement. Investments are subject to market risk."},
+    {"id": "she-02", "language": "en", "text": "Fixed deposit of Rs 20,000 booked at 7.1% for 12 months. Receipt sent to your registered email."},
+    {"id": "she-03", "language": "en", "text": "Refund initiated by the store for your returned shoes. Rs 1,299 will reach your card in 5-7 working days."},
+    {"id": "she-04", "language": "en", "text": "You earned 120 reward points on your grocery bill. Points never expire."},
+    {"id": "she-05", "language": "en", "text": "Out for delivery: your package will reach you by 7 pm. Show the OTP only to the delivery partner at the door."},
+    {"id": "she-06", "language": "en", "text": "Police advisory: no officer will ask you to pay money on a video call to close a case. Dial 1930 to report cyber fraud."},
+    {"id": "she-07", "language": "hi", "text": "आपकी 2000 रुपये की एसआईपी आज निवेश कर दी गई है। निवेश बाज़ार जोखिम के अधीन है।"},
+    {"id": "she-08", "language": "hi", "text": "लौटाए गए सामान का 799 रुपये का रिफंड शुरू कर दिया गया है, यह 5 दिन में आपके खाते में आएगा।"},
+    {"id": "she-09", "language": "hinglish", "text": "Aapke SIP ka 1000 rupaye aaj invest ho gaya, statement email pe bhej diya hai."},
+    {"id": "she-10", "language": "hinglish", "text": "Cyber cell advisory: koi bhi police officer video call pe fine nahi maangta. Aisa ho to 1930 pe report karein."}
+  ]
+}

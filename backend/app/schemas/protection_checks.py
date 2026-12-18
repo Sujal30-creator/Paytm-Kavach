@@ -9,6 +9,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from app.schemas.analysis import FinancialIntent
 from app.schemas.payment import MoneyString, _amount_validator, _currency_code
 
 
@@ -58,10 +59,12 @@ class IntentCheckRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     message_text: Annotated[str, Field(max_length=4000)] = ""
-    extracted_financial_intent: Annotated[str, Field(max_length=64)] | None = None
+    # The analysis enum, so an unknown value is a 422 rather than silently ignored.
+    extracted_financial_intent: FinancialIntent | None = None
     amount: MoneyString | None = None
     currency: str = "INR"
-    simulated_action: SimulatedActionKind = SimulatedActionKind.PAY_DEBIT
+    # Required: a proposed debit is established only by an explicitly selected action.
+    simulated_action: SimulatedActionKind
     language: Literal["en", "hi"] = "en"
 
     @field_validator("amount", mode="before")

@@ -1,9 +1,9 @@
 {
-  "analysis_id": "5554343c-afc5-4f25-ae31-e733a78eeeb8",
+  "analysis_id": "8a998110-4555-4144-88a2-8bb20c0ed675",
   "input_type": "text",
   "status": "completed",
-  "created_at": "2026-12-14T09:23:07.856020Z",
-  "expires_at": "2026-12-15T09:23:07.856020Z",
+  "created_at": "2026-12-18T09:43:16.317069Z",
+  "expires_at": "2026-12-19T09:43:16.317069Z",
   "result": {
     "detected_language": "hinglish",
     "financial_intent": "payment_request",
@@ -64,12 +64,12 @@
         {
           "kind": "scam_category",
           "label": "electricity_disconnection",
-          "strength": "low",
+          "strength": "medium",
           "matched_evidence": [
-            "power",
-            "disconnection",
-            "electricity",
-            "cut"
+            "connection",
+            "bijli",
+            "jayega",
+            "pending"
           ]
         },
         {
@@ -77,21 +77,31 @@
           "label": "URGENCY",
           "strength": "medium",
           "matched_evidence": [
-            "immediately",
-            "hours",
-            "today",
-            "in"
+            "pay karo warna connection",
+            "jayega",
+            "pending",
+            "aaj"
           ]
         },
         {
           "kind": "manipulation",
           "label": "THREAT",
-          "strength": "medium",
+          "strength": "high",
           "matched_evidence": [
-            "kyc",
-            "pay",
-            "to avoid",
-            "avoid"
+            "pay karo warna connection",
+            "pending",
+            "jayega",
+            "aaj"
+          ]
+        },
+        {
+          "kind": "manipulation",
+          "label": "PRESSURE_TO_PAY",
+          "strength": "low",
+          "matched_evidence": [
+            "pay karo warna connection",
+            "jayega",
+            "pending"
           ]
         }
       ],
@@ -133,6 +143,6 @@
     "external_ai_processing": false,
     "persistence": "ephemeral",
     "verification_performed": false,
-    "request_id": "2ba2b736942f4c11"
+    "request_id": "6dd144f64b1a4508"
   }
 }

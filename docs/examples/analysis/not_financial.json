@@ -1,9 +1,9 @@
 {
-  "analysis_id": "d1fa08e7-a013-4134-a53a-cf2b41fecfdf",
+  "analysis_id": "c2c8fb1f-8b15-4658-9571-1b259f323f0a",
   "input_type": "text",
   "status": "completed",
-  "created_at": "2026-12-14T09:23:07.871589Z",
-  "expires_at": "2026-12-15T09:23:07.871589Z",
+  "created_at": "2026-12-18T09:43:16.342433Z",
+  "expires_at": "2026-12-19T09:43:16.342433Z",
   "result": {
     "detected_language": "en",
     "financial_intent": "not_financial",
@@ -25,21 +25,9 @@
     "explanation": "This message does not appear to involve money or a payment request.",
     "suggested_next_steps": [],
     "scam_analysis": {
-      "concern_level": "HIGH",
-      "signals": [
-        {
-          "kind": "manipulation",
-          "label": "IMPERSONATION",
-          "strength": "low",
-          "matched_evidence": [
-            "pay rs",
-            "support",
-            "number",
-            "delivery"
-          ]
-        }
-      ],
-      "recommended_action": "Verify the sender's identity through the official website or app before proceeding."
+      "concern_level": "NONE",
+      "signals": [],
+      "recommended_action": null
     },
     "semantic_patterns": []
   },
@@ -52,6 +40,6 @@
     "external_ai_processing": false,
     "persistence": "ephemeral",
     "verification_performed": false,
-    "request_id": "d7783794357d46d5"
+    "request_id": "83a0327ac5294a99"
   }
 }

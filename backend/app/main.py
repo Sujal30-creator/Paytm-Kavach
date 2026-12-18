@@ -5,11 +5,14 @@ Run locally with:  uv run uvicorn app.main:create_app --factory --reload
 
 import re
 import sys
+import time
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from datetime import datetime
 from typing import IO, Any
 
+import anyio
+import anyio.to_thread
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -19,6 +22,7 @@ from app.ai.prompts.loader import PromptError
 from app.ai.retry import RetryPolicy
 from app.api import health as liveness_api
 from app.api.v1.router import router as v1_router
+from app.core.compute import LocalComputeGate
 from app.core.config import ConfigurationError, Settings, load_settings
 from app.core.container import ProviderLike, RepositoryLike, build_container, utc_now
 from app.core.error_handlers import register_exception_handlers
@@ -26,6 +30,7 @@ from app.core.limits import ConcurrencyGuard, LiveAdmission, SlidingWindowRateLi
 from app.core.logging import configure_logging, get_logger, log_event
 from app.core.middleware import BodyLimitMiddleware, RequestContextMiddleware
 from app.db.engine import build_engine
+from app.ml.warmup import warm_up_local_models
 from app.repositories.incidents import InMemoryIncidentRepository
 from app.repositories.memory import InMemoryRepository
 from app.repositories.payments import InMemoryPaymentRepository
@@ -132,6 +137,11 @@ def create_app(
             retry_policy=retry_policy,
             payment_repository=payment_repository,
             incident_repository=incident_repository,
+            compute_gate=LocalComputeGate(
+                max_concurrency=settings.ml_max_concurrency,
+                max_pending=settings.ml_max_pending,
+                rate_limit_per_minute=settings.ml_rate_limit_per_minute,
+            ),
         )
     except ConfigurationError as exc:
         if not from_environment:
@@ -152,6 +162,16 @@ def create_app(
             ai_provider=settings.ai_provider,
             persistence_mode=settings.persistence_mode,
         )
+        if settings.ml_warmup_on_startup:
+            # Train the local text models in a worker thread before serving, so no customer
+            # request pays for training and the event loop is never blocked by it.
+            started = time.perf_counter()
+            await anyio.to_thread.run_sync(warm_up_local_models)
+            log_event(
+                logger,
+                "ml.warmup_completed",
+                duration_ms=round((time.perf_counter() - started) * 1000),
+            )
         try:
             yield
         finally:

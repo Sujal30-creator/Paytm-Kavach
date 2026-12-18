@@ -1,9 +1,9 @@
 {
-  "analysis_id": "9d6fe60d-e38c-492d-bf34-40eced304980",
+  "analysis_id": "d4ffd531-3b85-4184-b40c-e35b501e93e9",
   "input_type": "text",
   "status": "completed",
-  "created_at": "2026-12-14T09:23:07.865600Z",
-  "expires_at": "2026-12-15T09:23:07.865600Z",
+  "created_at": "2026-12-18T09:43:16.332517Z",
+  "expires_at": "2026-12-19T09:43:16.332517Z",
   "result": {
     "detected_language": "en",
     "financial_intent": "payment_request",
@@ -64,10 +64,7 @@
           "label": "REWARD_BAIT",
           "strength": "low",
           "matched_evidence": [
-            "000",
-            "rs",
-            "refund",
-            "earn"
+            "INR"
           ]
         }
       ],
@@ -84,6 +81,6 @@
     "external_ai_processing": false,
     "persistence": "ephemeral",
     "verification_performed": false,
-    "request_id": "e843603a9dbd4b61"
+    "request_id": "57185a9fca8449ce"
   }
 }

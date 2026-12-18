@@ -970,7 +970,9 @@ async def test_a_failing_analysis_store_is_database_unavailable_for_plan_and_cre
     assert plan.status_code == create.status_code == 503
 
 
-async def test_openapi_lists_the_five_new_endpoints_and_fourteen_in_total(make_settings):
+async def test_openapi_lists_the_five_phase3_endpoints_and_nineteen_in_total(make_settings):
+    from tests.api.operations_contract import ALL_OPERATIONS
+
     app = build_app(make_settings)
     schema = app.openapi()
     operations = {
@@ -984,7 +986,8 @@ async def test_openapi_lists_the_five_new_endpoints_and_fourteen_in_total(make_s
         ("POST", f"{prefix}/incidents/{{incident_id}}/draft"),
         ("PATCH", f"{prefix}/incidents/{{incident_id}}"),
     } <= operations
-    assert len(operations) == 14
+    assert len(operations) == 19
+    assert operations == ALL_OPERATIONS
     text = str(schema["paths"])
     assert "Demo only" in text and "nothing is submitted" in text.lower()
     assert "IncidentResponse" in schema["components"]["schemas"]

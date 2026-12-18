@@ -353,12 +353,14 @@ Markers: `db` (needs a disposable local database named `kavach_test`, refuses an
 `tests/ai/eval/cases.jsonl`.
 
 ## Deployment (Render)
-Build command: `uv sync --locked`. Start command (not yet verified on a Render service):
+See `../docs/deployment-guide.md` and the Blueprint `../render.yaml` (public demo: mock AI, memory).
+Root directory `backend`, `PYTHON_VERSION` set to a 3.11 release (Render's default Python is newer).
 ```
-uv run uvicorn app.main:create_app --factory --host 0.0.0.0 --port $PORT
+uv sync --locked --no-dev                                                   # build
+uv run --no-sync uvicorn app.main:create_app --factory --host 0.0.0.0 --port "$PORT" --workers 1   # start
 ```
-Set the environment variables in Render, including `CORS_ORIGINS`. Run `uv run alembic upgrade head`
-as an explicit deploy step. Use one worker while `PERSISTENCE_MODE=memory`.
+`--no-sync` keeps the start from reinstalling dev tools. One worker: memory storage and AI limits are
+per process. Migrations (`uv run alembic upgrade head`) are a separate developer step, never at start.
 
 ## Troubleshooting
 | Symptom | Cause and fix |

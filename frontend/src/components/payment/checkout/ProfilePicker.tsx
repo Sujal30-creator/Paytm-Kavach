@@ -4,6 +4,7 @@ import { ANOMALY_COPY } from "@/lib/anomalyCopy";
 import type { PersonaSummary } from "@/lib/anomalyTypes";
 import { formatMoneyDisplay } from "@/lib/money";
 import type { Language } from "@/lib/types";
+import { UNIFIED_COPY } from "@/lib/unifiedCopy";
 
 export type ProfileState = "loading" | "ready" | "failed";
 
@@ -42,6 +43,11 @@ export function ProfilePicker({
           {t.pickerTitle}
         </label>
         <p className="k-hint">{t.pickerLead}</p>
+        <ul className="k-profile-facts" aria-label={t.pickerTitle}>
+          {UNIFIED_COPY[language].profileFacts.map((fact) => (
+            <li key={fact}>{fact}</li>
+          ))}
+        </ul>
         {profileState === "loading" ? (
           <p className="k-hint">{t.loadingProfiles}</p>
         ) : profileState === "failed" ? (

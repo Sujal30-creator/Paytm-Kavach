@@ -12,6 +12,7 @@ extra dependency.
 | `resolve.mjs` | RESOLVE: template and AI drafts, consent, preview, copy, review, stale drafts, allowance, failures, external submission, closure, timeline, new-session protection, Hindi, keyboard, expiry |
 | `journeys.mjs` | Integration audit journeys A–J end to end (overpayment, recipient, Hindi screenshot, correction, multiple amounts, unpaid help, full resolution, unauthorised, regeneration, failures). With `KAVACH_REVIEW_DIR=<dir>` it also writes 20 curated viewport screenshots to `<dir>/selected` |
 | `responsive.mjs` | 10 sizes, English and Hindi, 100% and 200% text, for the help journey and RESOLVE screens, plus reduced motion |
+| `unified.mjs` | Unified payment result (6E.AI.3), scenarios A–L: authoritative warnings lead, direction conflicts in the headline, grounded evidence, synthetic anomaly chart, lookalike recipient, unavailable checks [double], stale results after edits, demo overwrite dialog, Hindi at 200% text. With `KAVACH_REVIEW_DIR` it writes the 12 curated review captures |
 
 Lines in the output are `PASS`, `FAIL` or `INFO`. A label that starts with `[double]` uses a controlled test double
 injected into the page (for example a hanging request or a refused clipboard). `[API setup]` means state was

@@ -8,12 +8,18 @@ import { formatMoneyDisplay } from "@/lib/money";
 import type { PaymentAnomalyResponse } from "@/lib/anomalyTypes";
 import type { ImpersonationCheckResponse, IntentCheckResponse } from "@/lib/protectionCheckTypes";
 import type { AssessmentResponse, ConfirmationRequest, Language } from "@/lib/types";
+import { UNIFIED_COPY } from "@/lib/unifiedCopy";
+import {
+  buildUnifiedView,
+  type CheckResult,
+  type Finding,
+  type MessageChecks,
+  type UnifiedView,
+} from "@/lib/unifiedAssessmentView";
 import { AmountComparison } from "./result/AmountComparison";
 import { ConfirmationPanel } from "./result/ConfirmationPanel";
-import { ImpersonationWarningPanel } from "./result/ImpersonationWarningPanel";
-import { IntentMismatchPanel } from "./result/IntentMismatchPanel";
-import { PersonalisedAnomalyPanel } from "./result/PersonalisedAnomalyPanel";
 import { RecipientComparison } from "./result/RecipientComparison";
+import { CheckStatusList, UnifiedFindings, findingTitle } from "./result/UnifiedFindings";
 import { RelatedAmountNote } from "./result/RelatedAmountNote";
 import { OtherReasons, WhyDetails } from "./result/ResultReasons";
 
@@ -21,9 +27,8 @@ interface ResultStepProps {
   copy: Copy;
   language: Language;
   assessment: AssessmentResponse;
-  anomaly?: PaymentAnomalyResponse | null;
-  impersonation?: ImpersonationCheckResponse | null;
-  intentCheck?: IntentCheckResponse | null;
+  /** The optional local checks with their execution state. Advisory only: they never change the assessment. */
+  checks?: ResultChecks;
   fromImage: boolean;
   typedHandle: string | null;
   screenshotUrl: string | null;
@@ -45,6 +50,40 @@ interface ResultStepProps {
   onCheckAgainInLanguage: () => void;
   /** Opens guided help linked to this check. It does not assume that any payment was made. */
   onGetHelp?: () => void;
+}
+
+export interface ResultChecks {
+  message: CheckResult<MessageChecks>;
+  anomaly: CheckResult<PaymentAnomalyResponse>;
+  impersonation: CheckResult<ImpersonationCheckResponse>;
+  intent: CheckResult<IntentCheckResponse>;
+}
+
+const NOT_RUN: ResultChecks = {
+  message: { status: "not_applicable", data: null },
+  anomaly: { status: "not_applicable", data: null },
+  impersonation: { status: "not_applicable", data: null },
+  intent: { status: "not_applicable", data: null },
+};
+
+/** The one-line reason under a finding-led headline, from the finding's own data. */
+export function leadReason(finding: Finding, language: Language): string {
+  const t = UNIFIED_COPY[language].leadReason;
+  switch (finding.kind) {
+    case "direction_conflict":
+      return t.direction_conflict(finding.expectedLabel, finding.proposedLabel);
+    case "lookalike_recipient":
+      return t.lookalike_recipient(finding.selected, finding.matchedReference ?? finding.expected ?? "");
+    case "unusual_amount":
+      return finding.median
+        ? t.unusual_amount(
+            formatMoneyDisplay(finding.median, finding.currency),
+            formatMoneyDisplay(finding.proposed, finding.currency),
+          )
+        : UNIFIED_COPY[language].titles.unusual_amount;
+    case "message_pressure":
+      return t.message_pressure;
+  }
 }
 
 /** The headline. Built from the backend's own figures and codes, in the language on screen. */
@@ -85,9 +124,7 @@ export function ResultStep({
   copy,
   language,
   assessment,
-  anomaly = null,
-  impersonation = null,
-  intentCheck = null,
+  checks = NOT_RUN,
   fromImage,
   typedHandle,
   screenshotUrl,
@@ -110,9 +147,18 @@ export function ResultStep({
   onGetHelp,
 }: ResultStepProps) {
   const t = copy.result;
+  const u = UNIFIED_COPY[language];
   const view = buildAssessmentView(assessment, language);
-  const { outcome, focus, tone } = view;
-  const headline = resultHeadline(copy, view, assessment.warning.headline);
+  const { outcome, focus } = view;
+  const unified: UnifiedView = buildUnifiedView({ view, ...checks });
+  const tone = unified.tone;
+  const findingLed = unified.primary !== "deterministic" && unified.lead !== null;
+  const deterministicHeadline = resultHeadline(copy, view, assessment.warning.headline);
+  const headline = findingLed
+    ? unified.primary === "direction_conflict"
+      ? u.directionHeadline
+      : u.advisoryHeadline
+    : deterministicHeadline;
   const warning = assessment.warning;
   const showComparison = outcome !== "confirmation_required" && outcome !== "insufficient_information";
   const recipientFirst = focus === "recipient_conflict";
@@ -143,16 +189,42 @@ export function ResultStep({
           <span
             id="result-badge"
             className={`k-chip k-chip--${tone}`}
-            role={outcome === "strong_warning" ? "alert" : undefined}
+            role={outcome === "strong_warning" || findingLed ? "alert" : undefined}
           >
-            {t.badge[outcome]}
+            {findingLed
+              ? unified.primary === "direction_conflict"
+                ? u.directionBadge
+                : u.advisoryBadge
+              : t.badge[outcome]}
           </span>
           <h1 id="result-heading" tabIndex={-1} data-screen-heading className="k-h1 k-h1--step" aria-describedby="result-badge">
             {demoFinished ? t.actions.finished : headline}
           </h1>
         </div>
       </div>
-      {outcome !== "confirmation_required" ? (
+      {findingLed && unified.lead ? (
+        <div className="k-result__lead">
+          <p className="k-result__explanation">{leadReason(unified.lead, language)}</p>
+          <p className="k-hint">{u.notAccusation}</p>
+        </div>
+      ) : null}
+      {unified.alsoInSummary.length ? (
+        <p className="k-result__also" data-also>
+          <AlertTriangleIcon aria-hidden="true" /> <strong>{u.alsoReview}</strong>{" "}
+          {unified.alsoInSummary.map((f) => findingTitle(f, language)).join(" · ")}
+        </p>
+      ) : null}
+      {findingLed && outcome !== "confirmation_required" ? (
+        <div className="k-result__deterministic">
+          <h2 className="k-h4">
+            {u.deterministicHeading}: <span className={`k-chip k-chip--${view.tone}`}>{t.badge[outcome]}</span>
+          </h2>
+          <p className="k-hint">{deterministicHeadline}</p>
+          <p className="k-result__body" lang={warning.language}>
+            {warning.body}
+          </p>
+        </div>
+      ) : outcome !== "confirmation_required" ? (
         <p className="k-result__explanation" lang={warning.language}>
           {warning.body}
         </p>
@@ -190,34 +262,22 @@ export function ResultStep({
           {showComparison ? <AmountComparison copy={copy} view={view} fromImage={fromImage} /> : null}
           <RelatedAmountNote copy={copy} view={view} />
           {!recipientFirst ? recipientPanel : null}
-          {outcome === "insufficient_information" ? <p className="k-muted">{t.insufficientLead}</p> : null}
+          {outcome === "insufficient_information" && !findingLed ? <p className="k-muted">{t.insufficientLead}</p> : null}
           {outcome === "no_detected_mismatch" ? (
-            <div className="k-calmnote">
-              <p>{t.noMismatchCompared}</p>
+            <div className={unified.suppressReassurance ? "k-calmnote k-calmnote--review" : "k-calmnote"}>
+              <p>{unified.suppressReassurance ? u.reassuranceReplaced : t.noMismatchCompared}</p>
               <p className="k-hint">{t.noMismatchLimits}</p>
             </div>
           ) : null}
           <OtherReasons copy={copy} view={view} />
-          {impersonation && impersonation.status === "lookalike_detected" ? (
-            <ImpersonationWarningPanel language={language} result={impersonation} />
-          ) : null}
-          {intentCheck &&
-          (intentCheck.intent_mismatch === "mismatch" ||
-            ["RECEIVE", "REFUND", "CASHBACK", "COLLECT"].includes(intentCheck.detected_intent)) ? (
-            <IntentMismatchPanel language={language} result={intentCheck} />
-          ) : null}
-          {anomaly ? (
-            <PersonalisedAnomalyPanel
-              language={language}
-              anomaly={anomaly}
-              amountMismatchPresent={Boolean(view.comparison && !view.comparison.exact_match)}
-            />
-          ) : null}
+          <UnifiedFindings unified={unified} language={language} />
+          <CheckStatusList unified={unified} language={language} />
           {actionCodes.has("check_official_source") ? <p className="k-hint">{t.actions.checkOfficial}</p> : null}
           {actionCodes.has("cancel_payment") ? <p className="k-hint">{t.actions.consideredCancelling}</p> : null}
           <ResultActions
             copy={copy}
             view={view}
+            unified={unified}
             busy={busy}
             demoFinished={demoFinished}
             useBaselineLabel={useBaselineLabel}
@@ -263,6 +323,7 @@ export function ResultStep({
 interface ResultActionsProps {
   copy: Copy;
   view: AssessmentView;
+  unified: UnifiedView;
   busy: boolean;
   demoFinished: boolean;
   useBaselineLabel: string | null;
@@ -280,6 +341,7 @@ interface ResultActionsProps {
 function ResultActions({
   copy,
   view,
+  unified,
   busy,
   demoFinished,
   useBaselineLabel,
@@ -293,6 +355,43 @@ function ResultActions({
   onCheckAnother,
 }: ResultActionsProps) {
   const a = copy.result.actions;
+  const hasLookalike = unified.findings.some((f) => f.kind === "lookalike_recipient");
+  if (view.outcome === "no_detected_mismatch" && unified.demoteFinish && !demoFinished) {
+    // Another check found an important concern: reviewing the payment comes first; finishing stays available.
+    return (
+      <div className="k-actions">
+        <Button variant="primary" size="lg" block disabled={busy} onClick={hasLookalike ? onReviewRecipient : onEditAmount}>
+          {hasLookalike ? a.reviewRecipient : a.reviewDetails}
+        </Button>
+        {hasLookalike ? (
+          <Button variant="secondary" block disabled={busy} onClick={onEditAmount}>
+            {a.reviewDetails}
+          </Button>
+        ) : null}
+        <Button variant="secondary" block disabled={busy} onClick={onBackToRequest}>
+          {a.backToRequest}
+        </Button>
+        <Button variant="tertiary" block disabled={busy} onClick={onFinishDemo}>
+          {a.finish}
+        </Button>
+      </div>
+    );
+  }
+  if (view.outcome === "insufficient_information" && unified.primary !== "deterministic") {
+    return (
+      <div className="k-actions">
+        <Button variant="primary" size="lg" block disabled={busy} onClick={onEditAmount}>
+          {a.reviewDetails}
+        </Button>
+        <Button variant="secondary" block disabled={busy} onClick={onBackToRequest}>
+          {a.newRequest}
+        </Button>
+        <Button variant="tertiary" block disabled={busy} onClick={onCancel}>
+          {a.cancel}
+        </Button>
+      </div>
+    );
+  }
   if (view.outcome === "no_detected_mismatch") {
     return (
       <div className="k-actions">

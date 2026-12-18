@@ -42,7 +42,7 @@ export interface AnomalyCopy {
 
 const en: AnomalyCopy = {
   pickerTitle: "Choose a synthetic customer profile (optional)",
-  pickerLead: "Compare this payment against a synthetic customer's historical pattern (Isolation Forest + Median/MAD).",
+  pickerLead: "Compare this payment with the usual payments of a synthetic (invented) demonstration customer.",
   noneOption: "No profile selected (amount & recipient check only)",
   noneHint: "Select a synthetic persona to include personalised behavioural anomaly checks.",
   loadingProfiles: "Loading synthetic profiles…",
@@ -62,15 +62,15 @@ const en: AnomalyCopy = {
   mismatchPresent: "Detected",
   anomalySummaryLabel: "Personalised anomaly",
   methodLabel: {
-    isolation_forest_and_baseline: "Isolation Forest + Median & MAD baseline",
-    statistical_baseline: "Statistical baseline (Median & MAD)",
+    isolation_forest_and_baseline: "How it was checked: compared with past payments, plus a pattern model (Isolation Forest)",
+    statistical_baseline: "How it was checked: compared with past payments (typical value and variation)",
     insufficient_history: "Insufficient history (< 3 transactions)",
   },
   baselineHeading: "Historical baseline",
-  medianLabel: "Usual median",
+  medianLabel: "Typical payment (middle value)",
   rangeLabel: "Recent range",
-  madLabel: "MAD",
-  ratioLabel: "Multiple of median",
+  madLabel: "Typical variation",
+  ratioLabel: "Times the typical payment",
   indicatorsHeading: "Deviation indicators",
   featuresHeading: "Behavioural features evaluated",
   syntheticNote:
@@ -81,7 +81,7 @@ const en: AnomalyCopy = {
   homeCardAction: "Try personalised anomaly demo",
   simulatorTitle: "Personalised payment anomaly check",
   simulatorLead:
-    "Test how Isolation Forest and a Median/MAD baseline flag payments that differ sharply from a synthetic customer's usual pattern.",
+    "See how Kavach points out payments that differ sharply from a synthetic customer's usual pattern.",
   simulatorRun: "Check behavioural anomaly",
   simulatorRunning: "Checking pattern…",
   simulatorAmountLabel: "Payment amount (INR)",
@@ -92,7 +92,7 @@ const en: AnomalyCopy = {
 
 const hi: AnomalyCopy = {
   pickerTitle: "सिंथेटिक ग्राहक प्रोफ़ाइल चुनें (वैकल्पिक)",
-  pickerLead: "इस भुगतान की तुलना एक सिंथेटिक ग्राहक के पिछले पैटर्न (Isolation Forest + Median/MAD) से करें।",
+  pickerLead: "इस भुगतान की तुलना एक सिंथेटिक (काल्पनिक) प्रदर्शन ग्राहक के सामान्य भुगतानों से करें।",
   noneOption: "कोई प्रोफ़ाइल नहीं चुनी (केवल राशि और प्राप्तकर्ता जाँच)",
   noneHint: "व्यक्तिगत व्यवहार विचलन जाँच जोड़ने के लिए एक सिंथेटिक प्रोफ़ाइल चुनें।",
   loadingProfiles: "सिंथेटिक प्रोफ़ाइल लोड हो रहे हैं…",
@@ -112,15 +112,15 @@ const hi: AnomalyCopy = {
   mismatchPresent: "मिला",
   anomalySummaryLabel: "व्यक्तिगत विचलन",
   methodLabel: {
-    isolation_forest_and_baseline: "Isolation Forest + माध्यिका और MAD आधार रेखा",
-    statistical_baseline: "सांख्यिकीय आधार रेखा (माध्यिका और MAD)",
+    isolation_forest_and_baseline: "जाँच कैसे हुई: पिछले भुगतानों से तुलना और एक पैटर्न मॉडल (Isolation Forest)",
+    statistical_baseline: "जाँच कैसे हुई: पिछले भुगतानों से तुलना (सामान्य मान और उतार-चढ़ाव)",
     insufficient_history: "अपर्याप्त इतिहास (3 से कम भुगतान)",
   },
   baselineHeading: "ऐतिहासिक आधार रेखा",
-  medianLabel: "सामान्य माध्यिका",
+  medianLabel: "सामान्य भुगतान (बीच का मान)",
   rangeLabel: "हाल की सीमा",
-  madLabel: "MAD",
-  ratioLabel: "माध्यिका से गुना",
+  madLabel: "सामान्य उतार-चढ़ाव",
+  ratioLabel: "सामान्य भुगतान का कितना गुना",
   indicatorsHeading: "विचलन संकेतक",
   featuresHeading: "जाँची गई व्यवहार विशेषताएँ",
   syntheticNote:
@@ -131,7 +131,7 @@ const hi: AnomalyCopy = {
   homeCardAction: "व्यक्तिगत विचलन डेमो देखें",
   simulatorTitle: "व्यक्तिगत भुगतान विचलन जाँच",
   simulatorLead:
-    "देखें कि Isolation Forest और Median/MAD आधार रेखा सिंथेटिक ग्राहक के सामान्य पैटर्न से अलग भुगतान को कैसे पहचानती है।",
+    "देखें कि कवच सिंथेटिक ग्राहक के सामान्य पैटर्न से बहुत अलग भुगतान को कैसे दिखाता है।",
   simulatorRun: "व्यवहार विचलन जाँचें",
   simulatorRunning: "पैटर्न जाँचा जा रहा है…",
   simulatorAmountLabel: "भुगतान राशि (INR)",

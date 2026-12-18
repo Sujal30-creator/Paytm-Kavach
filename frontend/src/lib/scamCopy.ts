@@ -26,7 +26,7 @@ export interface ScamCopy {
 
 const en: ScamCopy = {
   title: "Social engineering & scam pattern check",
-  subtitle: "Local ML classifier (TF-IDF + Logistic Regression) scanning message wording for persuasion tactics.",
+  subtitle: "A local check of the message wording for common pressure tactics. It runs on this server, not an external AI.",
   concernBadge: {
     HIGH: "High concern",
     MEDIUM: "Moderate concern",
@@ -73,15 +73,15 @@ const en: ScamCopy = {
   },
   actionsHi: {},
   semanticHeading: "This resembles a known scam pattern",
-  semanticSubtitle: "Matched via multilingual semantic embeddings & cosine similarity against the curated pattern library.",
+  semanticSubtitle: "Compared with a small library of known scam message patterns by word similarity. A resemblance is not proof.",
   semanticPatternPrefix: "Pattern — ",
   semanticCharacteristicsHeading: "Common characteristics:",
-  semanticCuesPrefix: "Semantic cues:",
+  semanticCuesPrefix: "Similar ideas:",
   semanticGuidanceHeading: "Recommended check",
   semanticMatchLabel: {
-    low: "Low similarity",
-    medium: "Moderate match",
-    high: "Strong semantic match",
+    low: "Slight resemblance",
+    medium: "Some resemblance",
+    high: "Close resemblance",
   },
 };
 
@@ -151,15 +151,15 @@ const hi: ScamCopy = {
       "दबाव में आकर भुगतान न करें। पहले आधिकारिक चैनलों से जाँच करें।",
   },
   semanticHeading: "यह एक ज्ञात धोखाधड़ी पैटर्न से मिलता-जुलता है",
-  semanticSubtitle: "क्यूरेटेड पैटर्न लाइब्रेरी के विरुद्ध बहुभाषी सिमेंटिक समानता जाँच।",
+  semanticSubtitle: "ज्ञात धोखाधड़ी संदेशों के छोटे संग्रह से शब्दों की समानता के आधार पर तुलना। समानता प्रमाण नहीं है।",
   semanticPatternPrefix: "पैटर्न — ",
   semanticCharacteristicsHeading: "सामान्य लक्षण:",
-  semanticCuesPrefix: "सिमेंटिक संकेत:",
+  semanticCuesPrefix: "मिलते-जुलते विचार:",
   semanticGuidanceHeading: "सुझाई गई जाँच",
   semanticMatchLabel: {
-    low: "कम समानता",
-    medium: "मध्यम मेल",
-    high: "मज़बूत सिमेंटिक मेल",
+    low: "थोड़ी समानता",
+    medium: "कुछ समानता",
+    high: "काफ़ी मिलता-जुलता",
   },
 };
 

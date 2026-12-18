@@ -9,7 +9,7 @@ import { useScreenshotPreview } from "@/hooks/useScreenshotPreview";
 import { useVoiceInput } from "@/hooks/useVoiceInput";
 import { useSpeech } from "@/hooks/useSpeech";
 import { cancelSpeech, playWarningTone, primeWarningAudio } from "@/lib/alerts";
-import { spokenSummary } from "@/lib/assessmentView";
+import { buildAssessmentView, spokenSummary } from "@/lib/assessmentView";
 import type { Copy, SimpleErrorKey } from "@/lib/copy";
 import {
   analyseImage,
@@ -52,10 +52,43 @@ import type { ProfileState } from "./checkout/ProfilePicker";
 import type { DirectoryState, RecipientMode } from "./checkout/RecipientPicker";
 import { JourneyProgress, type JourneyStep } from "./JourneyProgress";
 import { RequestStep, type BackendMode } from "./RequestStep";
-import { ResultStep } from "./ResultStep";
+import { ResultStep, leadReason } from "./ResultStep";
+import { buildUnifiedView, type CheckResult, type MessageChecks } from "@/lib/unifiedAssessmentView";
+import { UNIFIED_COPY } from "@/lib/unifiedCopy";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 
 
 type FailureKey = SimpleErrorKey | "rateLimited";
+
+/** How long the result waits for an optional local check before reporting it as unavailable. */
+const OPTIONAL_CHECK_WAIT_MS = 6_000;
+const NOT_RUN_CHECK = { status: "not_applicable", data: null } as const satisfies CheckResult<never>;
+const NOT_APPLICABLE = "not_applicable" as const;
+const TIMED_OUT = "timed_out" as const;
+type OptionalOutcome<T> = ApiResult<T> | typeof TIMED_OUT;
+
+/** Resolve with the check's answer, or TIMED_OUT after the wait. Never rejects. The request is not repeated. */
+function optional<T>(request: Promise<ApiResult<T>>): Promise<OptionalOutcome<T>> {
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => resolve(TIMED_OUT), OPTIONAL_CHECK_WAIT_MS);
+    request.then(
+      (answer) => {
+        clearTimeout(timer);
+        resolve(answer);
+      },
+      () => {
+        clearTimeout(timer);
+        resolve(TIMED_OUT);
+      },
+    );
+  });
+}
+
+function toCheck<T>(answer: OptionalOutcome<T> | typeof NOT_APPLICABLE): CheckResult<T> {
+  if (answer === NOT_APPLICABLE) return { status: "not_applicable", data: null };
+  if (answer === TIMED_OUT || !answer.ok) return { status: "unavailable", data: null };
+  return { status: "completed", data: answer.data };
+}
 type FailedResult = Extract<ApiResult<unknown>, { ok: false }>;
 
 interface PaymentJourneyProps {
@@ -145,10 +178,12 @@ export function PaymentJourney({
   const [profiles, setProfiles] = useState<PersonaSummary[]>([]);
   const [profileState, setProfileState] = useState<ProfileState>("loading");
   const [selectedProfileId, setSelectedProfileId] = useState<string>("");
-  const [anomaly, setAnomaly] = useState<PaymentAnomalyResponse | null>(null);
+  const [anomaly, setAnomaly] = useState<CheckResult<PaymentAnomalyResponse>>(NOT_RUN_CHECK);
   const [simulatedAction, setSimulatedAction] = useState<SimulatedActionKind>("pay_debit");
-  const [impersonation, setImpersonation] = useState<ImpersonationCheckResponse | null>(null);
-  const [intentCheck, setIntentCheck] = useState<IntentCheckResponse | null>(null);
+  const [impersonation, setImpersonation] = useState<CheckResult<ImpersonationCheckResponse>>(NOT_RUN_CHECK);
+  const [intentCheck, setIntentCheck] = useState<CheckResult<IntentCheckResponse>>(NOT_RUN_CHECK);
+  /** "Load anomaly demo" asks first when it would replace values the customer entered. */
+  const [demoConfirmOpen, setDemoConfirmOpen] = useState(false);
   /** The latest assessment that asked for confirmation. Its candidates are shown again after a stale confirmation. */
   const [requiredAssessment, setRequiredAssessment] = useState<AssessmentResponse | null>(null);
   const [staleNotice, setStaleNotice] = useState(false);
@@ -313,10 +348,10 @@ export function PaymentJourney({
     setHandleProblem(false);
     setRequiredAssessment(null);
     setStaleNotice(false);
-    setAnomaly(null);
+    setAnomaly(NOT_RUN_CHECK);
     setSimulatedAction("pay_debit");
-    setImpersonation(null);
-    setIntentCheck(null);
+    setImpersonation(NOT_RUN_CHECK);
+    setIntentCheck(NOT_RUN_CHECK);
   }
 
   function goTo(next: JourneyStep, focus: FocusTarget = "heading") {
@@ -516,7 +551,7 @@ export function PaymentJourney({
         null;
 
       const anomalyPromise = selectedProfileId
-        ? assessPaymentAnomaly(
+        ? optional(assessPaymentAnomaly(
             {
               profile_id: selectedProfileId,
               amount: parsed.normalized,
@@ -525,19 +560,19 @@ export function PaymentJourney({
               language: lang,
             },
             run.signal,
-          )
-        : Promise.resolve(null);
+          ))
+        : Promise.resolve(NOT_APPLICABLE);
       const impersonationPromise = selectedRecipientLabel
-        ? checkRecipientImpersonation(
+        ? optional(checkRecipientImpersonation(
             {
               selected_recipient: selectedRecipientLabel,
               expected_recipient: expectedRecipientLabel,
               language: lang,
             },
             run.signal,
-          )
-        : Promise.resolve(null);
-      const intentPromise = checkPaymentIntent(
+          ))
+        : Promise.resolve(NOT_APPLICABLE);
+      const intentPromise = optional(checkPaymentIntent(
         {
           message_text: analysis.input_type === "text" ? text : "",
           extracted_financial_intent: analysis.result.financial_intent ?? null,
@@ -547,7 +582,9 @@ export function PaymentJourney({
           language: lang,
         },
         run.signal,
-      );
+      ));
+      // The optional checks run alongside the authoritative assessment but are waited for at most
+      // OPTIONAL_CHECK_WAIT_MS: a slow or failed optional check can never hold back the core result.
       const [result, anomalyResult, impersonationResult, intentResult] = await Promise.all([
         assessPayment(
           {
@@ -579,22 +616,20 @@ export function PaymentJourney({
         setStaleNotice(false);
       }
       setAssessment(result.data);
-      setAnomaly(anomalyResult && anomalyResult.ok ? anomalyResult.data : null);
-      setImpersonation(
-        impersonationResult && impersonationResult.ok ? impersonationResult.data : null,
-      );
-      setIntentCheck(intentResult && intentResult.ok ? intentResult.data : null);
+      // An optional check that failed or timed out is "unavailable", never silently dropped or shown as clear.
+      const anomalyCheck = toCheck(anomalyResult);
+      const impersonationCheck = toCheck(impersonationResult);
+      const intentCheckResult = toCheck(intentResult);
+      setAnomaly(anomalyCheck);
+      setImpersonation(impersonationCheck);
+      setIntentCheck(intentCheckResult);
       setDemoFinished(false);
       goTo("result");
-      if (
-        (result.data.outcome === "strong_warning" ||
-          (anomalyResult && anomalyResult.ok && anomalyResult.data.concern_level === "HIGH") ||
-          (impersonationResult &&
-            impersonationResult.ok &&
-            impersonationResult.data.concern_level === "HIGH") ||
-          (intentResult && intentResult.ok && intentResult.data.concern_level === "HIGH")) &&
-        soundEnabled
-      ) {
+      // The tone follows what the screen leads with: an authoritative strong warning or a high-concern check.
+      const highCheck = [anomalyCheck.data, impersonationCheck.data, intentCheckResult.data].some(
+        (data) => data?.concern_level === "HIGH",
+      );
+      if ((result.data.outcome === "strong_warning" || highCheck) && soundEnabled) {
         playWarningTone();
       }
     } finally {
@@ -631,6 +666,58 @@ export function PaymentJourney({
     }
     // The reassessment is part of the customer's "Confirm and check payment" action. It is sent once, pinned.
     if (confirmationId) await runAssessment({ confirmationId });
+  }
+
+  /** The message checks come with the analysis: text only (screenshots are not scanned locally). */
+  const localMessageCheck: CheckResult<MessageChecks> = !analysis
+    ? NOT_RUN_CHECK
+    : analysis.input_type !== "text"
+      ? { status: "not_applicable", data: null }
+      : analysis.result.scam_analysis
+        ? {
+            status: "completed",
+            data: {
+              scam: analysis.result.scam_analysis,
+              patterns: analysis.result.semantic_patterns ?? [],
+            },
+          }
+        : { status: "unavailable", data: null };
+  const resultChecks = { message: localMessageCheck, anomaly, impersonation, intent: intentCheck };
+
+  /** Speech follows the visible lead: a finding-led result is read out with its reason, then the assessment. */
+  function unifiedSpokenSummary(current: AssessmentResponse): { text: string; language: Language } {
+    const base = spokenSummary(current);
+    const unified = buildUnifiedView({ view: buildAssessmentView(current, language), ...resultChecks });
+    if (unified.primary === "deterministic" || !unified.lead) return base;
+    const u = UNIFIED_COPY[language];
+    const head = unified.primary === "direction_conflict" ? u.directionHeadline : u.advisoryHeadline;
+    const parts = [head, leadReason(unified.lead, language), u.notAccusation];
+    if (base.language === language) parts.push(base.text);
+    return { text: parts.join(". ").replace(/\.\./g, "."), language };
+  }
+
+  function hasPaymentEntries(): boolean {
+    const isDemo =
+      selectedProfileId === "household_customer" &&
+      amount === "12000.00" &&
+      recipientMode === "merchant" &&
+      merchantId === "mch_sunrise_power";
+    const entered = amount.trim() !== "" || handle.trim() !== "" || merchantId !== "" || selectedProfileId !== "";
+    return entered && !isDemo;
+  }
+
+  function applyAnomalyDemo() {
+    setSelectedProfileId("household_customer");
+    setAmount("12000.00");
+    setAmountProblem(null);
+    setRecipientMode("merchant");
+    setMerchantId("mch_sunrise_power");
+    setHandle("");
+    setHandleProblem(false);
+    setAssessment(null);
+    setAnomaly(NOT_RUN_CHECK);
+    setImpersonation(NOT_RUN_CHECK);
+    setIntentCheck(NOT_RUN_CHECK);
   }
 
   /** Leave the result for the payment form. The analysis and a valid confirmation are kept. */
@@ -808,29 +895,21 @@ export function PaymentJourney({
           onSelectProfile={(profileId) => {
             setSelectedProfileId(profileId);
             setAssessment(null);
-            setAnomaly(null);
-            setImpersonation(null);
-            setIntentCheck(null);
+            setAnomaly(NOT_RUN_CHECK);
+            setImpersonation(NOT_RUN_CHECK);
+            setIntentCheck(NOT_RUN_CHECK);
           }}
           onRetryProfiles={loadProfiles}
           onLoadAnomalyDemo={() => {
-            setSelectedProfileId("household_customer");
-            setAmount("12000.00");
-            setAmountProblem(null);
-            setRecipientMode("merchant");
-            setMerchantId("mch_sunrise_power");
-            setHandle("");
-            setHandleProblem(false);
-            setAssessment(null);
-            setAnomaly(null);
-            setImpersonation(null);
-            setIntentCheck(null);
+            // Ask before replacing anything the customer typed or chose; cancelling keeps every value.
+            if (hasPaymentEntries()) setDemoConfirmOpen(true);
+            else applyAnomalyDemo();
           }}
           simulatedAction={simulatedAction}
           onSimulatedActionChange={(nextAction) => {
             setSimulatedAction(nextAction);
             setAssessment(null);
-            setIntentCheck(null);
+            setIntentCheck(NOT_RUN_CHECK);
           }}
           suggestion={
             suggestionSample?.suggestedAmount
@@ -853,9 +932,7 @@ export function PaymentJourney({
           copy={copy}
           language={language}
           assessment={assessment}
-          anomaly={anomaly}
-          impersonation={impersonation}
-          intentCheck={intentCheck}
+          checks={resultChecks}
           fromImage={analysis.input_type === "image"}
           typedHandle={recipientMode === "handle" ? handle.trim() || null : null}
           screenshotUrl={analysis.input_type === "image" && screenshot.previewUrl ? screenshot.previewUrl : null}
@@ -864,7 +941,7 @@ export function PaymentJourney({
           demoFinished={demoFinished}
           speaking={speech.speaking}
           onListen={() => {
-            const spoken = spokenSummary(assessment);
+            const spoken = unifiedSpokenSummary(assessment);
             if (!speech.speak(spoken.text, spoken.language)) setFailure("speechUnsupported");
           }}
           onStopListening={speech.stop}
@@ -898,6 +975,18 @@ export function PaymentJourney({
           }
         />
       ) : null}
+      <ConfirmDialog
+        open={demoConfirmOpen}
+        title={UNIFIED_COPY[language].demoDialog.title}
+        body={UNIFIED_COPY[language].demoDialog.body}
+        confirmLabel={UNIFIED_COPY[language].demoDialog.confirm}
+        cancelLabel={UNIFIED_COPY[language].demoDialog.cancel}
+        onConfirm={() => {
+          setDemoConfirmOpen(false);
+          applyAnomalyDemo();
+        }}
+        onCancel={() => setDemoConfirmOpen(false)}
+      />
     </div>
   );
 }

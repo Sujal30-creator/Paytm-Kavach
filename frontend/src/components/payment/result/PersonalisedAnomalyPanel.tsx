@@ -3,11 +3,14 @@ import { ANOMALY_COPY } from "@/lib/anomalyCopy";
 import type { PaymentAnomalyResponse } from "@/lib/anomalyTypes";
 import { formatMoneyDisplay } from "@/lib/money";
 import type { Language } from "@/lib/types";
+import { UNIFIED_COPY } from "@/lib/unifiedCopy";
+import { AnomalyComparisonChart } from "./AnomalyComparisonChart";
 
 interface PersonalisedAnomalyPanelProps {
   language: Language;
   anomaly: PaymentAnomalyResponse;
-  amountMismatchPresent?: boolean;
+  /** How the amounts compared in the main check. Omitted where no comparison exists (never shown as "None"). */
+  amountComparison?: "not_compared" | "match" | "differ";
 }
 
 /**
@@ -18,18 +21,19 @@ interface PersonalisedAnomalyPanelProps {
 export function PersonalisedAnomalyPanel({
   language,
   anomaly,
-  amountMismatchPresent,
+  amountComparison,
 }: PersonalisedAnomalyPanelProps) {
   const t = ANOMALY_COPY[language];
+  const u = UNIFIED_COPY[language];
   const isInsufficient = anomaly.status === "insufficient_history";
   const isUnusual = !isInsufficient && anomaly.concern_level !== "NONE";
   const tone = isInsufficient
     ? "neutral"
     : anomaly.concern_level === "HIGH"
-      ? "critical"
+      ? "warning"
       : anomaly.concern_level === "MEDIUM"
         ? "warning"
-        : "positive";
+        : "neutral";
 
   const statusText = isInsufficient
     ? t.insufficientLabel
@@ -57,9 +61,9 @@ export function PersonalisedAnomalyPanel({
             <span className={`k-chip k-chip--${tone}`}>
               {t.anomalySummaryLabel}: {statusText}
             </span>
-            {amountMismatchPresent !== undefined ? (
-              <span className={`k-chip k-chip--${amountMismatchPresent ? "warning" : "positive"}`}>
-                {t.mismatchSummaryLabel}: {amountMismatchPresent ? t.mismatchPresent : t.mismatchNone}
+            {amountComparison ? (
+              <span className={`k-chip k-chip--${amountComparison === "differ" ? "warning" : "neutral"}`}>
+                {u.amountChip[amountComparison]}
               </span>
             ) : null}
           </div>
@@ -70,9 +74,20 @@ export function PersonalisedAnomalyPanel({
         </div>
       </div>
 
+      <p className="k-anomaly__synthetic">{u.syntheticDisclosure}</p>
       <p className="k-anomaly__body">{anomaly.body}</p>
       <p className="k-anomaly__guidance">{anomaly.guidance}</p>
 
+      {baseline.median_amount && baseline.min_amount && baseline.max_amount ? (
+        <AnomalyComparisonChart
+          language={language}
+          currency={anomaly.currency}
+          min={baseline.min_amount}
+          max={baseline.max_amount}
+          median={baseline.median_amount}
+          proposed={anomaly.proposed_amount}
+        />
+      ) : null}
       {baseline.median_amount && baseline.min_amount && baseline.max_amount ? (
         <dl className="k-anomaly__stats">
           <div>

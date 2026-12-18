@@ -387,7 +387,7 @@ export function AnomalySimulator({ language, onDone }: AnomalySimulatorProps) {
               <PersonalisedAnomalyPanel
                 language={language}
                 anomaly={result}
-                amountMismatchPresent={false}
+                amountComparison="match"
               />
             ) : null}
           </div>

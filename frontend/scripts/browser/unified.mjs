@@ -49,9 +49,12 @@ async function toCheckout(p) {
 async function checkout(p, { amount, merchant, handle, profile, action }) {
   if (profile) await p.setValue("#synthetic-profile-select", profile);
   if (amount !== undefined) await p.fill("#amount-input", amount);
-  if (merchant) await p.clickFinder(`[...${P}.querySelectorAll('.k-recipients .k-pick')].find(l => l.textContent.includes(${JSON.stringify(merchant)}))`, "merchant");
+  if (merchant) {
+    await p.ev(`(() => { const el = document.querySelector('#recipient-select'); const opt = [...el.options].find(o => o.textContent.includes(${JSON.stringify(merchant)})); if (!opt) throw new Error('merchant option not found'); Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(el, opt.value); el.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+    await sleep(150);
+  }
   if (handle) {
-    await p.clickFinder("[...document.querySelectorAll('input[name=recipient]')].at(-1).closest('label')", "handle option");
+    await p.setValue("#recipient-select", "handle");
     await p.fill("#handle-input", handle);
   }
   if (action) await p.clickFinder(`document.querySelector('input[name=simulated_payment_action][value=${action}]').closest('label')`, action);

@@ -346,7 +346,11 @@ export function PaymentJourney({
       document.getElementById("amount-input")?.focus();
     } else if (focusTarget === "recipient") {
       const recipients = document.querySelector(".k-recipients");
-      (recipients?.querySelector<HTMLElement>("input:checked") ?? recipients?.querySelector<HTMLElement>("input"))?.focus();
+      (
+        recipients?.querySelector<HTMLElement>("#recipient-select") ??
+        recipients?.querySelector<HTMLElement>("input:checked") ??
+        recipients?.querySelector<HTMLElement>("input")
+      )?.focus();
     } else {
       const heading = document.querySelector<HTMLElement>("[data-screen-heading]");
       heading?.focus();

@@ -66,7 +66,10 @@ async function toCheckout(p) {
   await p.clickFinder(`[...${P}.querySelectorAll('.k-actions--analysis .k-btn')][0]`, "continue");
   return waitFor(p, `!!${P}.querySelector('.k-panel--checkout')`);
 }
-const pickRecipient = (p, name) => p.clickFinder(`[...${P}.querySelectorAll('.k-recipients .k-pick')].find(l => l.textContent.includes(${JSON.stringify(name)}))`, `recipient ${name}`);
+const pickRecipient = async (p, name) => {
+  await p.ev(`(() => { const el = document.querySelector('#recipient-select'); const opt = [...el.options].find(o => o.textContent.includes(${JSON.stringify(name)})); if (!opt) throw new Error('recipient option not found'); Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(el, opt.value); el.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+  await sleep(150);
+};
 async function submitCheckout(p) {
   const before = (await assessments(p)).length;
   await p.clickFinder(`${P}.querySelector('.k-checkout__form button[type=submit]')`, "check payment");

@@ -138,7 +138,7 @@ try {
   await p.clickFinder(`${P}.querySelector('.k-checkout__form button[type=submit]')`, "check payment");
   await expectState(p, `!!${P}.querySelector('[role=alert]') && ${P}.innerText.includes('Kavach is not reachable right now')`, "the connection message");
   R.check("E the assessment was attempted once and shows no result", (await attempts(p, "/^POST .*\\/payments\\/assess$/")) === 1 && !(await p.ev(`!!${P}.querySelector('.k-result')`)));
-  R.check("E the payment entries are kept", (await p.ev("document.querySelector('#amount-input')?.value")) === "4999.00" && (await p.ev("document.querySelector('input[name=recipient][value=mch_sunrise_power]')?.checked")));
+  R.check("E the payment entries are kept", (await p.ev("document.querySelector('#amount-input')?.value")) === "4999.00" && (await p.ev("document.querySelector('#recipient-select')?.value")) === "merchant:mch_sunrise_power");
   await expectState(p, "document.querySelector('[data-readiness]')?.dataset.readiness === 'waiting'", "the getting-ready notice after the failure", 5000);
   await p.ev("window.__down = false");
   await expectState(p, "document.querySelector('[data-readiness]')?.dataset.readiness === 'ready'", "ready again", 20000);

@@ -16,7 +16,7 @@ let t = await ptext(p);
 R.check("analysis breakdown shows the requested ₹499", t.includes("₹499"));
 await p.clickFinder(`[...${P}.querySelectorAll('.k-actions--analysis .k-btn')][0]`, "continue");
 await waitFor(p, `!!${P}.querySelector('.k-panel--checkout')`);
-R.check("checkout 'Review your payment' with 10 recipient choices", (await p.ev(`${P}.querySelector('#checkout-heading').textContent`)) === "Review your payment" && (await p.ev(`${P}.querySelectorAll('.k-recipients .k-pick').length`)) === 10, String(await p.ev(`${P}.querySelectorAll('.k-recipients .k-pick').length`)));
+R.check("checkout 'Review your payment' with 10 recipient choices", (await p.ev(`${P}.querySelector('#checkout-heading').textContent`)) === "Review your payment" && (await p.ev(`${P}.querySelectorAll('#recipient-select option').length`)) === 10, String(await p.ev(`${P}.querySelectorAll('#recipient-select option').length`)));
 await p.close();
 
 p = await newPage({ width: 390, height: 844, mobile: true });

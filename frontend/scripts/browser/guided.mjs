@@ -126,7 +126,7 @@ try {
   await analyseAndContinue(p);
   R.check("1 the suggestion waits for the customer (amount still empty)", (await p.ev("document.querySelector('#amount-input').value")) === "" && (await ptext(p)).includes("₹4,999"));
   await applySuggestion(p);
-  R.check("1 the suggestion fills ₹4,999 and Sunrise Power Ltd", (await p.ev("document.querySelector('#amount-input').value")) === "4999.00" && (await p.ev("document.querySelector('input[name=recipient][value=mch_sunrise_power]')?.checked")));
+  R.check("1 the suggestion fills ₹4,999 and Sunrise Power Ltd", (await p.ev("document.querySelector('#amount-input').value")) === "4999.00" && (await p.ev("document.querySelector('#recipient-select')?.value")) === "merchant:mch_sunrise_power");
   await submit(p);
   R.check("1 result from the real assessment: ₹4,500 potential extra payment", (await heading(p)).includes("₹4,500") && (await net(p, /\/payments\/assess$/)).at(-1).resp.amounts.comparison.difference === "4500.00");
   await p.close();

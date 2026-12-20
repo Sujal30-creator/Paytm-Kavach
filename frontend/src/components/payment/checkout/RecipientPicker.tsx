@@ -25,8 +25,8 @@ const CATEGORY_KEYS = ["electricity", "water", "gas", "broadband", "education", 
 
 /**
  * The payee the customer is about to pay: nobody, one of the synthetic directory merchants (from the backend), or a
- * typed demo handle. Nothing is preselected, not even the recipient named in the request. There are no "verified"
- * badges: choosing a merchant only means the check can compare directory entries.
+ * typed demo handle, rendered as a compact dropdown select. Nothing is preselected, not even the recipient named
+ * in the request. Choosing a merchant only means the check can compare directory entries.
  */
 export function RecipientPicker({
   copy,
@@ -46,51 +46,77 @@ export function RecipientPicker({
     (CATEGORY_KEYS as readonly string[]).includes(value)
       ? t.categories[value as (typeof CATEGORY_KEYS)[number]]
       : t.categories.other;
+
+  const selectedValue =
+    mode === "merchant" && merchantId
+      ? `merchant:${merchantId}`
+      : mode === "handle"
+        ? "handle"
+        : "none";
+
+  const selectedMerchant =
+    mode === "merchant" ? merchants.find((m) => m.merchant_id === merchantId) ?? null : null;
+
+  function handleSelectChange(nextValue: string) {
+    if (nextValue === "handle") {
+      onChoose("handle", "");
+      return;
+    }
+    if (nextValue.startsWith("merchant:")) {
+      onChoose("merchant", nextValue.slice("merchant:".length));
+      return;
+    }
+    onChoose("none", "");
+  }
+
   return (
     <fieldset className="k-recipients" disabled={disabled}>
       <legend className="k-h3">{t.recipientTitle}</legend>
       <p className="k-hint">{t.recipientLead}</p>
-      <div className="k-choicelist">
-        <label className={`k-pick${mode === "none" ? " is-selected" : ""}`}>
-          <input type="radio" name="recipient" checked={mode === "none"} onChange={() => onChoose("none", "")} />
-          <span className="k-pick__text">
-            <strong>{t.recipientNone}</strong>
-            <small>{t.recipientNoneHint}</small>
-          </span>
+
+      <div className="k-field">
+        <label htmlFor="recipient-select" className="k-sr-only">
+          {t.recipientTitle}
         </label>
-        {directory === "loading" ? (
-          <p className="k-hint" role="status">
-            {t.directoryLoading}
-          </p>
-        ) : null}
-        {merchants.map((merchant) => {
-          const selected = mode === "merchant" && merchantId === merchant.merchant_id;
-          return (
-            <label key={merchant.merchant_id} className={`k-pick${selected ? " is-selected" : ""}`}>
-              <input
-                type="radio"
-                name="recipient"
-                value={merchant.merchant_id}
-                checked={selected}
-                onChange={() => onChoose("merchant", merchant.merchant_id)}
-              />
-              <span className="k-pick__text">
-                <strong lang={DEVANAGARI.test(merchant.display_name) ? "hi" : undefined}>{merchant.display_name}</strong>
-                <small>
-                  {category(merchant.category)} · <span className="k-pick__handle">{merchant.synthetic_payment_handle}</span>
-                </small>
-              </span>
-            </label>
-          );
-        })}
-        <label className={`k-pick${mode === "handle" ? " is-selected" : ""}`}>
-          <input type="radio" name="recipient" checked={mode === "handle"} onChange={() => onChoose("handle", "")} />
-          <span className="k-pick__text">
-            <strong>{t.recipientHandleOption}</strong>
-            <small>{t.recipientHandleHint}</small>
-          </span>
-        </label>
+        <select
+          id="recipient-select"
+          name="recipient"
+          className="k-input"
+          value={selectedValue}
+          disabled={disabled}
+          onChange={(event) => handleSelectChange(event.target.value)}
+        >
+          <option value="none">
+            {t.recipientNone} — {t.recipientNoneHint}
+          </option>
+          {merchants.map((merchant) => (
+            <option
+              key={merchant.merchant_id}
+              value={`merchant:${merchant.merchant_id}`}
+              lang={DEVANAGARI.test(merchant.display_name) ? "hi" : undefined}
+            >
+              {merchant.display_name} ({category(merchant.category)} · {merchant.synthetic_payment_handle})
+            </option>
+          ))}
+          <option value="handle">
+            {t.recipientHandleOption} — {t.recipientHandleHint}
+          </option>
+        </select>
       </div>
+
+      {directory === "loading" ? (
+        <p className="k-hint" role="status">
+          {t.directoryLoading}
+        </p>
+      ) : null}
+
+      {selectedMerchant ? (
+        <p className="k-hint">
+          {category(selectedMerchant.category)} ·{" "}
+          <span className="k-pick__handle">{selectedMerchant.synthetic_payment_handle}</span>
+        </p>
+      ) : null}
+
       {mode === "handle" ? (
         <div className="k-field">
           <label htmlFor="handle-input" className="k-label">
@@ -120,6 +146,7 @@ export function RecipientPicker({
           ) : null}
         </div>
       ) : null}
+
       {directory === "failed" ? (
         <Alert
           tone="warning"

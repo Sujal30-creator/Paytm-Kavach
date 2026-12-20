@@ -20,6 +20,7 @@ import {
 } from "@/lib/incidentFacts";
 import type { CustomerFacts, ExternalChannel, IncidentCategory, IncidentResponse, ProtectionPlan, Provenance } from "@/lib/incidentTypes";
 import { createIncident, draftIncident, getIncident, getProtectionPlan, patchIncident, type ApiResult } from "@/lib/kavach";
+import { Saathi } from "./Saathi";
 import { GuideContext, GuidePrompt } from "./HelpGuide";
 import { capabilities, draftRequest, planDraftError, planLifecycleError, type IncidentTab, type ResolveAction, type ResolveErrorPlan, type ResolveFailure } from "@/lib/resolve";
 import { normalizeInrInput } from "@/lib/money";
@@ -520,12 +521,18 @@ export function IncidentJourney({
   const enabled = guided && screen !== "gone";
   return (
     <GuideContext.Provider value={enabled ? {language,locked,active: !locked && active.startsWith(scope+":") ? active.slice(scope.length+1) : "",open} : null}>
-    <div onChangeCapture={()=>setActive("")} onClickCapture={e=>{if (active && e.target instanceof Element && !e.target.closest(".kv-turn")) setActive("");}} className="k-journey k-incident-journey" ref={containerRef}>
+    <div onChangeCapture={e=>{if (!(e.target instanceof Element && e.target.closest(".kv-saathi"))) setActive("");}} onClickCapture={e=>{if (active && e.target instanceof Element && !e.target.closest(".kv-turn")) setActive("");}} className="k-journey k-incident-journey" ref={containerRef}>
       {screen !== "gone" && <section className="kv-guide">
-        <strong>{hi?"कवच सहायक":"Kavach assistant"}</strong>
+        <strong>{hi?"कवच साथी":"Kavach Saathi"}</strong>
         <button type="button" disabled={locked} aria-pressed={enabled} onClick={()=>{setActive("");setGuided(!guided);}}>
           {enabled ? (hi?"खुद भरें":"Switch to manual") : (hi?"आवाज़ से मदद लें":"Guide me by voice")}
         </button>
+        {enabled && screen === "intake" && stepIndex === 0 && (
+          <Saathi key={"chat-"+scope} state={state} apply={suggestion=>{
+            if (suggestion.category) setNotSure(false);
+            changeState({ ...state, ...suggestion });
+          }}/>
+        )}
         {enabled ? <GuidePrompt key={scope} stage={stage}/> : <p>{hi?"खुद भरें या हर कदम पर मदद लें।":"Fill in the form yourself or get help at each step."}</p>}
       </section>}
       {showProgress ? (

@@ -3592,3 +3592,22 @@ textarea::placeholder {
 .kv-topics {display:flex;flex-wrap:wrap;gap:.4rem;flex-basis:100%;}
 .kv-guide .kv-topics button[aria-pressed=false] {background:white;color:#00366b;}
 .kv-guide .kv-topics button[aria-pressed=true] {background:#00366b;color:white;}
+
+.kv-saathi textarea, .kv-saathi details, .kv-proposal {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.kv-saathi textarea, .kv-proposal {
+  border: 1px solid #5484a4;
+  color: #092748;
+  background: white;
+  border-radius: .8rem;
+  padding: .8rem;
+  font: inherit;
+}
+.kv-saathi summary { cursor: pointer; padding-block: .7rem; font-weight: 600; }
+.kv-saathi details button { display: block; margin-block: .4rem; text-align: start; }
+.kv-saathi textarea:focus-visible { outline: 3px solid #007784; }
+.kv-saathi p:empty { display: none; }

@@ -1,8 +1,14 @@
 "use client";
+import { useState } from "react";
 import { AlertCircleIcon, AlertTriangleIcon, CheckIcon, HelpCircleIcon, SpeakerIcon, StopIcon } from "@/components/Icons";
 import { Button } from "@/components/ui/Button";
 import type { Copy } from "@/lib/copy";
 import { buildAssessmentView, type AssessmentView } from "@/lib/assessmentView";
+import {
+  buildContinueOverridePrompt,
+  createOverrideEvent,
+  type ContinueOverrideEvent,
+} from "@/lib/continueOverride";
 import { INCIDENT_COPY } from "@/lib/incidentCopy";
 import { formatMoneyDisplay } from "@/lib/money";
 import type { PaymentAnomalyResponse } from "@/lib/anomalyTypes";
@@ -18,6 +24,7 @@ import {
 } from "@/lib/unifiedAssessmentView";
 import { AmountComparison } from "./result/AmountComparison";
 import { ConfirmationPanel } from "./result/ConfirmationPanel";
+import { ContinueAnywayDialog } from "./result/ContinueAnywayDialog";
 import { RecipientComparison } from "./result/RecipientComparison";
 import { CheckStatusList, UnifiedFindings, findingTitle } from "./result/UnifiedFindings";
 import { RelatedAmountNote } from "./result/RelatedAmountNote";
@@ -35,6 +42,7 @@ interface ResultStepProps {
   busy: boolean;
   staleNotice: boolean;
   demoFinished: boolean;
+  overrideLogged?: ContinueOverrideEvent | null;
   speaking: boolean;
   onListen: () => void;
   onStopListening: () => void;
@@ -44,6 +52,7 @@ interface ResultStepProps {
   onBackToRequest: () => void;
   onCancel: () => void;
   onFinishDemo: () => void;
+  onContinueAnyway?: (event: ContinueOverrideEvent) => void;
   onCheckAnother: () => void;
   onConfirm: (body: ConfirmationRequest) => void;
   onBackToPayment: () => void;
@@ -131,6 +140,7 @@ export function ResultStep({
   busy,
   staleNotice,
   demoFinished,
+  overrideLogged = null,
   speaking,
   onListen,
   onStopListening,
@@ -140,6 +150,7 @@ export function ResultStep({
   onBackToRequest,
   onCancel,
   onFinishDemo,
+  onContinueAnyway,
   onCheckAnother,
   onConfirm,
   onBackToPayment,
@@ -148,9 +159,11 @@ export function ResultStep({
 }: ResultStepProps) {
   const t = copy.result;
   const u = UNIFIED_COPY[language];
+  const [continueDialogOpen, setContinueDialogOpen] = useState(false);
   const view = buildAssessmentView(assessment, language);
   const { outcome, focus } = view;
   const unified: UnifiedView = buildUnifiedView({ view, ...checks });
+  const continuePrompt = buildContinueOverridePrompt(view, unified, language);
   const tone = unified.tone;
   const findingLed = unified.primary !== "deterministic" && unified.lead !== null;
   const deterministicHeadline = resultHeadline(copy, view, assessment.warning.headline);
@@ -178,6 +191,73 @@ export function ResultStep({
   const recipientPanel = showRecipient ? (
     <RecipientComparison copy={copy} view={view} typedHandle={typedHandle} prominent={recipientProminent} />
   ) : null;
+
+  if (demoFinished && overrideLogged) {
+    const isHi = language === "hi";
+    const recipientLabel =
+      assessment.recipient.proposed?.display_name ??
+      typedHandle ??
+      (isHi ? "नहीं चुना गया" : "Not selected");
+    const formattedAmount = formatMoneyDisplay(overrideLogged.amount, overrideLogged.currency);
+    return (
+      <section className="k-panel k-result k-result--neutral" aria-labelledby="result-heading">
+        <div className="k-result__head">
+          <span className="k-result__icon">
+            <CheckIcon aria-hidden="true" />
+          </span>
+          <div className="k-result__titles">
+            <span id="result-badge" className="k-chip k-chip--neutral">
+              {isHi ? "चेतावनी स्वीकार की गई" : "Warning acknowledged"}
+            </span>
+            <h1 id="result-heading" tabIndex={-1} data-screen-heading className="k-h1 k-h1--step" aria-describedby="result-badge">
+              {isHi ? "सिम्युलेटेड भुगतान प्रवाह पर वापस आ गए" : "Returned to your simulated payment flow"}
+            </h1>
+          </div>
+        </div>
+
+        <p className="k-result__explanation">
+          {isHi
+            ? `आपने चेतावनी को स्वीकार करने के बाद ${formattedAmount} के साथ आगे बढ़ना चुना। इस प्रदर्शन में कोई वास्तविक UPI भुगतान या पैसा ट्रांसफ़र नहीं होता।`
+            : `You chose to continue with ${formattedAmount} after acknowledging the warning. No real payment or money movement happens in this demonstration.`}
+        </p>
+
+        <dl className="k-impersonation-compare k-override-summary">
+          <div className="k-impersonation-compare__row">
+            <dt>{isHi ? "राशि" : "Amount"}</dt>
+            <dd>{formattedAmount}</dd>
+          </div>
+          <div className="k-impersonation-compare__row">
+            <dt>{isHi ? "चयनित प्राप्तकर्ता" : "Selected recipient"}</dt>
+            <dd>{recipientLabel}</dd>
+          </div>
+          <div className="k-impersonation-compare__row">
+            <dt>{isHi ? "दर्ज स्वीकृति कारण" : "Logged acknowledgement"}</dt>
+            <dd className="k-mono">
+              {overrideLogged.reason} ({overrideLogged.severity})
+            </dd>
+          </div>
+        </dl>
+
+        <p className="k-hint">
+          {isHi
+            ? "कवच केवल जानकारी देता है — यह भुगतान न रोकता है, न करता है।"
+            : "Kavach only informs your decision — it does not block or make payments."}
+        </p>
+
+        <div className="k-actions">
+          <Button variant="primary" size="lg" block onClick={onCheckAnother}>
+            {t.actions.checkAnother}
+          </Button>
+          <Button variant="secondary" block disabled={busy} onClick={onEditAmount}>
+            {t.actions.reviewDetails}
+          </Button>
+          <Button variant="tertiary" block disabled={busy} onClick={onCancel}>
+            {isHi ? "मुख्य स्क्रीन पर लौटें" : "Return to home"}
+          </Button>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section className={`k-panel k-result k-result--${tone}`} aria-labelledby="result-heading">
@@ -281,10 +361,12 @@ export function ResultStep({
           {actionCodes.has("cancel_payment") ? <p className="k-hint">{t.actions.consideredCancelling}</p> : null}
           <ResultActions
             copy={copy}
+            language={language}
             view={view}
             unified={unified}
             busy={busy}
             demoFinished={demoFinished}
+            overrideLogged={overrideLogged}
             useBaselineLabel={useBaselineLabel}
             recipientNeedsReview={recipientNeedsReview}
             onEditAmount={onEditAmount}
@@ -293,10 +375,26 @@ export function ResultStep({
             onBackToRequest={onBackToRequest}
             onCancel={onCancel}
             onFinishDemo={onFinishDemo}
+            onContinueAnywayTrigger={() => setContinueDialogOpen(true)}
             onCheckAnother={onCheckAnother}
           />
         </>
       )}
+      <ContinueAnywayDialog
+        open={continueDialogOpen}
+        prompt={continuePrompt}
+        onGoBack={() => setContinueDialogOpen(false)}
+        onProceed={() => {
+          setContinueDialogOpen(false);
+          const overrideEvent = createOverrideEvent(continuePrompt, view, unified);
+          console.info("[kavach]", overrideEvent);
+          if (onContinueAnyway) {
+            onContinueAnyway(overrideEvent);
+          } else {
+            onFinishDemo();
+          }
+        }}
+      />
 
       {onGetHelp && outcome !== "confirmation_required" ? (
         <section className="k-helpentry" aria-labelledby="result-help-heading">
@@ -327,10 +425,12 @@ export function ResultStep({
 
 interface ResultActionsProps {
   copy: Copy;
+  language: Language;
   view: AssessmentView;
   unified: UnifiedView;
   busy: boolean;
   demoFinished: boolean;
+  overrideLogged: ContinueOverrideEvent | null;
   useBaselineLabel: string | null;
   recipientNeedsReview: boolean;
   onEditAmount: () => void;
@@ -339,16 +439,19 @@ interface ResultActionsProps {
   onBackToRequest: () => void;
   onCancel: () => void;
   onFinishDemo: () => void;
+  onContinueAnywayTrigger: () => void;
   onCheckAnother: () => void;
 }
 
 /** What the customer can do next. None of these pays, approves or blocks anything. */
 function ResultActions({
   copy,
+  language,
   view,
   unified,
   busy,
   demoFinished,
+  overrideLogged,
   useBaselineLabel,
   recipientNeedsReview,
   onEditAmount,
@@ -357,12 +460,32 @@ function ResultActions({
   onBackToRequest,
   onCancel,
   onFinishDemo,
+  onContinueAnywayTrigger,
   onCheckAnother,
 }: ResultActionsProps) {
   const a = copy.result.actions;
+  const continueAnywayLabel = language === "hi" ? "फिर भी आगे बढ़ें" : "Continue anyway";
+  const overrideNotice = overrideLogged
+    ? language === "hi"
+      ? "चेतावनी स्वीकार की गई — कवच आपको आपके डेमो भुगतान प्रवाह पर वापस ले जाएगा। कोई पैसा नहीं कटा।"
+      : "Warning acknowledged — Kavach returned you to your demonstration payment flow. No payment was made."
+    : null;
   const hasLookalike = unified.findings.some((f) => f.kind === "lookalike_recipient");
-  if (view.outcome === "no_detected_mismatch" && unified.demoteFinish && !demoFinished) {
-    // Another check found an important concern: reviewing the payment comes first; finishing stays available.
+
+  if (demoFinished) {
+    return (
+      <div className="k-actions">
+        {overrideNotice ? <p className="k-hint">{overrideNotice}</p> : null}
+        <Button variant="primary" size="lg" block onClick={onCheckAnother}>
+          {a.checkAnother}
+        </Button>
+      </div>
+    );
+  }
+
+  if (view.outcome === "no_detected_mismatch" && (unified.demoteFinish || unified.findings.length > 0)) {
+    // Advisory / important check raised even though requested & entered amounts matched: review comes first,
+    // followed by Return to request, low-emphasis Continue anyway (confirmation modal), and Cancel demo payment.
     return (
       <div className="k-actions">
         <Button variant="primary" size="lg" block disabled={busy} onClick={hasLookalike ? onReviewRecipient : onEditAmount}>
@@ -376,8 +499,11 @@ function ResultActions({
         <Button variant="secondary" block disabled={busy} onClick={onBackToRequest}>
           {a.backToRequest}
         </Button>
-        <Button variant="tertiary" block disabled={busy} onClick={onFinishDemo}>
-          {a.finish}
+        <button type="button" className="k-btn-link" disabled={busy} onClick={onContinueAnywayTrigger}>
+          {continueAnywayLabel}
+        </button>
+        <Button variant="tertiary" block disabled={busy} onClick={onCancel}>
+          {a.cancel}
         </Button>
       </div>
     );
@@ -385,12 +511,15 @@ function ResultActions({
   if (view.outcome === "insufficient_information" && unified.primary !== "deterministic") {
     return (
       <div className="k-actions">
-        <Button variant="primary" size="lg" block disabled={busy} onClick={onEditAmount}>
-          {a.reviewDetails}
+        <Button variant="primary" size="lg" block disabled={busy} onClick={hasLookalike ? onReviewRecipient : onEditAmount}>
+          {hasLookalike ? a.reviewRecipient : a.reviewDetails}
         </Button>
         <Button variant="secondary" block disabled={busy} onClick={onBackToRequest}>
-          {a.newRequest}
+          {a.backToRequest}
         </Button>
+        <button type="button" className="k-btn-link" disabled={busy} onClick={onContinueAnywayTrigger}>
+          {continueAnywayLabel}
+        </button>
         <Button variant="tertiary" block disabled={busy} onClick={onCancel}>
           {a.cancel}
         </Button>
@@ -400,23 +529,15 @@ function ResultActions({
   if (view.outcome === "no_detected_mismatch") {
     return (
       <div className="k-actions">
-        {demoFinished ? (
-          <Button variant="primary" size="lg" block onClick={onCheckAnother}>
-            {a.checkAnother}
-          </Button>
-        ) : (
-          <>
-            <Button variant="primary" size="lg" block disabled={busy} onClick={onFinishDemo}>
-              {a.finish}
-            </Button>
-            <Button variant="secondary" block disabled={busy} onClick={onEditAmount}>
-              {a.reviewDetails}
-            </Button>
-            <Button variant="secondary" block disabled={busy} onClick={onCheckAnother}>
-              {a.checkAnother}
-            </Button>
-          </>
-        )}
+        <Button variant="primary" size="lg" block disabled={busy} onClick={onFinishDemo}>
+          {a.finish}
+        </Button>
+        <Button variant="secondary" block disabled={busy} onClick={onEditAmount}>
+          {a.reviewDetails}
+        </Button>
+        <Button variant="secondary" block disabled={busy} onClick={onCheckAnother}>
+          {a.checkAnother}
+        </Button>
       </div>
     );
   }
@@ -436,9 +557,11 @@ function ResultActions({
     );
   }
   // Warnings: the first button addresses the main problem. The recipient comes first when it is the main problem.
-  const recipientMain = view.focus === "recipient_conflict" || view.focus === "recipient_incomplete";
+  const recipientMain = view.focus === "recipient_conflict" || view.focus === "recipient_incomplete" || hasLookalike;
   const buttons: { key: string; label: string; onClick: () => void }[] = [];
-  if (recipientMain && recipientNeedsReview) buttons.push({ key: "recipient", label: a.reviewRecipient, onClick: onReviewRecipient });
+  if (recipientMain && (recipientNeedsReview || hasLookalike)) {
+    buttons.push({ key: "recipient", label: a.reviewRecipient, onClick: onReviewRecipient });
+  }
   if (useBaselineLabel) buttons.push({ key: "baseline", label: useBaselineLabel, onClick: onUseBaseline });
   buttons.push({ key: "amount", label: a.editAmount, onClick: onEditAmount });
   if (!recipientMain && recipientNeedsReview) buttons.push({ key: "recipient", label: a.reviewRecipient, onClick: onReviewRecipient });
@@ -457,6 +580,9 @@ function ResultActions({
           {button.label}
         </Button>
       ))}
+      <button type="button" className="k-btn-link" disabled={busy} onClick={onContinueAnywayTrigger}>
+        {continueAnywayLabel}
+      </button>
       <Button variant="tertiary" block disabled={busy} onClick={onCancel}>
         {a.cancel}
       </Button>

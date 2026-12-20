@@ -10,6 +10,7 @@ import { useVoiceInput } from "@/hooks/useVoiceInput";
 import { useSpeech } from "@/hooks/useSpeech";
 import { cancelSpeech, playWarningTone, primeWarningAudio } from "@/lib/alerts";
 import { buildAssessmentView, spokenSummary } from "@/lib/assessmentView";
+import type { ContinueOverrideEvent } from "@/lib/continueOverride";
 import type { Copy, SimpleErrorKey } from "@/lib/copy";
 import {
   analyseImage,
@@ -177,6 +178,7 @@ export function PaymentJourney({
   const [confirmation, setConfirmation] = useState<ConfirmationResponse | null>(null);
   const [assessment, setAssessment] = useState<AssessmentResponse | null>(null);
   const [demoFinished, setDemoFinished] = useState(false);
+  const [overrideLogged, setOverrideLogged] = useState<ContinueOverrideEvent | null>(null);
 
   const [amount, setAmount] = useState("");
   const [amountProblem, setAmountProblem] = useState<MoneyInputReason | null>(null);
@@ -337,6 +339,7 @@ export function PaymentJourney({
   }, [busy, listeningOrAsking, onActivityChange]);
 
   const assessmentId = assessment?.assessment_id ?? null;
+  const overrideTimestamp = overrideLogged?.timestamp ?? null;
   useEffect(() => {
     // Move focus to the new screen's heading, or straight to the field the customer asked to edit.
     if (focusTarget === "amount") {
@@ -345,9 +348,13 @@ export function PaymentJourney({
       const recipients = document.querySelector(".k-recipients");
       (recipients?.querySelector<HTMLElement>("input:checked") ?? recipients?.querySelector<HTMLElement>("input"))?.focus();
     } else {
-      document.querySelector<HTMLElement>("[data-screen-heading]")?.focus();
+      const heading = document.querySelector<HTMLElement>("[data-screen-heading]");
+      heading?.focus();
+      if (overrideTimestamp) {
+        heading?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
     }
-  }, [step, focusTarget, assessmentId]);
+  }, [step, focusTarget, assessmentId, overrideTimestamp]);
 
   // A new screen or a new result makes any reading of the previous one obsolete.
   const stopSpeech = speech.stop;
@@ -377,6 +384,7 @@ export function PaymentJourney({
   /** The proposed payment and everything that depended on it. Used whenever the source request changes. */
   function clearPayment() {
     setDemoFinished(false);
+    setOverrideLogged(null);
     setAmount("");
     setAmountProblem(null);
     setRecipientMode("none");
@@ -661,6 +669,7 @@ export function PaymentJourney({
       setImpersonation(impersonationCheck);
       setIntentCheck(intentCheckResult);
       setDemoFinished(false);
+      setOverrideLogged(null);
       goTo("result");
       // The tone follows what the screen leads with: an authoritative strong warning or a high-concern check.
       const highCheck = [anomalyCheck.data, impersonationCheck.data, intentCheckResult.data].some(
@@ -761,6 +770,8 @@ export function PaymentJourney({
   function editPayment(focus: FocusTarget) {
     speech.stop();
     setAssessment(null);
+    setDemoFinished(false);
+    setOverrideLogged(null);
     goTo("checkout", focus);
   }
 
@@ -1054,6 +1065,7 @@ export function PaymentJourney({
           busy={busy || waiting}
           staleNotice={staleNotice}
           demoFinished={demoFinished}
+          overrideLogged={overrideLogged}
           speaking={speech.speaking}
           onListen={() => {
             const spoken = unifiedSpokenSummary(assessment);
@@ -1074,6 +1086,12 @@ export function PaymentJourney({
           onCancel={onRestart}
           onFinishDemo={() => {
             speech.stop();
+            setOverrideLogged(null);
+            setDemoFinished(true);
+          }}
+          onContinueAnyway={(overrideEvent) => {
+            speech.stop();
+            setOverrideLogged(overrideEvent);
             setDemoFinished(true);
           }}
           onCheckAnother={onRestart}

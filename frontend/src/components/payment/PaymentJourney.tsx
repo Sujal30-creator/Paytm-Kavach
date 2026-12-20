@@ -484,7 +484,7 @@ export function PaymentJourney({
     if (plan.message) setFailure(plan.message);
   }
 
-  async function analyseRequest() {
+  async function analyseRequest(overrideLanguage?: Language) {
     if (requestLock.current) return;
     if (mode === "text") {
       const check = checkMessage(text);
@@ -509,11 +509,12 @@ export function PaymentJourney({
     setBusyLabel(mode === "image" ? copy.request.loadingTitleImage : copy.request.loadingTitleText);
     setFailure(null);
     setCancelledNotice(false);
+    const targetLang = overrideLanguage ?? language;
     try {
       const result =
         mode === "text"
-          ? await analyseText(text.trim(), run.signal)
-          : await analyseImage(screenshot.file as File, run.signal);
+          ? await analyseText(text.trim(), run.signal, targetLang)
+          : await analyseImage(screenshot.file as File, run.signal, targetLang);
       // The customer cancelled, started a new session, or sent a newer request: this answer is out of date.
       if (!analysisRuns.isCurrent(run.id)) return;
       if (!result.ok) return applyFailure(result, "analyse");
@@ -957,7 +958,7 @@ export function PaymentJourney({
           onScreenshotRemove={removeScreenshot}
           busy={busy}
           analyseDisabled={voice.status === "listening" || waiting || (mode === "text" && textProblem === "too_long")}
-          onAnalyse={analyseRequest}
+          onAnalyse={() => analyseRequest()}
         />
       ) : null}
 
@@ -975,6 +976,7 @@ export function PaymentJourney({
             setSamplesOpen(true);
             goTo("request");
           }}
+          onReAnalyseInLanguage={() => analyseRequest(language)}
         />
       ) : null}
 

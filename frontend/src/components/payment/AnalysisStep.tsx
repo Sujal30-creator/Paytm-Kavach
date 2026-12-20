@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/Button";
 import type { Copy } from "@/lib/copy";
 import { buildAnalysisView } from "@/lib/analysisView";
+import { hasTranslatedExplanation, translateAnalysisLine } from "@/lib/analysisTextHi";
 import type { AnalysisResponse, Language } from "@/lib/types";
 import { AmountSummary, KindNotice } from "./analysis/AmountSummary";
 import { EvidencePanel, TransparencyPanel } from "./analysis/DisclosurePanels";
@@ -19,6 +20,8 @@ interface AnalysisStepProps {
   onStartOver: () => void;
   /** Opens the sample list on the request screen. Offered when demo mode could not recognise the message. */
   onChooseSample: () => void;
+  /** Re-runs analysis so the backend responds in the active interface language. */
+  onReAnalyseInLanguage?: () => void;
 }
 /** Does the explanation, written by the backend in the language of the request, match the interface language? */
 function explanationLanguageDiffers(detected: string, language: Language): boolean {
@@ -41,11 +44,21 @@ export function AnalysisStep({
   onEdit,
   onStartOver,
   onChooseSample,
+  onReAnalyseInLanguage,
 }: AnalysisStepProps) {
   const t = copy.analysis;
   const view = buildAnalysisView(analysis);
   const insufficient = view.kind === "insufficient";
   const showAmountCard = view.kind === "payment_request" || (view.kind === "sensitive_request" && view.requestedAmount);
+  const hasUntranslatedItems =
+    language === "hi" &&
+    [view.explanation ?? "", ...view.observedFacts, ...view.inferredConcerns, ...view.missingInformation, ...view.nextSteps]
+      .filter(Boolean)
+      .some((line) => !/[\u0900-\u097F]/.test(translateAnalysisLine(line, language)));
+  const showLangNote =
+    (explanationLanguageDiffers(analysis.result.detected_language, language) &&
+      !hasTranslatedExplanation(view.explanation, language)) ||
+    hasUntranslatedItems;
   return (
     <section className="k-panel k-panel--analysis" aria-labelledby="analysis-heading">
       <header className="k-panel__head">
@@ -74,8 +87,11 @@ export function AnalysisStep({
           {!insufficient || view.explanation ? (
             <Explanation
               copy={copy}
+              language={language}
               view={view}
-              showLanguageNote={explanationLanguageDiffers(analysis.result.detected_language, language)}
+              showLanguageNote={showLangNote}
+              reAnalyseLabel={copy.result.checkAgainInLanguage}
+              onReAnalyseInLanguage={onReAnalyseInLanguage}
             />
           ) : null}
           {view.scamAnalysis ? (
@@ -88,8 +104,8 @@ export function AnalysisStep({
         </div>
         <div className="k-analysis__side">
           {!insufficient ? <RequestDetails copy={copy} language={language} analysis={analysis} view={view} /> : null}
-          <FactsAndConcerns copy={copy} view={view} />
-          <NextSteps copy={copy} view={view} />
+          <FactsAndConcerns copy={copy} language={language} view={view} />
+          <NextSteps copy={copy} language={language} view={view} />
         </div>
         <div className="k-actions k-actions--analysis">
         {view.canContinue ? (

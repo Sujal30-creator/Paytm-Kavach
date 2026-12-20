@@ -41,6 +41,16 @@ from app.ai.wire import ModelDraft, ModelExtraction
 from app.core.config import Settings
 from app.core.logging import get_logger, log_event
 from app.schemas.analysis import ExecutionMode
+from app.schemas.incident import Language
+
+_HINDI_OUTPUT_INSTRUCTION = (
+    "\n\n# Customer display language\n"
+    "Write `explanation`, `observed_facts`, `inferred_concerns`, `missing_information`, "
+    "`suggested_next_steps`, and `payment_purpose` in clear, plain Hindi (Devanagari script), "
+    "even when the submitted message or screenshot is in English or Hinglish. "
+    "Keep `detected_language` accurate to the submitted input, and keep exact quoted substrings "
+    "in `evidence`, `urgency_indicators`, `deadlines`, and `claimed_*` verbatim from the input."
+)
 
 logger = get_logger("gemini")
 
@@ -178,13 +188,25 @@ class GeminiProvider:
 
     async def analyse_text(self, input: TextInput, *, timeout_seconds: float) -> ModelExtraction:
         prompt = render_text_task(self._prompts, input.text, self._nonce_factory())
-        return await self._generate([prompt], timeout_seconds)
+        system = (
+            f"{self._prompts.system}{_HINDI_OUTPUT_INSTRUCTION}"
+            if input.language == Language.HI
+            else None
+        )
+        return await self._generate([prompt], timeout_seconds, system=system)
 
     async def analyse_image(self, input: ImageInput, *, timeout_seconds: float) -> ModelExtraction:
         # The screenshot is sent as one inline part followed by the task text. There is no nonce:
         # the image is a separate part, so it cannot close a text delimiter.
         image = types.Part.from_bytes(data=input.data, mime_type=input.mime_type)
-        return await self._generate([image, self._prompts.image_task], timeout_seconds)
+        system = (
+            f"{self._prompts.system}{_HINDI_OUTPUT_INSTRUCTION}"
+            if input.language == Language.HI
+            else None
+        )
+        return await self._generate(
+            [image, self._prompts.image_task], timeout_seconds, system=system
+        )
 
     async def draft_complaint(self, input: DraftInput, *, timeout_seconds: float) -> ModelDraft:
         """One attempt at the complaint narrative. Retries belong to ``app.ai.retry`` only.
@@ -213,8 +235,16 @@ class GeminiProvider:
         text = self._response_text(response)
         return parse_model_draft(_FENCE.sub("", text.strip()), input)
 
-    async def _generate(self, contents: list[Any], timeout_seconds: float) -> ModelExtraction:
-        response = await self._request(contents, self._config(timeout_seconds), timeout_seconds)
+    async def _generate(
+        self,
+        contents: list[Any],
+        timeout_seconds: float,
+        *,
+        system: str | None = None,
+    ) -> ModelExtraction:
+        response = await self._request(
+            contents, self._config(timeout_seconds, system=system), timeout_seconds
+        )
         return self._parse(response)
 
     async def _request(

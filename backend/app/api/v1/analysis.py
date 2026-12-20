@@ -1,6 +1,6 @@
 """Analysis endpoints. Routes stay thin: parse, call the service, set status and headers."""
 
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, File, Request, Response, UploadFile
@@ -67,7 +67,9 @@ async def analyse_text(
     analysis to your session). It is not authentication. Returns 201 with a `Location` header.
     In live mode the text is sent to Google's Gemini service: use synthetic data only.
     """
-    created = await service.analyse_text(body.text, session_key, request_id_of(request))
+    created = await service.analyse_text(
+        body.text, session_key, request_id_of(request), language=body.language
+    )
     response.headers["Location"] = f"{settings.api_v1_prefix}/analysis/{created.analysis_id}"
     return created
 
@@ -89,6 +91,7 @@ async def analyse_image(
         UploadFile,
         File(description="A JPEG, PNG or WebP screenshot (multipart form field `file`)."),
     ],
+    language: Literal["en", "hi"] = "en",
 ) -> AnalysisResponse:
     """Extract structured financial information from a screenshot.
 
@@ -114,7 +117,9 @@ async def analyse_image(
                 "unsupported_media_type", details={"reason": "declared_type_not_allowed"}
             )
         raw = await read_upload(file, settings.max_image_bytes)
-        created = await service.analyse_image(raw, declared, session_key, request_id_of(request))
+        created = await service.analyse_image(
+            raw, declared, session_key, request_id_of(request), language=language
+        )
     finally:
         await file.close()
     response.headers["Location"] = f"{settings.api_v1_prefix}/analysis/{created.analysis_id}"

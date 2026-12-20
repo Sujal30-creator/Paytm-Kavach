@@ -5,6 +5,7 @@ import type {
   AssessmentResponse,
   ConfirmationRequest,
   ConfirmationResponse,
+  Language,
   MerchantDirectory,
   ReadinessResponse,
   SemanticMatchResponse,
@@ -287,10 +288,10 @@ export const checkPaymentIntent = (body: IntentCheckRequest, signal?: AbortSigna
     { signal },
   );
 
-export const analyseText = (text: string, signal?: AbortSignal) =>
+export const analyseText = (text: string, signal?: AbortSignal, language: Language = "en") =>
   requestApi<AnalysisResponse>(
     "/analysis/text",
-    { method: "POST", body: JSON.stringify({ text }) },
+    { method: "POST", body: JSON.stringify({ text, language }) },
     { timeoutMs: TIMEOUT_AI_MS, signal },
   );
 
@@ -301,11 +302,12 @@ export const matchSemanticPatterns = (text: string, signal?: AbortSignal) =>
     { signal },
   );
 
-export const analyseImage = (file: File, signal?: AbortSignal) => {
+export const analyseImage = (file: File, signal?: AbortSignal, language: Language = "en") => {
   const form = new FormData();
   form.append("file", file);
+  const path = language === "hi" ? "/analysis/image?language=hi" : "/analysis/image";
   return requestApi<AnalysisResponse>(
-    "/analysis/image",
+    path,
     { method: "POST", body: form },
     { timeoutMs: TIMEOUT_AI_MS, signal },
   );

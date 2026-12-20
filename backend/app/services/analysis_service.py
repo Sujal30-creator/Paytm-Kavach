@@ -31,6 +31,7 @@ from app.schemas.analysis import (
     InputType,
     Persistence,
 )
+from app.schemas.incident import Language
 from app.services.extraction_postprocess import postprocess
 from app.services.image_input import ImageLimits, ImageProcessor
 from app.services.text_input import normalise_text
@@ -120,12 +121,18 @@ class AnalysisService:
                 provider=self._provider.name,
             )
 
-    async def _extract(self, normalised: str) -> tuple[AnalysisResult, AnalysisStatus]:
+    async def _extract(
+        self, normalised: str, *, language: str = "en"
+    ) -> tuple[AnalysisResult, AnalysisStatus]:
         settings = self._settings
 
         async def attempt(timeout_seconds: float) -> tuple[AnalysisResult, AnalysisStatus]:
             wire = await self._provider.analyse_text(
-                TextInput(text=normalised, prompt_version=settings.prompt_version),
+                TextInput(
+                    text=normalised,
+                    prompt_version=settings.prompt_version,
+                    language=Language(language),
+                ),
                 timeout_seconds=timeout_seconds,
             )
             # Text post-processing runs the local scam classifier and semantic matcher (CPU-bound
@@ -200,7 +207,14 @@ class AnalysisService:
         )
         return self._response(record, request_id)
 
-    async def analyse_text(self, text: str, session_key: str, request_id: str) -> AnalysisResponse:
+    async def analyse_text(
+        self,
+        text: str,
+        session_key: str,
+        request_id: str,
+        *,
+        language: str = "en",
+    ) -> AnalysisResponse:
         settings = self._settings
         normalised = normalise_text(text)
         if not normalised:
@@ -209,7 +223,7 @@ class AnalysisService:
             raise _validation_error(f"Text must be at most {settings.max_text_chars} characters.")
 
         try:
-            result, status = await self._extract(normalised)
+            result, status = await self._extract(normalised, language=language)
         except ProviderError as exc:
             log_event(
                 logger, "analysis.failed", error_code=exc.app_code, provider=self._provider.name
@@ -219,7 +233,13 @@ class AnalysisService:
         return await self._save(InputType.TEXT, result, status, session_key, request_id)
 
     async def analyse_image(
-        self, raw: bytes, declared_mime: str | None, session_key: str, request_id: str
+        self,
+        raw: bytes,
+        declared_mime: str | None,
+        session_key: str,
+        request_id: str,
+        *,
+        language: str = "en",
     ) -> AnalysisResponse:
         """Validate and re-encode the screenshot, extract, post-process and save the result.
 
@@ -236,6 +256,7 @@ class AnalysisService:
             height=processed.height,
             source_sha256=processed.source_sha256,
             prompt_version=self._settings.prompt_version,
+            language=Language(language),
         )
         try:
             result, status = await self.extract_image(image)

@@ -342,3 +342,4 @@ class TextAnalysisRequest(BaseModel):
 
     # The configured MAX_TEXT_CHARS is enforced after normalisation. This is a hard schema cap.
     text: Annotated[str, Field(max_length=20000)]
+    language: Literal["en", "hi"] = "en"

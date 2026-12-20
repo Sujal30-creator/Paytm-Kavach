@@ -1,4 +1,5 @@
 import { AlertTriangleIcon } from "@/components/Icons";
+import { translateSemanticCue } from "@/lib/analysisTextHi";
 import { SCAM_COPY } from "@/lib/scamCopy";
 import type { Language, SemanticPatternMatch } from "@/lib/types";
 
@@ -67,7 +68,8 @@ export function SemanticPatternPanel({ language, patterns }: SemanticPatternPane
 
               {match.matched_cues.length > 0 ? (
                 <p className="k-hint">
-                  {t.semanticCuesPrefix} {match.matched_cues.join(", ")}
+                  {t.semanticCuesPrefix}{" "}
+                  {match.matched_cues.map((cue) => translateSemanticCue(cue, language)).join(", ")}
                 </p>
               ) : null}
 

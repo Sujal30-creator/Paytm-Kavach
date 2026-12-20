@@ -1,5 +1,6 @@
 import type { Copy } from "@/lib/copy";
 import { moneyText, type AnalysisView } from "@/lib/analysisView";
+import { translateDeadline } from "@/lib/analysisTextHi";
 import { labelPurpose } from "@/lib/labels";
 import type { AnalysisResponse, Language } from "@/lib/types";
 interface RequestDetailsProps {
@@ -61,7 +62,9 @@ export function RequestDetails({ copy, language, analysis, view }: RequestDetail
         {view.deadlines.length > 0 ? (
           <div>
             <dt>{t.details.deadline}</dt>
-            <dd className="k-facts__wrap">{view.deadlines.join(", ")}</dd>
+            <dd className="k-facts__wrap">
+              {view.deadlines.map((d) => translateDeadline(d, language)).join(", ")}
+            </dd>
           </div>
         ) : null}
         <div>

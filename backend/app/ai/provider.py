@@ -17,6 +17,7 @@ from app.schemas.incident import DraftKind, IncidentCategory, Language, Placehol
 class TextInput:
     text: str  # already normalised
     prompt_version: str
+    language: Language = Language.EN
 
 
 @dataclass(frozen=True)
@@ -29,6 +30,7 @@ class ImageInput:
     height: int
     source_sha256: str  # digest of the ORIGINAL upload, computed before re-encoding
     prompt_version: str
+    language: Language = Language.EN
 
 
 @dataclass(frozen=True)

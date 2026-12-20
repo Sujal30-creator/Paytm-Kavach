@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { warningVoice } from "@/lib/warningVoice";
 import type { Language } from "@/lib/types";
 
 /**
@@ -20,22 +21,44 @@ export function useSpeech() {
   }, []);
 
   /** Returns false when the browser has no speech synthesis. The written result is always complete on screen. */
-  const speak = useCallback((text: string, language: Language): boolean => {
-    if (!available()) return false;
+  const speak = useCallback((text: string, language: Language, onFailure: () => void): boolean => {
+    if (!available() || typeof SpeechSynthesisUtterance === "undefined") return false;
+    currentRef.current = null;
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = language === "hi" ? "hi-IN" : "en-IN";
+    const voices = window.speechSynthesis.getVoices();
+    const voice = warningVoice(voices, language);
+    if (voice) utterance.voice = voice;
+    else if (language === "hi" || voices.length) {
+      setSpeaking(false);
+      return false;
+    }
     const finished = () => {
       if (currentRef.current !== utterance) return;
       currentRef.current = null;
       setSpeaking(false);
     };
     utterance.onend = finished;
-    utterance.onerror = finished;
+    utterance.onerror = () => {
+      if (currentRef.current !== utterance) return;
+      finished();
+      onFailure();
+    };
     currentRef.current = utterance;
-    window.speechSynthesis.speak(utterance);
     setSpeaking(true);
+    try {
+      window.speechSynthesis.speak(utterance);
+    } catch {
+      finished();
+      return false;
+    }
     return true;
+  }, []);
+
+  useEffect(() => {
+    // Ask the browser to populate its asynchronous voice list before the first click.
+    if (available()) window.speechSynthesis.getVoices();
   }, []);
 
   useEffect(

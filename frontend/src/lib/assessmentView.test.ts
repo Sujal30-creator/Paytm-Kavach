@@ -177,7 +177,10 @@ describe("assessment view against the committed backend examples", { skip: !have
     assert.equal(english.backendTextMatches, false);
     assert.ok(english.limitations.every((note) => note.backendText === null));
     assert.deepEqual(english.difference, hindi.difference, "language never changes a figure");
-    assert.deepEqual(spokenSummary(response).language, "hi");
+    assert.ok(spokenSummary(response, "hi", "fallback").text.includes(response.warning.body));
+    assert.equal(spokenSummary(response, "en", "Review payment").text, "Review payment");
+    const prior = { ...response, warning: { ...response.warning, language: "en" as const, body: "English" } };
+    assert.deepEqual(spokenSummary(prior, "hi", "राशि जाँचें"), { language: "hi", text: "राशि जाँचें" });
   });
   it("no view built from any example contains an amount the response does not contain", () => {
     for (const name of fs.readdirSync(EXAMPLES)) {

@@ -53,7 +53,7 @@ import type { ProfileState } from "./checkout/ProfilePicker";
 import type { DirectoryState, RecipientMode } from "./checkout/RecipientPicker";
 import { JourneyProgress, type JourneyStep } from "./JourneyProgress";
 import { RequestStep, type BackendMode } from "./RequestStep";
-import { ResultStep, leadReason } from "./ResultStep";
+import { ResultStep, leadReason, resultHeadline } from "./ResultStep";
 import { buildUnifiedView, type CheckResult, type MessageChecks } from "@/lib/unifiedAssessmentView";
 import { UNIFIED_COPY } from "@/lib/unifiedCopy";
 import { findScenario, scenarioCheckout, SCENARIO_COPY } from "@/lib/guidedScenarios";
@@ -362,7 +362,7 @@ export function PaymentJourney({
 
   // A new screen or a new result makes any reading of the previous one obsolete.
   const stopSpeech = speech.stop;
-  useEffect(() => stopSpeech, [step, assessmentId, stopSpeech]);
+  useEffect(() => stopSpeech, [step, assessmentId, language, stopSpeech]);
 
   const analysisId = analysis?.analysis_id ?? null;
   const assessmentOutcome = assessment?.outcome ?? null;
@@ -737,13 +737,17 @@ export function PaymentJourney({
 
   /** Speech follows the visible lead: a finding-led result is read out with its reason, then the assessment. */
   function unifiedSpokenSummary(current: AssessmentResponse): { text: string; language: Language } {
-    const base = spokenSummary(current);
-    const unified = buildUnifiedView({ view: buildAssessmentView(current, language), ...resultChecks });
+    const view = buildAssessmentView(current, language);
+    const base = spokenSummary(current, language, [
+      resultHeadline(copy, view, current.warning.headline),
+      copy.result.actions.reviewDetails,
+    ].join(language === "hi" ? "। " : ". "));
+    const unified = buildUnifiedView({ view, ...resultChecks });
     if (unified.primary === "deterministic" || !unified.lead) return base;
     const u = UNIFIED_COPY[language];
     const head = unified.primary === "direction_conflict" ? u.directionHeadline : u.advisoryHeadline;
     const parts = [head, leadReason(unified.lead, language), u.notAccusation];
-    if (base.language === language) parts.push(base.text);
+    parts.push(base.text);
     return { text: parts.join(". ").replace(/\.\./g, "."), language };
   }
 
@@ -1075,7 +1079,9 @@ export function PaymentJourney({
           speaking={speech.speaking}
           onListen={() => {
             const spoken = unifiedSpokenSummary(assessment);
-            if (!speech.speak(spoken.text, spoken.language)) setFailure("speechUnsupported");
+            if (failure === "speechUnsupported") setFailure(null);
+            const unavailable = () => setFailure("speechUnsupported");
+            if (!speech.speak(spoken.text, spoken.language, unavailable)) unavailable();
           }}
           onStopListening={speech.stop}
           onEditAmount={() => editPayment("amount")}

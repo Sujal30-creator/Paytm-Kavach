@@ -336,10 +336,17 @@ export function buildAssessmentView(assessment: AssessmentResponse, language: La
   };
 }
 
-/** The text read aloud: the backend's own warning, in the language it was written in. */
-export function spokenSummary(assessment: AssessmentResponse): { text: string; language: Language } {
+/** A previous assessment may predate the language switch. */
+export function spokenSummary(
+  assessment: AssessmentResponse,
+  language: Language,
+  localizedSummary: string,
+): { text: string; language: Language } {
+  const warning = assessment.warning;
   return {
-    text: `${assessment.warning.headline}. ${assessment.warning.body}`,
-    language: assessment.warning.language,
+    text: warning.language === language
+      ? [warning.headline, warning.body].join(". ")
+      : localizedSummary,
+    language,
   };
 }

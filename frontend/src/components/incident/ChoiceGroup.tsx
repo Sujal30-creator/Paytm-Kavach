@@ -1,4 +1,5 @@
-import { useId } from "react";
+import { GuideContext, VoiceQuestion } from "./HelpGuide";
+import { useContext, useId } from "react";
 
 interface Option<V extends string> {
   value: V;
@@ -19,6 +20,7 @@ interface RadioGroupProps<V extends string> {
 
 /** Large single-choice rows in a fieldset. Nothing is preselected unless `value` is set. Arrow keys move the choice. */
 export function RadioGroup<V extends string>({ legend, hint, options, value, onChange, error, disabled }: RadioGroupProps<V>) {
+  const guide = useContext(GuideContext);
   const name = useId();
   const hintId = `${name}-hint`;
   const errorId = `${name}-error`;
@@ -31,14 +33,15 @@ export function RadioGroup<V extends string>({ legend, hint, options, value, onC
           {hint}
         </p>
       ) : null}
+      {guide && !disabled && <VoiceQuestion question={legend} labels={options.map(o=>o.label)} apply={i=>onChange(options[i].value)}/>}
       <div className="k-choicelist">
-        {options.map((option) => {
+        {options.map((option,index) => {
           const selected = option.value === value;
           return (
             <label key={option.value} className={`k-pick${selected ? " is-selected" : ""}`}>
               <input type="radio" name={name} value={option.value} checked={selected} onChange={() => onChange(option.value)} />
               <span className="k-pick__text">
-                <strong>{option.label}</strong>
+                <strong>{guide ? (index+1)+". " : ""}{option.label}</strong>
                 {option.hint ? <small>{option.hint}</small> : null}
               </span>
             </label>
@@ -65,6 +68,7 @@ interface CheckGroupProps<V extends string> {
 
 /** Several independent choices in a fieldset. */
 export function CheckGroup<V extends string>({ legend, hint, options, values, onToggle, disabled }: CheckGroupProps<V>) {
+  const guide = useContext(GuideContext);
   const name = useId();
   return (
     <fieldset className="k-choicegroup" disabled={disabled} aria-describedby={hint ? `${name}-hint` : undefined}>
@@ -74,14 +78,15 @@ export function CheckGroup<V extends string>({ legend, hint, options, values, on
           {hint}
         </p>
       ) : null}
+      {guide && !disabled && <VoiceQuestion question={legend} labels={options.map(o=>o.label)} apply={i=>{if(!values.includes(options[i].value)) onToggle(options[i].value);}}/>}
       <div className="k-choicelist">
-        {options.map((option) => {
+        {options.map((option,index) => {
           const checked = values.includes(option.value);
           return (
             <label key={option.value} className={`k-pick${checked ? " is-selected" : ""}`}>
               <input type="checkbox" name={name} value={option.value} checked={checked} onChange={() => onToggle(option.value)} />
               <span className="k-pick__text">
-                <strong>{option.label}</strong>
+                <strong>{guide ? (index+1)+". " : ""}{option.label}</strong>
                 {option.hint ? <small>{option.hint}</small> : null}
               </span>
             </label>

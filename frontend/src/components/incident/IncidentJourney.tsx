@@ -20,7 +20,8 @@ import {
 } from "@/lib/incidentFacts";
 import type { CustomerFacts, ExternalChannel, IncidentCategory, IncidentResponse, ProtectionPlan, Provenance } from "@/lib/incidentTypes";
 import { createIncident, draftIncident, getIncident, getProtectionPlan, patchIncident, type ApiResult } from "@/lib/kavach";
-import { draftRequest, planDraftError, planLifecycleError, type IncidentTab, type ResolveAction, type ResolveErrorPlan, type ResolveFailure } from "@/lib/resolve";
+import { GuideContext, GuidePrompt } from "./HelpGuide";
+import { capabilities, draftRequest, planDraftError, planLifecycleError, type IncidentTab, type ResolveAction, type ResolveErrorPlan, type ResolveFailure } from "@/lib/resolve";
 import { normalizeInrInput } from "@/lib/money";
 import { createRunTracker } from "@/lib/requestRun";
 import type { Language } from "@/lib/types";
@@ -83,6 +84,8 @@ export function IncidentJourney({
   onStartStandalone,
 }: IncidentJourneyProps) {
   const t = INCIDENT_COPY[language];
+  const [guided,setGuided] = useState(false);
+  const [active,setActive] = useState("");
   const [screen, setScreen] = useState<Screen>(resumeIncident ? "overview" : "intake");
   const [stepIndex, setStepIndex] = useState(0);
   const [state, setState] = useState<IntakeState>(EMPTY_INTAKE);
@@ -503,8 +506,28 @@ export function IncidentJourney({
   const builtForPlan = screen === "plan" ? buildCurrent(language) : null;
   const currentPlan = builtForPlan?.ok && plan && plan.key === planKey(builtForPlan.facts) ? plan.plan : null;
 
+  const hi = language === "hi";
+  const cap = incident ? capabilities(incident) : null;
+  const stage = screen === "intake" || screen === "edit" ? STEP_ORDER[stepIndex]
+    : screen === "plan" ? "plan"
+    : screen !== "overview" ? "review"
+    : cap?.closed ? "closed" : incidentTab !== "complaint" ? incidentTab
+    : cap?.reported ? "reported" : cap?.stale ? "stale" : cap?.reviewed ? "reviewed"
+    : cap?.hasCurrentDraft ? "draft" : "complaint";
+  const locked = busy !== null || action !== null;
+  const scope = [language,screen,stage,incidentTab,stepIndex,incident?.updated_at].join("/");
+  const open = (id:string) => setActive(id ? scope + ":" + id : "");
+  const enabled = guided && screen !== "gone";
   return (
-    <div className="k-journey k-incident-journey" ref={containerRef}>
+    <GuideContext.Provider value={enabled ? {language,locked,active: !locked && active.startsWith(scope+":") ? active.slice(scope.length+1) : "",open} : null}>
+    <div onChangeCapture={()=>setActive("")} onClickCapture={e=>{if (active && e.target instanceof Element && !e.target.closest(".kv-turn")) setActive("");}} className="k-journey k-incident-journey" ref={containerRef}>
+      {screen !== "gone" && <section className="kv-guide">
+        <strong>{hi?"कवच सहायक":"Kavach assistant"}</strong>
+        <button type="button" disabled={locked} aria-pressed={enabled} onClick={()=>{setActive("");setGuided(!guided);}}>
+          {enabled ? (hi?"खुद भरें":"Switch to manual") : (hi?"आवाज़ से मदद लें":"Guide me by voice")}
+        </button>
+        {enabled ? <GuidePrompt key={scope} stage={stage}/> : <p>{hi?"खुद भरें या हर कदम पर मदद लें।":"Fill in the form yourself or get help at each step."}</p>}
+      </section>}
       {showProgress ? (
         <nav className="k-progress" aria-label={t.progressLabel}>
           <p className="k-progress__summary">{t.stepOf(progressIndex + 1, intakeSteps, progressLabels[progressIndex])}</p>
@@ -760,5 +783,6 @@ export function IncidentJourney({
         </section>
       ) : null}
     </div>
+    </GuideContext.Provider>
   );
 }

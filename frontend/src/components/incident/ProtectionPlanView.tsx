@@ -1,3 +1,4 @@
+import { VoiceQuestion } from "./HelpGuide";
 import { AlertTriangleIcon, CheckIcon } from "@/components/Icons";
 import { Amount } from "@/components/ui/Amount";
 import type { IncidentCopy } from "@/lib/incidentCopy";
@@ -159,6 +160,10 @@ export function ProtectionPlanView({ t, plan, language, level = 2, idPrefix, hid
           <p className="k-hint">{t.plan.discrepancyBasis}</p>
         </section>
       ) : null}
+      {immediate.length > 0 && (
+        <VoiceQuestion spokenLanguage={lang} actionLabel={language === "hi" ? "तुरंत उठाए जाने वाले कदम सुनें" : "Listen to immediate steps"}
+          question={immediate.map(a=>a.text).join(" ")} />
+      )}
       {immediate.length > 0 ? (
         <ActionList t={t} title={t.plan.immediate} actions={immediate} tone="immediate" H={H} id={`${idPrefix}-now`} resourcesById={resourcesById} language={language} />
       ) : null}

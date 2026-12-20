@@ -9,6 +9,7 @@ import type { ExternalChannel, IncidentResponse } from "@/lib/incidentTypes";
 import { aiDisclosure, capabilities, EXTERNAL_CHANNELS, lastEvent, type ResolveAction, type ResolveFailure } from "@/lib/resolve";
 import type { Language } from "@/lib/types";
 import { RadioGroup } from "./ChoiceGroup";
+import { PracticeSend } from "./HelpGuide";
 import { DraftPreview } from "./DraftPreview";
 import { formatDateTime } from "./format";
 
@@ -157,6 +158,9 @@ export function ComplaintPanel({
       {can.hasCurrentDraft && incident.draft ? (
         <>
           <DraftPreview key={incident.draft.generated_at} t={t} language={language} draft={incident.draft} reviewed={can.reviewed} />
+          {can.reviewed && !can.closed && !can.reported && !busy && (
+            <PracticeSend key={incident.draft.generated_at} text={incident.draft.copy_text}/>
+          )}
           {can.reviewed ? (
             <Alert tone="positive">
               {reviewedAt ? r.review.done(formatDateTime(reviewedAt, language)) : r.preview.reviewed} {r.review.doneNote}

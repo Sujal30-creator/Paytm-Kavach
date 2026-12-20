@@ -12,6 +12,19 @@ type Reply = Suggestion | "private" | "unclear" | "amounts";
 const paid = "made_by_customer";
 const patterns: [RegExp, Suggestion][] = [
   [
+    /^(?:i (?:paid|sent) (?:the money )?to the wrong (?:person|account|upi id)|maine galat number (?:par|pe) paise bhej diye|मैंने गलत नंबर पर पैसे भेज दिए)$/u,
+    { paymentStatus: paid, category: "incorrect_recipient" },
+  ],
+  [
+    /^(?:i (?:paid|sent money) (?:two times|twice by mistake)|maine (?:do|2) baar payment kar di|मैंने दो बार पैसे भेज दिए)$/u,
+    { paymentStatus: paid, category: "duplicate_payment" },
+  ],
+  [/^(?:i was charged twice|paise do baar kat gaye|दो बार पैसे कट गए)$/u, { category: "duplicate_payment" }],
+  [
+    /^(?:i don't recognise this transaction|i don't recognize this transaction|मुझे यह लेनदेन याद नहीं है)$/u,
+    { paymentStatus: "unknown" },
+  ],
+  [
     /^(?:i (?:have |had )?(?:already )?(?:paid|made (?:a |the )?payment)(?: already)?|maine (?:payment kar di(?:ya)?|paise bhej diye)|मैंने (?:भुगतान कर दिया|भुगतान किया|पैसे भेज दिए))$/,
     { paymentStatus: paid },
   ],
@@ -51,6 +64,7 @@ const patterns: [RegExp, Suggestion][] = [
 const amount = String.raw`(?:₹|rs\.?|inr)?\s*([0-9][0-9,.]*)(?:\s*(?:rupees|rupaye|रुपये))?`;
 const english = new RegExp(`^i (?:accidentally )?(?:paid|sent) ${amount} instead of ${amount}$`);
 const reverse = new RegExp(`^(?:i (?:meant|intended) to pay ${amount} but (?:i )?paid ${amount})$`);
+const planned = new RegExp(`^(?:mujhe|मुझे) ${amount} (?:dene the|देने थे) (?:lekin|लेकिन) ${amount} (?:de diye|दे दिए)$`);
 const hindi = new RegExp(
   `^(?:maine|मैंने) (?:galti se |गलती से )?${amount} (?:ki jagah|की जगह|ke badle|के बदले) ${amount} (?:bhej diye|pay kiye|भेज दिए|दिए|का भुगतान किया)$`,
 );
@@ -68,7 +82,7 @@ export function suggestFacts(raw: string): Reply {
   if (!s || s.length > 250) return "unclear";
   if (/@|\d{9}|(?:otp|pin|password|card|ओटीपी|पिन|पासवर्ड)/u.test(s) && /\d|@/.test(s)) return "private";
   const firstPaid = english.exec(s);
-  const pair = firstPaid ?? reverse.exec(s) ?? hindi.exec(s);
+  const pair = firstPaid ?? reverse.exec(s) ?? hindi.exec(s) ?? planned.exec(s);
   if (pair) {
     const intended = normalizeInrInput(pair[firstPaid ? 2 : 1]);
     const reported = normalizeInrInput(pair[firstPaid ? 1 : 2]);

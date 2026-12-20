@@ -58,3 +58,32 @@ test("prior facts are protected", () => {
   assert(conflicts({ ...EMPTY_INTAKE, reportedAmount: "900" }, amounts));
   assert(conflicts({ ...EMPTY_INTAKE, paymentStatus: "not_made" }, amounts));
 });
+test("a duplicate debit alone does not establish who paid", () => {
+  for (const s of ["I was charged twice", "दो बार पैसे कट गए", "paise do baar kat gaye"])
+    assert.deepEqual(suggestFacts(s), { category: "duplicate_payment" });
+});
+test("recognise explicit duplicate and recipient descriptions", () => {
+  for (const s of [
+    "Maine galat number pe paise bhej diye",
+    "मैंने गलत नंबर पर पैसे भेज दिए",
+    "I sent money to the wrong account",
+  ])
+    assert.deepEqual(suggestFacts(s), { category: "incorrect_recipient", paymentStatus: "made_by_customer" });
+  assert.deepEqual(suggestFacts("I paid twice by mistake"), {
+    category: "duplicate_payment",
+    paymentStatus: "made_by_customer",
+  });
+});
+test("keep the intended and actual roles in Hindi and Hinglish", () => {
+  for (const s of ["Mujhe 499 dene the lekin 4999 de diye", "मुझे ४९९ देने थे लेकिन ४९९९ दे दिए"])
+    assert.deepEqual(suggestFacts(s), amounts);
+});
+test("uncertainty is not an authorisation decision", () => {
+  assert.deepEqual(suggestFacts("I don’t recognise this transaction"), { paymentStatus: "unknown" });
+  for (const s of [
+    "Was I charged twice?",
+    "I was charged twice and then refunded",
+    "I never sent money to the wrong account",
+  ])
+    assert.equal(suggestFacts(s), "unclear");
+});

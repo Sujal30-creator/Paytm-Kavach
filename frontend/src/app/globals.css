@@ -3611,3 +3611,29 @@ textarea::placeholder {
 .kv-saathi details button { display: block; margin-block: .4rem; text-align: start; }
 .kv-saathi textarea:focus-visible { outline: 3px solid #007784; }
 .kv-saathi p:empty { display: none; }
+
+/* Saathi is scoped to the opt-in Get Help journey. */
+.kv-guide.kv-guided { background: #f2f9ff; border-color: #92c8e6; gap: 1rem; }
+.kv-guided > strong { font-size: 1.18rem; display:flex; align-items:center; gap:.55rem; }
+.kv-guided > strong::before { content:""; width:.85rem; height:.85rem; background:#00796e; border:3px solid #b7f1e3; border-radius:50%; }
+.kv-chat { width:100%; display:grid; grid-template-columns:minmax(0,1fr); gap:.8rem; }
+.kv-chathead,.kv-route { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; }
+.kv-chathead span { margin-inline-end:auto; font-weight:650; color:#174765; }
+.kv-guide .kv-chathead button { font-size:.94rem; }
+.kv-guide .kv-chathead button[aria-pressed=true] { background:#00675e;color:white; }
+.kv-guide .kv-bubble { width:fit-content; max-width:96%; padding:.8rem 1rem; line-height:1.55; border-radius:1rem; box-sizing:border-box; overflow-wrap:anywhere; }
+.kv-guide .kv-from-guide { justify-self:start;background:white;border:1px solid #c9dfec; border-bottom-left-radius:.15rem; }
+.kv-guide .kv-from-user { background:#07366c;color:white;justify-self:end;margin-inline-start:auto;border-bottom-right-radius:.15rem; }
+.kv-from-user small { color:#a6ecff; font-weight:600; }
+.kv-guide .kv-topics button { border-radius:1.5rem;font-size:.93rem; }
+.kv-guide .kv-saathi { padding-block-start:.8rem; border-top:1px solid #c4deed; }
+.kv-guide .kv-proposal p { margin-block:.6rem; }
+.kv-guide .kv-proposal button { margin:.2rem;max-width:calc(100% - .4rem); }
+.kv-route { padding:.8rem; border:1px solid #abd6f0; border-radius:1rem; background:#f2faff; color:#334d68; }
+.kv-route button { border:0;border-radius:.65rem;padding:.65rem;background:#083c78;color:white;font:inherit;min-height:44px;cursor:pointer; }
+.kv-route button:focus-visible {outline:3px solid #00776b;outline-offset:3px;}
+.kv-turn .kv-listening::before {content:"";display:inline-block;width:.7rem;height:.7rem;border-radius:50%;background:#00cfbd;box-shadow:0 0 0 2px #035452;margin-inline-end:.65rem;}
+@media (prefers-reduced-motion:no-preference) {
+  .kv-turn .kv-listening::before { animation:kv-pulse 1.2s ease-in-out infinite alternate; }
+  @keyframes kv-pulse { from {transform:scale(.75)} to {transform:scale(1.15)} }
+}

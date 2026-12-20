@@ -32,6 +32,7 @@ function Conversation({ language, close, state, apply }: Props & { language: Lan
   const t = INCIDENT_COPY[language];
   const [input, setInput] = useState("");
   const [note, setNote] = useState("");
+  const [clarify, setClarify] = useState(false);
   const [proposal, setProposal] = useState<Suggestion | null>(null);
   const speech = useSpeech();
   const question = hi ? "क्या हुआ था? एक छोटा वाक्य बोलें या लिखें।" : "What happened? Say or type one short sentence.";
@@ -49,6 +50,7 @@ function Conversation({ language, close, state, apply }: Props & { language: Lan
     setProposal(null);
     setNote("");
     const result = suggestFacts(text);
+    setClarify(result === "unclear");
     if (typeof result === "string") {
       setNote(
         result === "private"
@@ -96,10 +98,39 @@ function Conversation({ language, close, state, apply }: Props & { language: Lan
       <p>
         <strong>{hi ? "कवच साथी" : "Kavach Saathi"}</strong>
       </p>
-      <p>{question}</p>
+      <p className="kv-bubble kv-from-guide">{question}</p>
       <p className="k-hint">{hint}</p>
       {mic.status === "idle" && !proposal && (
         <>
+          {clarify && (
+            <div className="kv-bubble kv-from-guide">
+              <p>{hi ? "किस तरह की मदद चाहिए?" : "Which issue comes closest?"}</p>
+              {(
+                ["incorrect_amount", "incorrect_recipient", "duplicate_payment", "suspicious_payment_request"] as const
+              ).map((category) => (
+                <button
+                  key={category}
+                  type="button"
+                  onClick={() => {
+                    speech.stop();
+                    setInput("");
+                    setClarify(false);
+                    if (conflicts(state, { category })) {
+                      setNote(hi ? "पहले का जवाब नीचे बदलें।" : "Edit your earlier choice below.");
+                      return;
+                    }
+                    setNote("");
+                    setProposal({ category });
+                  }}
+                >
+                  {t.category.options[category].label}
+                </button>
+              ))}
+              <button type="button" onClick={close}>
+                {hi ? "अन्य विकल्प" : "Use the full form"}
+              </button>
+            </div>
+          )}
           <textarea
             rows={2}
             maxLength={250}
@@ -110,6 +141,7 @@ function Conversation({ language, close, state, apply }: Props & { language: Lan
             placeholder={examples[0]}
             onChange={(e) => {
               setInput(e.target.value);
+              setClarify(false);
               setNote("");
             }}
           />
@@ -144,6 +176,7 @@ function Conversation({ language, close, state, apply }: Props & { language: Lan
                   speech.stop();
                   setNote("");
                   setInput(x);
+                  setClarify(false);
                 }}
               >
                 {x}
@@ -170,6 +203,7 @@ function Conversation({ language, close, state, apply }: Props & { language: Lan
       {mic.status === "listening" && (
         <button
           type="button"
+          className="kv-listening"
           onClick={() => {
             mic.abort();
             setProposal(null);
@@ -182,7 +216,7 @@ function Conversation({ language, close, state, apply }: Props & { language: Lan
         <>
           <div className="kv-proposal" role="status">
             <strong>{hi ? "क्या मैंने सही समझा?" : "Did I understand correctly?"}</strong>
-            <p>{summary}</p>
+            <p className="kv-bubble kv-from-user">{summary}</p>
             <p>{follow}</p>
             {needsStatus &&
               PAYMENT_STATUSES.map((paymentStatus) => (

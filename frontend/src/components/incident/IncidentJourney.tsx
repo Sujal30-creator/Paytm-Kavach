@@ -85,6 +85,7 @@ export function IncidentJourney({
   onStartStandalone,
 }: IncidentJourneyProps) {
   const t = INCIDENT_COPY[language];
+  const [autoRead,setAutoRead]=useState(false);
   const [guided,setGuided] = useState(false);
   const [active,setActive] = useState("");
   const [screen, setScreen] = useState<Screen>(resumeIncident ? "overview" : "intake");
@@ -515,6 +516,12 @@ export function IncidentJourney({
     : cap?.closed ? "closed" : incidentTab !== "complaint" ? incidentTab
     : cap?.reported ? "reported" : cap?.stale ? "stale" : cap?.reviewed ? "reviewed"
     : cap?.hasCurrentDraft ? "draft" : "complaint";
+  const guideStage = stage === "details" && (state.paymentStatus==="not_made" || state.paymentStatus==="unknown")
+    ? "unpaidDetails" : stage === "complaint" && cap?.aiExhausted ? "templateOnly" : stage;
+  const answer = stage==="status" && state.paymentStatus ? t.status.options[state.paymentStatus].label
+    : stage==="category" ? (state.category ? t.category.options[state.category].label : notSure ? t.category.notSure : "")
+    : stage==="sensitive" && state.sensitive ? t.sensitive.options[state.sensitive].label : "";
+  const progress = showProgress ? t.stepOf(progressIndex+1,intakeSteps,progressLabels[progressIndex]) : t.overview.tabs[incidentTab];
   const locked = busy !== null || action !== null;
   const scope = [language,screen,stage,incidentTab,stepIndex,incident?.updated_at].join("/");
   const open = (id:string) => setActive(id ? scope + ":" + id : "");
@@ -522,18 +529,19 @@ export function IncidentJourney({
   return (
     <GuideContext.Provider value={enabled ? {language,locked,active: !locked && active.startsWith(scope+":") ? active.slice(scope.length+1) : "",open} : null}>
     <div onChangeCapture={e=>{if (!(e.target instanceof Element && e.target.closest(".kv-saathi"))) setActive("");}} onClickCapture={e=>{if (active && e.target instanceof Element && !e.target.closest(".kv-turn")) setActive("");}} className="k-journey k-incident-journey" ref={containerRef}>
-      {screen !== "gone" && <section className="kv-guide">
+      {screen !== "gone" && <section className={enabled?"kv-guide kv-guided":"kv-guide"}>
         <strong>{hi?"कवच साथी":"Kavach Saathi"}</strong>
-        <button type="button" disabled={locked} aria-pressed={enabled} onClick={()=>{setActive("");setGuided(!guided);}}>
+        <button type="button" disabled={locked} aria-pressed={enabled} onClick={()=>{setActive("");setAutoRead(false);setGuided(!guided);}}>
           {enabled ? (hi?"खुद भरें":"Switch to manual") : (hi?"आवाज़ से मदद लें":"Guide me by voice")}
         </button>
+        {enabled && <GuidePrompt key={scope} stage={guideStage} answer={answer} progress={progress} auto={autoRead} setAuto={setAutoRead}/>}
         {enabled && screen === "intake" && stepIndex === 0 && (
           <Saathi key={"chat-"+scope} state={state} apply={suggestion=>{
             if (suggestion.category) setNotSure(false);
             changeState({ ...state, ...suggestion });
           }}/>
         )}
-        {enabled ? <GuidePrompt key={scope} stage={stage}/> : <p>{hi?"खुद भरें या हर कदम पर मदद लें।":"Fill in the form yourself or get help at each step."}</p>}
+        {!enabled && <p>{hi?"खुद भरें या हर कदम पर मदद लें।":"Fill in the form yourself or get help at each step."}</p>}
       </section>}
       {showProgress ? (
         <nav className="k-progress" aria-label={t.progressLabel}>

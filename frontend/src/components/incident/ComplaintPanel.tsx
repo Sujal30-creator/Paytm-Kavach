@@ -1,5 +1,5 @@
 "use client";
-import { useId, useState } from "react";
+import { useContext, useId, useState } from "react";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -9,7 +9,7 @@ import type { ExternalChannel, IncidentResponse } from "@/lib/incidentTypes";
 import { aiDisclosure, capabilities, EXTERNAL_CHANNELS, lastEvent, type ResolveAction, type ResolveFailure } from "@/lib/resolve";
 import type { Language } from "@/lib/types";
 import { RadioGroup } from "./ChoiceGroup";
-import { PracticeSend } from "./HelpGuide";
+import { GuideContext, PracticeSend } from "./HelpGuide";
 import { DraftPreview } from "./DraftPreview";
 import { formatDateTime } from "./format";
 
@@ -48,6 +48,7 @@ export function ComplaintPanel({
   onReview,
   onReport,
 }: ComplaintPanelProps) {
+  const guide = useContext(GuideContext);
   const r = t.resolve;
   const ids = useId();
   const can = capabilities(incident);
@@ -104,6 +105,20 @@ export function ComplaintPanel({
       <h2 id="complaint-heading" tabIndex={-1} className="k-h2">
         {r.heading}
       </h2>
+      {guide && !can.closed && !can.reported && (
+        <nav className="kv-route" aria-label={language==="hi"?"मसौदे के चरण":"Complaint steps"}>
+          {(language==="hi"?["मसौदा बनाएँ","समीक्षा करें","भेजने का अभ्यास"]:["Prepare","Review","Practise sending"]).map((label,i)=>{
+            const current=!can.hasCurrentDraft?0:can.reviewed?2:1;
+            const target=[ids+"-options-body",ids+"-review",ids+"-practice"][i];
+            return i===current ?
+              <button type="button" disabled={busy} aria-current="step" key={label} onClick={()=>{
+                const el=document.getElementById(target);
+                el?.focus({preventScroll:true});el?.scrollIntoView({block:"center"});
+              }}>{i+1}. {label} ↓</button> :
+              <span key={label}>{i<current?"✓":(i+1)+"."} {label}</span>;
+          })}
+        </nav>
+      )}
       <p>{r.lead}</p>
       <p className="k-hint k-resolve__about">{r.about}</p>
 
@@ -159,7 +174,7 @@ export function ComplaintPanel({
         <>
           <DraftPreview key={incident.draft.generated_at} t={t} language={language} draft={incident.draft} reviewed={can.reviewed} />
           {can.reviewed && !can.closed && !can.reported && !busy && (
-            <PracticeSend key={incident.draft.generated_at} text={incident.draft.copy_text}/>
+            <div id={ids+"-practice"} tabIndex={-1}><PracticeSend key={incident.draft.generated_at} text={incident.draft.copy_text}/></div>
           )}
           {can.reviewed ? (
             <Alert tone="positive">
@@ -167,7 +182,7 @@ export function ComplaintPanel({
             </Alert>
           ) : can.canReview ? (
             <section className="k-draftreview" aria-labelledby={`${ids}-review`}>
-              <h3 id={`${ids}-review`} className="k-h3">
+              <h3 tabIndex={-1} id={`${ids}-review`} className="k-h3">
                 {r.review.title}
               </h3>
               <p>{r.review.lead}</p>
@@ -208,7 +223,7 @@ export function ComplaintPanel({
         </p>
       ) : null}
       {can.canDraft && showOptions ? (
-        <section id={`${ids}-options-body`} className="k-draftoptions" aria-labelledby={`${ids}-options`}>
+        <section tabIndex={-1} id={`${ids}-options-body`} className="k-draftoptions" aria-labelledby={`${ids}-options`}>
           <h3 id={`${ids}-options`} className="k-sr-only">
             {r.heading}
           </h3>

@@ -1,5 +1,5 @@
 "use client";
-import { createContext, useContext, useId, useState } from "react";
+import { createContext, useContext, useEffect, useId, useRef, useState } from "react";
 import { useSpeech } from "@/hooks/useSpeech";
 import { useVoiceInput } from "@/hooks/useVoiceInput";
 import { helpChoice } from "@/lib/helpChoice";
@@ -18,9 +18,13 @@ const prompts = {
     "Tell me only the type of information shared. Never say or enter the actual code, PIN or password.",
     "सिर्फ़ जानकारी का प्रकार चुनें। असली कोड, पिन या पासवर्ड कभी न बोलें या लिखें।",
   ],
+  unpaidDetails: [
+    "Choose a date if you know it. No payment amount is needed. Leave unknown optional fields blank.",
+    "तारीख पता है तो चुनें। भुगतान की राशि ज़रूरी नहीं है। बाकी जानकारी पता न हो तो खाली छोड़ें।",
+  ],
   details: [
-    "Enter the sample amounts and date by hand. Keep the intended amount separate from what you paid. Leave unknown optional fields blank.",
-    "उदाहरण की राशि और तारीख खुद भरें। जो राशि देनी थी और जो दी, उन्हें अलग रखें। ज़रूरी न हो तो अनजान जानकारी खाली छोड़ें।",
+    "Check the sample amounts and date. Correct any mistakes before continuing. Leave unknown optional fields blank.",
+    "उदाहरण की राशि और तारीख जाँचें। गलती हो तो ठीक करें। ज़रूरी न हो तो अनजान जानकारी खाली छोड़ें।",
   ],
   plan: [
     "Read the immediate steps first. You can follow the guidance without saving. To prepare a complaint, continue to review your report.",
@@ -37,6 +41,10 @@ const prompts = {
   protection: [
     "Review your immediate steps and official contacts. Open Complaint when you want to prepare a draft.",
     "तुरंत उठाए जाने वाले कदम और आधिकारिक संपर्क देखें। मसौदा बनाने के लिए शिकायत चुनें।",
+  ],
+  templateOnly: [
+    "The AI draft allowance is used up. You can still choose a language and prepare a standard draft.",
+    "एआई मसौदों की सीमा पूरी हो गई है। भाषा चुनकर सामान्य मसौदा बना सकते हैं।",
   ],
   complaint: [
     "Choose a language and a standard draft, or review the AI notice and consent for this draft. You decide which to use.",
@@ -62,11 +70,26 @@ const prompts = {
 };
 type Guide = { language: Language; active: string; open: (id: string) => void; locked: boolean };
 export const GuideContext = createContext<Guide | null>(null);
-export function GuidePrompt({ stage }: { stage: keyof typeof prompts }) {
+type Stage = keyof typeof prompts;
+export function GuidePrompt({
+  stage,
+  auto,
+  setAuto,
+  answer,
+  progress,
+}: {
+  stage: Stage;
+  auto: boolean;
+  setAuto: (on: boolean) => void;
+  answer: string;
+  progress: string;
+}) {
   const guide = useContext(GuideContext);
   const [topic, setTopic] = useState(0);
-  if (!guide) return null;
-  const hi = guide.language === "hi";
+  const [failed, setFailed] = useState(false);
+  const last = useRef("");
+  const { speak, stop, speaking } = useSpeech();
+  const hi = guide?.language === "hi";
   const topics = hi
     ? ["अब क्या करूँ?", "क्या बोलना है?", "शिकायत कैसे भेजूँ?"]
     : ["What’s next?", "What can I say?", "How do I send it?"];
@@ -79,8 +102,62 @@ export function GuidePrompt({ stage }: { stage: keyof typeof prompts }) {
       ? "शिकायत में मसौदा बनाकर जाँचें। यहाँ केवल अभ्यास होता है। असली शिकायत के लिए संबंधित संस्था का आधिकारिक माध्यम इस्तेमाल करें।"
       : "Prepare and review the draft in Complaint. You can practise sending here. Real submissions happen separately through an official channel. Never send a synthetic example.",
   ];
+  const language = guide?.language;
+  const blocked = !guide || !!guide.active || guide.locked;
+  const text = answers[topic];
+  // Never pass customer answers, draft text or raw transcripts to automatic speech.
+  useEffect(() => {
+    if (!auto) {
+      last.current = "";
+      return;
+    }
+    if (blocked || !language || last.current === text) return;
+    const timer = window.setTimeout(() => {
+      last.current = text;
+      if (!speak(text, language, () => setFailed(true))) setFailed(true);
+    }, 180);
+    return () => {
+      window.clearTimeout(timer);
+      stop();
+    };
+  }, [auto, blocked, text, language, speak, stop]);
+  if (!guide) return null;
   return (
-    <>
+    <div className="kv-chat">
+      <div className="kv-chathead">
+        <span>{progress}</span>
+        <button
+          type="button"
+          disabled={guide.locked}
+          aria-pressed={auto}
+          onClick={() => {
+            guide.open("");
+            setFailed(false);
+            setAuto(!auto);
+          }}
+        >
+          {auto ? (hi ? "अपने आप पढ़ना बंद करें" : "Turn off narration") : hi ? "हर कदम सुनें" : "Read steps automatically"}
+        </button>
+        {speaking && (
+          <button type="button" onClick={stop}>
+            {hi ? "रोकें" : "Stop narration"}
+          </button>
+        )}
+      </div>
+      {failed && auto && (
+        <p role="status">
+          {hi ? "आवाज़ उपलब्ध नहीं है। निर्देश नीचे पढ़ें।" : "Speech unavailable. Follow the written prompts."}
+        </p>
+      )}
+      <div className="kv-bubble kv-from-guide" aria-live="polite">
+        <VoiceQuestion key={topic} question={text} />
+      </div>
+      {answer && (
+        <div className="kv-bubble kv-from-user">
+          <small>{hi ? "आपका विकल्प" : "Your selection"}</small>
+          <p>{answer}</p>
+        </div>
+      )}
       <div className="kv-topics">
         {topics.map((label, i) => (
           <button
@@ -96,10 +173,7 @@ export function GuidePrompt({ stage }: { stage: keyof typeof prompts }) {
           </button>
         ))}
       </div>
-      <div aria-live="polite">
-        <VoiceQuestion key={topic} question={answers[topic]} />
-      </div>
-    </>
+    </div>
   );
 }
 
@@ -209,7 +283,7 @@ function Turn({
         </>
       )}
       {mic.status === "listening" && (
-        <button type="button" onClick={mic.abort}>
+        <button type="button" className="kv-listening" onClick={mic.abort}>
           {hi ? "सुन रहा हूँ · रद्द करें" : "Listening · Cancel"}
         </button>
       )}
